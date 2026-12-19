@@ -461,16 +461,24 @@ export function openSettings(G) {
 }
 
 // ---------- Fler spel ----------
+// reserven utan nät (som Toy Tycoon): 8bitcats spel i App Store, utan ikoner; App Stores lista ersätter den när den kommit
+const FLER = [
+  ['6846571408', 'Toy Tycoon', 'Toy Tycoon'], ['6846420014', 'Farm Dreams: Cozy Co-op', 'Farm Dreams: Cozy Co-op'],
+  ['6818844405', 'Pixelcity: Familj & husdjur', 'Pixelcity: Life Sim'], ['6839119728', 'Mobilfabriken: Tycoon', 'Smartphone Empire: Tycoon'],
+  ['6843474604', 'Moon Dust Inc', 'Moon Dust Inc'], ['6840295031', 'Imperium: Lagar & Nationer', 'Imperium: Laws & Nations'],
+  ['6845551031', 'Survive the Sea', 'Survive the Sea'], ['6844266864', 'Add & Conquer', 'Add & Conquer'],
+];
+const reservFler = () => FLER.map(([id, sv, en]) => ({ id, namn: LANG === 'sv' ? sv : en, ikon: null, url: `https://apps.apple.com/app/id${id}?pt=129555837&ct=pixel-fc-flerspel&mt=8` }));
 export function openFler(G) {
   let apps = null;
   const s = sheet(t('Fler spel från 8bitcat', 'More games from 8bitcat'), 'fler', (acts) => {
     acts.app = (el) => { G.st8('flerspel_tryck'); window.open(el.dataset.u, '_blank'); };
     if (!apps) return `<p class="tom">${t('Hämtar…', 'Loading…')}</p>`;
     if (!apps.length) return `<p class="tom">${t('Ingen kontakt just nu. Försök igen senare.', 'No connection right now. Try again later.')}</p>`;
-    return apps.map((a) => `<div class="rad" data-act="app" data-u="${esc(a.url?.replace(/ct=[^&]*/, 'ct=pixel-fc-flerspel') || `https://apps.apple.com/app/id${a.id}?pt=129555837&ct=pixel-fc-flerspel&mt=8`)}"><img src="${esc(a.ikon)}" width="48" height="48" style="border-radius:10px;image-rendering:auto"><span class="txt"><b>${esc(a.namn)}</b><small>${esc(a.genre || '')}</small></span><span class="knapp liten gron">${t('Visa', 'View')}</span></div>`).join('');
+    return apps.map((a) => `<div class="rad" data-act="app" data-u="${esc(a.url?.replace(/ct=[^&]*/, 'ct=pixel-fc-flerspel') || `https://apps.apple.com/app/id${a.id}?pt=129555837&ct=pixel-fc-flerspel&mt=8`)}">${a.ikon ? `<img src="${esc(a.ikon)}" width="48" height="48" style="border-radius:10px;image-rendering:auto">` : `<span>${icon('fler', 2)}</span>`}<span class="txt"><b>${esc(a.namn)}</b><small>${esc(a.genre || '')}</small></span><span class="knapp liten gron">${t('Visa', 'View')}</span></div>`).join('');
   }, { name: 'fler' });
   G.st8('flerspel_oppnad');
-  window.flerspel8?.hamta({ app: 'pixel-fc', bundle: BUNDLE, reserv: [] }).then((a) => { apps = a || []; if (sheetOpen('fler')) rerender(); }).catch(() => { apps = []; if (sheetOpen('fler')) rerender(); });
+  window.flerspel8?.hamta({ app: 'pixel-fc', bundle: BUNDLE, reserv: reservFler() }).then((a) => { apps = a || []; if (sheetOpen('fler')) rerender(); }).catch(() => { apps = []; if (sheetOpen('fler')) rerender(); });
   return s;
 }
 
