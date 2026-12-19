@@ -1,6 +1,6 @@
 {
-  "version": "0.2.0",
-  "title": "Länder och landslag, egen dräkt, spelarkort, fel plats, seriesystemet",
-  "zip": "app-paket/pixelfc-0.2.0.zip",
-  "sha256": "f768b75af8f0691fc5fcf78a736f7dae04a1fdea2e4aa1b07c44c1a2b9d83481"
+  "version": "0.2.1",
+  "title": "Träningsslinga från stadion som bakgrundsljud",
+  "zip": "app-paket/pixelfc-0.2.1.zip",
+  "sha256": "519082575543741ed6f7b84882cd9861ed67036216ec787cf426eea52362c1a7"
 }
