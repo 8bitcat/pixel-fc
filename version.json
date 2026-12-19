@@ -1,6 +1,6 @@
 {
-  "version": "0.2.1",
-  "title": "Träningsslinga från stadion som bakgrundsljud",
-  "zip": "app-paket/pixelfc-0.2.1.zip",
-  "sha256": "519082575543741ed6f7b84882cd9861ed67036216ec787cf426eea52362c1a7"
+  "version": "0.2.2",
+  "title": "Dribblingar, kort, frisparkar och riktig arenapublik",
+  "zip": "app-paket/pixelfc-0.2.2.zip",
+  "sha256": "4a4d5275d8ea89bdfcb2014eb5fbf3c146a3569682b11b59783a2f569ef52037"
 }
