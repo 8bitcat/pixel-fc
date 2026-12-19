@@ -21,7 +21,7 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 .panel { border: 16px solid transparent; border-image: var(--panel) 16 fill / 16px stretch; padding: 2px 4px; }
 .panel.mork { border-image: var(--panelMork) 16 fill / 16px stretch; color: var(--cream); }
 .knapp { min-height: 44px; min-width: 44px; border: 12px solid transparent; border-image: var(--knapp-tra) 12 fill / 12px stretch; padding: 0 6px;
-  display: inline-flex; align-items: center; justify-content: center; gap: 6px; color: var(--cream); text-shadow: 0 2px 0 rgba(42, 28, 30, .45); font-size: 16px; }
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px; color: var(--cream); text-shadow: 0 1px 0 rgba(42, 28, 30, .7), 1px 0 0 rgba(42, 28, 30, .35); font-size: 16px; }
 .knapp:active, .knapp.ned { border-image: var(--knapp-tra-ned) 12 fill / 12px stretch; transform: translateY(2px); }
 .knapp.gron { border-image: var(--knapp-gron) 12 fill / 12px stretch; } .knapp.gron:active { border-image: var(--knapp-gron-ned) 12 fill / 12px stretch; }
 .knapp.gul { border-image: var(--knapp-gul) 12 fill / 12px stretch; color: var(--ink); text-shadow: none; } .knapp.gul:active { border-image: var(--knapp-gul-ned) 12 fill / 12px stretch; }
@@ -127,5 +127,5 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 .belon { text-align: center; }
 .belon .stor { color: var(--ink); }
 .mal-lista { font-size: 14px; }
-.liten { font-size: 13px; color: var(--ink2); }
+.liten:not(.knapp) { font-size: 13px; color: var(--ink2); }
 [dir=rtl] .tabell td.lag { text-align: right; }
