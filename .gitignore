@@ -5,3 +5,10 @@ build/
 *.ipa
 .DS_Store
 shots/
+test-results/
+app/www/
+app/out/
+app/ios/App/build/
+app/ios/App/App/public/
+*.log
+__pycache__/
