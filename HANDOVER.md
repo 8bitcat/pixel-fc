@@ -4,6 +4,7 @@
 - **1.0 bygge 1 är inskickad till App Review** (inskick e43ebb18) med alla sju köp, AFTER_APPROVAL. Väntar på Apple.
 - **TestFlight:** bygget är VALID och står som IN_BETA_TESTING. Carl har det INSTALLED.
 - **Självuppdatering 0.1.1** (commit a6b6583) är ute på GitHub Pages med fotbollsljuden. Kontrollsumman är verifierad.
+- **Självuppdatering 0.2.0** (commit 75a64e3, Carls önskemål 19 dec kväll) är ute: 17 länder med namn och flaggor, landslaget kallar, avdrag och varning för fel plats, spelarkort med namnbyte, egen dräkt och 144 märken, träningsresultat, seriesystemet som stege, mätare till utvilat, bollmynt. Se BESLUT.md.
 - Inga jobb pågår: ingen byggkö, inget på grafikkortet, ingen vakt eller loop i den här sessionen.
 
 ## Klart
@@ -28,7 +29,8 @@
 
 ## Öppna frågor
 - Balansen sent i spelet: kassan växer sig mycket stor efter flera säsonger. Den kan behöva fler saker att lägga pengar på, eller dyrare byggnader. Inte bråttom.
-- `js/config.js` VERSION är 0.1.1. Bygg 1 innehåller 0.1.0, så nästa självuppdatering måste vara 0.1.2 eller högre.
+- `js/config.js` VERSION är 0.2.0. Nästa självuppdatering måste vara 0.2.1 eller högre.
+- Lagnamnen är fortfarande engelska fantasinamn i alla länder. Lagnamn per land är en möjlig nästa utbyggnad.
 
 ## Bevis
 - BESLUT.md: alla val, med datum.
