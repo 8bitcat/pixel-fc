@@ -1,0 +1,7 @@
+*.sh text eol=lf
+*.py text eol=lf
+ios-linux/mall/* text eol=lf
+*.png binary
+*.jpg binary
+*.m4a binary
+*.zip binary

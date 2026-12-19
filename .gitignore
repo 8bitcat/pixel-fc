@@ -4,3 +4,4 @@ dist/
 build/
 *.ipa
 .DS_Store
+shots/
