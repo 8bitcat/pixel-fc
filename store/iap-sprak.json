@@ -1,0 +1,380 @@
+{
+ "allt": {
+  "da": [
+   "Alt",
+   "Startpakke, Pro-træner og Spejdernetværk"
+  ],
+  "de-DE": [
+   "Alles",
+   "Starterpaket, Pro-Trainer, Scouting-Netzwerk"
+  ],
+  "es-ES": [
+   "Todo",
+   "Pack inicial, Entrenador Pro y Ojeadores"
+  ],
+  "fr-FR": [
+   "Tout",
+   "Pack de départ, Pro Coach et recruteurs"
+  ],
+  "id": [
+   "Semua",
+   "Paket Pemula, Pro Coach, Jaringan Bakat"
+  ],
+  "it": [
+   "Tutto",
+   "Pacchetto Iniziale, Pro Coach e Osservatori"
+  ],
+  "no": [
+   "Alt",
+   "Startpakke, Pro-trener og Speidernettverk"
+  ],
+  "nl-NL": [
+   "Alles",
+   "Starterspakket, Pro Coach en Scoutingnetwerk"
+  ],
+  "pl": [
+   "Wszystko",
+   "Pakiet startowy, Pro Coach i Sieć skautów"
+  ],
+  "pt-BR": [
+   "Tudo",
+   "Pacote Inicial, Pro Coach e Olheiros"
+  ],
+  "tr": [
+   "Hepsi",
+   "Başlangıç Paketi, Pro Antrenör, Gözlemci Ağı"
+  ],
+  "vi": [
+   "Tất cả",
+   "Gói Khởi Đầu, Pro Coach, Mạng tuyển trạch"
+  ],
+  "ar-SA": [
+   "الكل",
+   "الحزمة الأولى والمدرب المحترف والكشافة"
+  ]
+ },
+ "starter": {
+  "da": [
+   "Startpakke",
+   "15.000 i kassen og en stjerneangriber"
+  ],
+  "de-DE": [
+   "Starterpaket",
+   "15.000 in der Kasse und ein Star-Stürmer"
+  ],
+  "es-ES": [
+   "Pack inicial",
+   "15.000 en caja y un delantero estrella"
+  ],
+  "fr-FR": [
+   "Pack de départ",
+   "15 000 en caisse et un attaquant star"
+  ],
+  "id": [
+   "Paket Pemula",
+   "15.000 di kas dan penyerang bintang"
+  ],
+  "it": [
+   "Pacchetto Iniziale",
+   "15.000 in cassa e un attaccante stella"
+  ],
+  "no": [
+   "Startpakke",
+   "15 000 i kassen og en stjerneangriper"
+  ],
+  "nl-NL": [
+   "Starterspakket",
+   "15.000 in kas en een sterspits"
+  ],
+  "pl": [
+   "Pakiet startowy",
+   "15 000 w kasie i gwiazdor w ataku"
+  ],
+  "pt-BR": [
+   "Pacote Inicial",
+   "15.000 no caixa e um atacante craque"
+  ],
+  "tr": [
+   "Başlangıç Paketi",
+   "Kasada 15.000 ve yıldız bir forvet"
+  ],
+  "vi": [
+   "Gói Khởi Đầu",
+   "15.000 trong quỹ và một tiền đạo sao"
+  ],
+  "ar-SA": [
+   "الحزمة الأولى",
+   "15,000 في الخزينة ومهاجم نجم"
+  ]
+ },
+ "coach": {
+  "da": [
+   "Pro-træner",
+   "Dobbelt så hurtig træning, 50 % mere effekt"
+  ],
+  "de-DE": [
+   "Pro-Trainer",
+   "Doppelt so schnelles Training, 50 % Effekt"
+  ],
+  "es-ES": [
+   "Entrenador Pro",
+   "Entrena el doble de rápido, 50 % más efecto"
+  ],
+  "fr-FR": [
+   "Pro Coach",
+   "Entraînement 2 fois plus rapide, 50 % de plus"
+  ],
+  "id": [
+   "Pro Coach",
+   "Latihan 2x lebih cepat, efek 50% lebih besar"
+  ],
+  "it": [
+   "Pro Coach",
+   "Allenamento doppio più veloce, 50% di effetto"
+  ],
+  "no": [
+   "Pro-trener",
+   "Dobbelt så rask trening, 50 % mer effekt"
+  ],
+  "nl-NL": [
+   "Pro Coach",
+   "Twee keer zo snel trainen, 50% meer effect"
+  ],
+  "pl": [
+   "Pro Coach",
+   "Trening 2x szybszy, o 50% większy efekt"
+  ],
+  "pt-BR": [
+   "Pro Coach",
+   "Treino 2x mais rápido, 50% mais efeito"
+  ],
+  "tr": [
+   "Pro Antrenör",
+   "İki kat hızlı antrenman, %50 fazla etki"
+  ],
+  "vi": [
+   "Pro Coach",
+   "Tập nhanh gấp đôi, hiệu quả hơn 50%"
+  ],
+  "ar-SA": [
+   "المدرب المحترف",
+   "تدريب أسرع مرتين وتأثير أكبر بنسبة 50%"
+  ]
+ },
+ "scout": {
+  "da": [
+   "Spejdernetværk",
+   "9 spillere at købe dagligt, en guldspiller"
+  ],
+  "de-DE": [
+   "Scouting-Netzwerk",
+   "9 Transferspieler täglich, ein Goldspieler"
+  ],
+  "es-ES": [
+   "Red de Ojeadores",
+   "9 fichajes al día, un jugador de oro"
+  ],
+  "fr-FR": [
+   "Réseau de recruteurs",
+   "9 joueurs par jour, dont une perle"
+  ],
+  "id": [
+   "Jaringan Pemandu Bakat",
+   "9 pemain transfer per hari, 1 pemain emas"
+  ],
+  "it": [
+   "Rete di Osservatori",
+   "9 giocatori al giorno, uno d'oro"
+  ],
+  "no": [
+   "Speidernettverk",
+   "9 spillere å kjøpe daglig, en gullspiller"
+  ],
+  "nl-NL": [
+   "Scoutingnetwerk",
+   "9 transferspelers per dag, een goudhaan"
+  ],
+  "pl": [
+   "Sieć skautów",
+   "9 piłkarzy dziennie, w tym złoty"
+  ],
+  "pt-BR": [
+   "Rede de Olheiros",
+   "9 jogadores por dia e um craque dourado"
+  ],
+  "tr": [
+   "Gözlemci Ağı",
+   "Günde 9 transfer oyuncusu, bir altın oyuncu"
+  ],
+  "vi": [
+   "Mạng lưới tuyển trạch",
+   "9 cầu thủ mỗi ngày, có một cầu thủ vàng"
+  ],
+  "ar-SA": [
+   "شبكة الكشافة",
+   "9 لاعبين يوميًا بينهم لاعب ذهبي"
+  ]
+ },
+ "kassa1": {
+  "da": [
+   "Lille pung",
+   "10.000 til din klub"
+  ],
+  "de-DE": [
+   "Kleiner Geldbeutel",
+   "10.000 für deinen Verein"
+  ],
+  "es-ES": [
+   "Bolsa pequeña",
+   "10.000 para tu club"
+  ],
+  "fr-FR": [
+   "Petite bourse",
+   "10 000 pour ton club"
+  ],
+  "id": [
+   "Dompet Kecil",
+   "10.000 untuk klubmu"
+  ],
+  "it": [
+   "Borsa piccola",
+   "10.000 per il tuo club"
+  ],
+  "no": [
+   "Liten pung",
+   "10 000 til klubben din"
+  ],
+  "nl-NL": [
+   "Kleine beurs",
+   "10.000 voor je club"
+  ],
+  "pl": [
+   "Mała sakiewka",
+   "10 000 dla twojego klubu"
+  ],
+  "pt-BR": [
+   "Bolsa Pequena",
+   "10.000 para o seu clube"
+  ],
+  "tr": [
+   "Küçük Kese",
+   "Kulübün için 10.000"
+  ],
+  "vi": [
+   "Ví nhỏ",
+   "10.000 cho câu lạc bộ của bạn"
+  ],
+  "ar-SA": [
+   "المحفظة الصغيرة",
+   "10,000 لناديك"
+  ]
+ },
+ "kassa2": {
+  "da": [
+   "Klubpung",
+   "25.000 til din klub"
+  ],
+  "de-DE": [
+   "Vereinskasse",
+   "25.000 für deinen Verein"
+  ],
+  "es-ES": [
+   "Bolsa del club",
+   "25.000 para tu club"
+  ],
+  "fr-FR": [
+   "Bourse du club",
+   "25 000 pour ton club"
+  ],
+  "id": [
+   "Dompet Klub",
+   "25.000 untuk klubmu"
+  ],
+  "it": [
+   "Borsa del club",
+   "25.000 per il tuo club"
+  ],
+  "no": [
+   "Klubbpung",
+   "25 000 til klubben din"
+  ],
+  "nl-NL": [
+   "Clubbeurs",
+   "25.000 voor je club"
+  ],
+  "pl": [
+   "Sakiewka klubu",
+   "25 000 dla twojego klubu"
+  ],
+  "pt-BR": [
+   "Bolsa do clube",
+   "25.000 para o seu clube"
+  ],
+  "tr": [
+   "Kulüp Kesesi",
+   "Kulübün için 25.000"
+  ],
+  "vi": [
+   "Ví câu lạc bộ",
+   "25.000 cho câu lạc bộ của bạn"
+  ],
+  "ar-SA": [
+   "محفظة النادي",
+   "25,000 لناديك"
+  ]
+ },
+ "kassa3": {
+  "da": [
+   "Hvælvingen",
+   "80.000 til din klub"
+  ],
+  "de-DE": [
+   "Der Tresor",
+   "80.000 für deinen Verein"
+  ],
+  "es-ES": [
+   "La Cámara",
+   "80.000 para tu club"
+  ],
+  "fr-FR": [
+   "Le Coffre-fort",
+   "80 000 pour ton club"
+  ],
+  "id": [
+   "Brankas",
+   "80.000 untuk klubmu"
+  ],
+  "it": [
+   "Il Caveau",
+   "80.000 per il tuo club"
+  ],
+  "no": [
+   "Hvelvet",
+   "80 000 til klubben din"
+  ],
+  "nl-NL": [
+   "De Kluis",
+   "80.000 voor je club"
+  ],
+  "pl": [
+   "Skarbiec",
+   "80 000 dla twojego klubu"
+  ],
+  "pt-BR": [
+   "O Cofre",
+   "80.000 para o seu clube"
+  ],
+  "tr": [
+   "Kasa Dairesi",
+   "Kulübün için 80.000"
+  ],
+  "vi": [
+   "Hầm Két",
+   "80.000 cho câu lạc bộ của bạn"
+  ],
+  "ar-SA": [
+   "القبو",
+   "80,000 لناديك"
+  ]
+ }
+}
