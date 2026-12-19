@@ -1,4 +1,5 @@
-// Farm Dreams / Drömgården i App Store Connect via App Store Connect API (nyckeln "Codemagic", App Manager).
+// Pixel FC: Soccer Club Tycoon i App Store Connect (kopierad från dromgarden-app/tools 2026-12-19)
+// Farm Dreams-förlagan via App Store Connect API (nyckeln "Codemagic", App Manager).
 // Kopierad från eat-a-brainrot/app/tools/asc-app.mjs 2026-12-13 och anpassad: repots rot är appen, texterna för alla
 // 15 språk står i docs/APPSTORE.md (ett avsnitt per App Store-locale), och pris rörs inte (bara Kina stängs).
 // Appen skapades av tools/ny-app.mjs, namnen av tools/asc-namn.mjs, App Privacy av tools/apple-privacy.rb.
@@ -9,7 +10,7 @@
 //   node tools/asc-app.mjs granskning  App Review: kontakt (kopieras från Pixelcity) + Notes
 //   node tools/asc-app.mjs lander      Kina (CHN) otillgänglig, inga andra länder rörs
 //   node tools/asc-app.mjs bilder [--om] [--sprak sv,de-DE]
-//                                      skärmbilderna i store/skarmbilder/<locale>/ (iphone-N.png 2622×1206, ipad-N.png 2752×2064);
+//                                      skärmbilderna i store/skarmbilder/<locale>/ (iphone-N.png 1320×2868, ipad-N.png 2064×2752, stående);
 //                                      ett språk utan egen mapp får en-US-bilderna
 //   node tools/asc-app.mjs film <fil>  skärminspelning till App Review (krävs för nya appar, se APPSTORE-AUTOMATION.md)
 //   node tools/asc-app.mjs allt        info + version + granskning + lander (inga bilder, inget bygge, inget inskick)
@@ -24,12 +25,12 @@ const APP = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');   
 const ISS = '08e19ca3-bbeb-4a09-8096-06f1e3eb6e4b', KID = '94H7H2CY53';
 const KEYFILE = 'C:/Users/palss/Downloads/AuthKey_94H7H2CY53.p8';
 const PIXELCITY = '6818844405';
-const APPLE_ID = '6846420014';
+const APPLE_ID = '6849587113';
 const TEXTFIL = 'docs/APPSTORE.md';
 const BILDMAPP = path.join(APP, 'store', 'skarmbilder');
 const args = process.argv.slice(2);
 const opt = (n, d) => { const i = args.indexOf('--' + n); return i >= 0 ? args[i + 1] : d; };
-const BUNDLE = opt('bundle', 'io.eightbitcat.dromgarden');
+const BUNDLE = opt('bundle', 'io.eightbitcat.pixelfc');
 const optVarden = new Set(['bundle', 'sprak'].map((n) => opt(n, '')).filter(Boolean));
 const cmd = args.find((a) => !a.startsWith('--') && !optVarden.has(a)) || 'koll';
 
@@ -102,7 +103,7 @@ async function appen() {
   const j = await call('GET', `/v1/apps?filter[bundleId]=${BUNDLE}`);
   const a = (j.data || []).find((d) => d.attributes.bundleId === BUNDLE);
   if (!a) throw new Error(`Ingen app med bundle-id ${BUNDLE} i App Store Connect`);
-  if (BUNDLE === 'io.eightbitcat.dromgarden' && a.id !== APPLE_ID) throw new Error(`oväntat Apple ID ${a.id} (väntade ${APPLE_ID})`);
+  if (BUNDLE === 'io.eightbitcat.pixelfc' && a.id !== APPLE_ID) throw new Error(`oväntat Apple ID ${a.id} (väntade ${APPLE_ID})`);
   return a;
 }
 async function infoAv(app) {
@@ -170,14 +171,14 @@ async function koll() {
 const ALDER = {
   JANEJ: ['messagingAndChat', 'gambling', 'parentalControls', 'advertising', 'healthOrWellnessTopics', 'unrestrictedWebAccess', 'lootBox', 'socialMedia', 'ageAssurance', 'userGeneratedContent', 'socialMediaAgeRestricted', 'sharedLocation', 'datingAndRelationships'],
   GRAD: ['sexualContentGraphicAndNudity', 'horrorOrFearThemes', 'violenceRealisticProlongedGraphicOrSadistic', 'matureOrSuggestiveThemes', 'violenceCartoonOrFantasy', 'medicalOrTreatmentInformation', 'alcoholTobaccoOrDrugUseOrReferences', 'gamblingSimulated', 'violenceRealistic', 'profanityOrCrudeHumor', 'contests', 'gunsOrOtherWeapons', 'sexualContentOrNudity'],
-  UNDANTAG: { violenceCartoonOrFantasy: 'INFREQUENT_OR_MILD' },
+  UNDANTAG: {},   // fotboll: inget våld, inget spel om pengar → 4+
 };
 
 async function info() {
   const app = await appen(), i = await infoAv(app);
-  // Grafiken är «Farm RPG – Tiny Asset Pack» av EmanuelleDev, köpt med kommersiell licens → tredjepartsinnehåll som vi har rätt till
+  // All grafik är ritad i kod för spelet; typsnittet Pixelify Sans (SIL OFL) är tredjepartsinnehåll som vi har rätt till
   await call('PATCH', `/v1/apps/${app.id}`, { data: { type: 'apps', id: app.id, attributes: { contentRightsDeclaration: 'USES_THIRD_PARTY_CONTENT' } } });
-  console.log('✓ innehållsrättigheter: USES_THIRD_PARTY_CONTENT (grafikpaketet av EmanuelleDev, licens köpt)');
+  console.log('✓ innehållsrättigheter: USES_THIRD_PARTY_CONTENT (typsnittet Pixelify Sans, SIL OFL)');
   await call('PATCH', `/v1/appInfos/${i.id}`, { data: { type: 'appInfos', id: i.id, relationships: { primaryCategory: rel('appCategories', 'GAMES'), primarySubcategoryOne: rel('appCategories', 'GAMES_SIMULATION'), primarySubcategoryTwo: rel('appCategories', 'GAMES_CASUAL') } } });
   console.log('✓ kategori: Games → Simulation, Casual');
   const lok = await alla(`/v1/appInfos/${i.id}/appInfoLocalizations`);
@@ -222,8 +223,8 @@ async function version() {
 
 // ---------- skärmbilder ----------
 const BILDSET = [
-  { typ: 'APP_IPHONE_61', prefix: 'iphone-', namn: 'iPhone 6,3" (2622×1206)' },
-  { typ: 'APP_IPAD_PRO_3GEN_129', prefix: 'ipad-', namn: 'iPad 13" (2752×2064)' },
+  { typ: 'APP_IPHONE_67', prefix: 'iphone-', namn: 'iPhone 6,9" stående (1320×2868)' },
+  { typ: 'APP_IPAD_PRO_3GEN_129', prefix: 'ipad-', namn: 'iPad 13" stående (2064×2752)' },
 ];
 async function laddaUppBild(setId, fil) {
   const buf = fs.readFileSync(fil), fileName = path.basename(fil);
@@ -301,6 +302,20 @@ async function lander() {
   await call('PATCH', `/v1/territoryAvailabilities/${chn.id}`, { data: { type: 'territoryAvailabilities', id: chn.id, attributes: { available: false } } });
   console.log('✓ Kina (CHN) satt till otillgänglig');
 }
+// Pixel FC: gratis (basland Sverige), alla länder utom Kina – från Toy Tycoons asc-app.mjs
+async function pris() {
+  const app = await appen();
+  const punkter = await alla(`/v1/apps/${app.id}/appPricePoints?filter[territory]=SWE&limit=200`);
+  const gratis = punkter.find((p) => +p.attributes.customerPrice === 0);
+  if (!gratis) throw new Error('hittar ingen gratis-prispunkt för SWE');
+  await call('POST', '/v1/appPriceSchedules', { data: { type: 'appPriceSchedules', relationships: { app: rel('apps', app.id), baseTerritory: rel('territories', 'SWE'), manualPrices: { data: [{ type: 'appPrices', id: '${gratis}' }] } } }, included: [{ type: 'appPrices', id: '${gratis}', attributes: { startDate: null }, relationships: { appPricePoint: rel('appPricePoints', gratis.id) } }] });
+  console.log('✓ pris: gratis (basland Sverige)');
+  const terr = await alla('/v1/territories?limit=200');
+  // utom Kina (fastlandet): spel kräver licens där, och Apples Kina-deklarationer blockerar inskick och saknar API
+  const ids = terr.map((t) => t.id);
+  await call('POST', '/v2/appAvailabilities', { data: { type: 'appAvailabilities', attributes: { availableInNewTerritories: true }, relationships: { app: rel('apps', app.id), territoryAvailabilities: { data: ids.map((t) => ({ type: 'territoryAvailabilities', id: '${' + t + '}' })) } } }, included: ids.map((t) => ({ type: 'territoryAvailabilities', id: '${' + t + '}', attributes: { available: t !== 'CHN' }, relationships: { territory: rel('territories', t) } })) });
+  console.log(`✓ tillgänglig i ${ids.length - 1} länder, inte Kina (och nya länder automatiskt)`);
+}
 async function bygge() {
   const app = await appen(), v = await versionAv(app);
   // bara ett bygge med samma versionsnummer (1.1-bygget får aldrig hamna på 1.0)
@@ -310,7 +325,7 @@ async function bygge() {
   console.log(`✓ bygge ${b.attributes.version} (${b.attributes.uploadedDate?.slice(0, 10)}) kopplat till ${v.attributes.versionString}`);
   return true;
 }
-const KOP_FRAN = { festpass: '1.3' };
+const KOP_FRAN = {};   // köp som först följer med en senare version: { nyckel: '1.1' }
 const verNr = (s) => String(s).split('.').map(Number).reduce((a, n, i) => a + n * [1e6, 1e3, 1][i], 0);
 async function skicka() {
   const app = await appen(), v = await versionAv(app);
@@ -405,7 +420,7 @@ function texter() {
   console.log(`noter ${TEXT.noter.length} · copyright «${TEXT.copyright}» · integritet ${TEXT.integritet} · ${Object.keys(SPRAK).length} språk`);
 }
 
-const K = { koll, texter, info, version, granskning, lander, bilder, film, bygge, skicka, nyversion,
-  allt: async () => { await info(); await version(); await granskning(); await lander(); console.log('Kvar före inskick: skärmbilder (bilder), film (film <fil>) och ett bygge (bygge).'); } };
+const K = { koll, texter, info, version, granskning, lander, pris, bilder, film, bygge, skicka, nyversion,
+  allt: async () => { await info(); await version(); await granskning(); await pris().catch((e) => console.log('- pris:', e.message.slice(0, 200))); await lander(); console.log('Kvar före inskick: skärmbilder (bilder), film (film <fil>) och ett bygge (bygge).'); } };
 if (!K[cmd]) { console.log('okänt kommando', cmd); process.exit(1); }
 await K[cmd]();
