@@ -294,7 +294,7 @@ function shoot(M, s, d, press) {
   let outcome;
   if (!isOn) outcome = 'miss';
   else {
-    const pGoal = clamp(q * (1.7 - gk / 80), 0.06, 0.9);
+    const pGoal = clamp(q * (1.9 - gk / 80), 0.06, 0.9);
     outcome = M.r() < pGoal ? 'goal' : 'save';
   }
   M.stats[ti].shots++; if (isOn) M.stats[ti].onT++;

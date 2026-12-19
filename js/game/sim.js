@@ -1,0 +1,458 @@
+// KLUBBEN OCH SERIEN: sparfilen, tabellen, spelschemat, ekonomin, byggnaderna, träningen, värvningarna, akademin,
+// cupen och säsongsslutet. Inget här ritar något. Tiden räknas i riktiga millisekunder (Date.now()), så att kassan,
+// träningen och konditionen fortsätter när appen är stängd.
+import { rng, freshSeed, clamp } from './rng.js';
+import {
+  DIVS, TEAM_LIST, TEAMS_PER_DIV, ROUNDS, CUP_AFTER, KEEPER_KITS, makePlayer, makeSquad, ovr, value, wage,
+  setPid, slots, FORMATION_IDS,
+} from './data.js';
+import { createMatch, playAll, quickResult, result as matchResult } from './match.js';
+
+export const SAVE_V = 1;
+const MIN = 60000, HOUR = 3600000, DAY = 86400000;
+export const SQUAD_MAX = 22, SQUAD_MIN = 14;
+export const OFFLINE_CAP_H = 8;
+export const FIT_FULL_MIN = 30;          // minuter från helt slut till utvilad
+
+// ---------- byggnaderna ----------
+export const BUILDINGS = {
+  lang: { name: 'Långsidestribun', icon: 'tribun', cost: [600, 2500, 9000, 30000, 90000], cap: [0, 150, 400, 1000, 2500, 6000], desc: 'Fler åskådare på hemmamatcherna' },
+  kort: { name: 'Kortsidesläktare', icon: 'tribun', cost: [400, 1800, 6500, 22000, 70000], cap: [0, 120, 360, 900, 2200, 5200], desc: 'Ståplats bakom målen: fler åskådare' },
+  kiosk: { name: 'Kiosk', icon: 'kiosk', cost: [300, 1500, 5000, 16000, 50000], perFan: [0, 0.5, 1, 1.6, 2.4, 3.5], perHour: [0, 20, 50, 110, 220, 420], desc: 'Korv och saft: intäkt per åskådare och varje timme' },
+  klubbhus: { name: 'Klubbhus', icon: 'klubbhus', cost: [800, 3000, 10000, 32000, 95000], perHour: [0, 40, 100, 220, 450, 900], desc: 'Sponsorerna betalar varje timme' },
+  traning: { name: 'Träningsplan', icon: 'kon', cost: [500, 2200, 8000, 26000, 80000], speed: [1, 0.85, 0.7, 0.55, 0.45, 0.35], gain: [1, 1.1, 1.25, 1.4, 1.6, 1.8], desc: 'Snabbare träning som ger mer' },
+  akademi: { name: 'Ungdomsakademi', icon: 'akademi', cost: [1000, 4000, 12000, 36000, 100000], desc: 'En ny talang varje dag' },
+  ljus: { name: 'Strålkastare', icon: 'ljus', cost: [700, 2800, 9000, 28000, 85000], fans: [0, 0.08, 0.16, 0.24, 0.32, 0.4], desc: 'Kvällsmatcher lockar fler åskådare' },
+  parkering: { name: 'Parkering', icon: 'parkering', cost: [400, 1600, 6000, 20000, 60000], ticket: [0, 0.1, 0.2, 0.3, 0.4, 0.5], desc: 'Biljetterna kan kosta mer' },
+  butik: { name: 'Fanshop', icon: 'fanshop', cost: [500, 2000, 7000, 24000, 75000], perHour: [0, 0.04, 0.08, 0.14, 0.22, 0.32], desc: 'Halsdukar och tröjor: intäkt varje timme per supporter' },
+};
+export const BUILD_ORDER = ['lang', 'kiosk', 'traning', 'klubbhus', 'kort', 'butik', 'ljus', 'parkering', 'akademi'];
+// nivå 3, 4 och 5 kräver att klubben spelar i en högre serie
+export const levelNeedsDiv = (lvl) => (lvl <= 2 ? 4 : lvl === 3 ? 3 : lvl === 4 ? 2 : 1);
+export function buildInfo(S, k) {
+  const B = BUILDINGS[k], lvl = S.buildings[k] || 0;
+  if (lvl >= 5) return { lvl, max: true };
+  const cost = B.cost[lvl], need = levelNeedsDiv(lvl + 1);
+  return { lvl, cost, need, locked: S.div > need, canAfford: S.cash >= cost };
+}
+export function build(S, k) {
+  const I = buildInfo(S, k);
+  if (I.max || I.locked || !I.canAfford) return false;
+  S.cash -= I.cost; S.buildings[k] = I.lvl + 1; S.stats.built++;
+  news(S, 'built', { b: k, lvl: I.lvl + 1 });
+  return true;
+}
+export const capacity = (S) => 100 + BUILDINGS.lang.cap[S.buildings.lang] + BUILDINGS.kort.cap[S.buildings.kort];
+// klubbens stjärnor: summan av byggnadernas nivåer, 0–5 stjärnor
+export const clubStars = (S) => Math.min(5, Math.floor(Object.values(S.buildings).reduce((a, b) => a + b, 0) / 8));
+export function incomePerHour(S) {
+  const b = S.buildings;
+  return Math.round(BUILDINGS.kiosk.perHour[b.kiosk] + BUILDINGS.klubbhus.perHour[b.klubbhus] + BUILDINGS.butik.perHour[b.butik] * S.fans);
+}
+
+// ---------- nytt spel ----------
+export function newGame(opt = {}) {
+  const seed = opt.seed ?? freshSeed();
+  const r = rng(seed);
+  const S = {
+    v: SAVE_V, seed, created: Date.now(), now: Date.now(),
+    club: { name: opt.name || 'Meadow FC', kit: opt.kit, crest: opt.crest || [0, 0], keeperKit: KEEPER_KITS[0] },
+    div: 4, season: 1, round: 0, cash: 2000, fans: 150, bestDiv: 4,
+    teams: [], fixtures: [], table: {}, cup: null, history: [],
+    buildings: { lang: 0, kort: 0, kiosk: 0, klubbhus: 0, traning: 0, akademi: 0, ljus: 0, parkering: 0, butik: 0 },
+    squad: [], lineup: [], formation: '4-4-2', tactic: 'bal',
+    training: null, transfers: { day: '', list: [] }, youth: { day: '', list: [] },
+    lastTick: Date.now(), pending: 0, fitTick: Date.now(),
+    stats: { matches: 0, wins: 0, draws: 0, losses: 0, gf: 0, ga: 0, built: 0, signed: 0, trained: 0, titles: 0, cups: 0, promotions: 0, firstWin: 0 },
+    log: [], lastMatch: null, guide: { step: 0, done: false },
+  };
+  // lagen: 39 påhittade + vår klubb sist i Byserien
+  TEAM_LIST.forEach((t, i) => {
+    const div = Math.floor(i / TEAMS_PER_DIV);
+    S.teams.push({ id: i, name: t.name, kit: t.kit, crest: t.crest, div, str: DIVS[div].lvl + Math.round(r.norm() * 4) });
+  });
+  S.teams.push({ id: 'me', name: S.club.name, kit: S.club.kit, crest: S.club.crest, div: 4, str: 0 });
+  // truppen: lite sämre än Byseriens snitt, så att det finns något att bygga
+  S.squad = makeSquad(r, 32, 1.2);
+  autoLineup(S);
+  newSeasonFixtures(S, r);
+  // första matchen mot seriens svagaste lag, så att första vinsten går att ta
+  const f0 = S.fixtures[0].find((m) => m.h === 'me' || m.a === 'me');
+  const o0 = teamById(S, f0.h === 'me' ? f0.a : f0.h); o0.str = Math.min(o0.str, 27);
+  refreshDaily(S, Date.now(), true);
+  return S;
+}
+
+export const myTeam = (S) => S.teams.find((t) => t.id === 'me');
+export const teamById = (S, id) => S.teams.find((t) => t.id === id);
+export const divTeams = (S, div = S.div) => S.teams.filter((t) => t.div === div);
+export const squadStr = (S) => {
+  const xi = lineupPlayers(S);
+  return xi.length ? Math.round(xi.reduce((a, p) => a + ovr(p), 0) / xi.length) : 0;
+};
+
+// ---------- uppställningen ----------
+export function lineupPlayers(S) {
+  const map = new Map(S.squad.map((p) => [p.id, p]));
+  return S.lineup.map((id) => map.get(id)).filter(Boolean);
+}
+// bästa elvan för formationen: bäst på sin position först, utvilade före trötta
+export function autoLineup(S) {
+  const sl = slots(S.formation), used = new Set(), out = [];
+  const score = (p, pos) => ovr({ ...p, pos }) * (0.75 + 0.25 * (p.fit ?? 1)) - (p.pos === pos ? 0 : 12);
+  for (const s of sl) {
+    let best = null, bs = -1e9;
+    for (const p of S.squad) { if (used.has(p.id)) continue; const v = score(p, s.pos); if (v > bs) { bs = v; best = p; } }
+    if (best) { used.add(best.id); out.push(best.id); }
+  }
+  S.lineup = out;
+}
+export function setFormation(S, fid) { if (FORMATION_IDS.includes(fid)) { S.formation = fid; autoLineup(S); } }
+export function swapLineup(S, slotIx, pid) {
+  const cur = S.lineup.indexOf(pid);
+  const prev = S.lineup[slotIx];
+  if (cur >= 0) S.lineup[cur] = prev; // byter plats med den som stod där
+  S.lineup[slotIx] = pid;
+}
+
+// ---------- tiden: kassa, kondition, träning, dagens listor ----------
+export function tick(S, now = Date.now()) {
+  // passiv intäkt till kassaskåpet (tas emot med ett tryck), högst 8 timmar
+  const dtH = Math.max(0, (now - S.lastTick) / HOUR);
+  const cap = incomePerHour(S) * OFFLINE_CAP_H;
+  S.pending = Math.min(cap, S.pending + incomePerHour(S) * dtH);
+  S.lastTick = now;
+  // konditionen återhämtar sig
+  const dtM = Math.max(0, (now - S.fitTick) / MIN);
+  if (dtM > 0) { for (const p of S.squad) p.fit = clamp((p.fit ?? 1) + dtM / FIT_FULL_MIN, 0, 1); S.fitTick = now; }
+  refreshDaily(S, now);
+  S.now = now;
+}
+export function collectPending(S) { const n = Math.floor(S.pending); S.cash += n; S.pending -= n; return n; }
+export const pendingFull = (S) => incomePerHour(S) > 0 && S.pending >= incomePerHour(S) * OFFLINE_CAP_H - 1;
+export const teamFit = (S) => { const xi = lineupPlayers(S); return xi.length ? xi.reduce((a, p) => a + (p.fit ?? 1), 0) / xi.length : 1; };
+// när elvan är utvilad (≥ 95 %) – till notisen
+export function restedAt(S, now = Date.now()) {
+  const xi = lineupPlayers(S); let worst = 0;
+  for (const p of xi) worst = Math.max(worst, 0.95 - (p.fit ?? 1));
+  return now + Math.max(0, worst) * FIT_FULL_MIN * MIN;
+}
+
+const dayKey = (ms) => { const d = new Date(ms); return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`; };
+export function refreshDaily(S, now = Date.now(), force = false, opt = {}) {
+  const dk = dayKey(now);
+  if (force || S.transfers.day !== dk) {
+    const r = rng(freshSeed());
+    const lvl = DIVS[S.div].lvl, n = opt.scout ?? S._scout ? 9 : 6;
+    const list = [];
+    const posList = ['GK', 'DF', 'DF', 'MF', 'MF', 'FW', 'FW', 'MF', 'DF'];
+    for (let i = 0; i < n; i++) {
+      const tier = i < 2 ? -8 : i < 5 ? -2 : 4;
+      const gold = (S._scout && i === n - 1) || r.chance(0.04);
+      list.push(makePlayer(r, posList[i % posList.length], lvl + tier, { gold, age: r.int(18, 32) }));
+    }
+    S.transfers = { day: dk, list };
+  }
+  if (S.buildings.akademi > 0 && (force || S.youth.day !== dk)) {
+    const r = rng(freshSeed());
+    const lvl = DIVS[S.div].lvl - 12 + S.buildings.akademi * 4;
+    const p = makePlayer(r, r.pick(['DF', 'MF', 'FW', 'MF', 'GK']), lvl, { age: r.int(16, 18) });
+    p.pot = clamp(p.pot + 8 + S.buildings.akademi * 3, 10, 99);
+    S.youth = { day: dk, list: [p] };
+  } else if (S.buildings.akademi === 0) S.youth = { day: dk, list: [] };
+}
+
+// ---------- träning ----------
+export const TRAININGS = {
+  kondition: { name: 'Kondition', icon: 'blixt', attrs: ['spd'], min: 4 },
+  teknik: { name: 'Teknik', icon: 'boll', attrs: ['pas'], min: 4 },
+  avslut: { name: 'Avslut', icon: 'sko', attrs: ['att'], min: 4 },
+  forsvar: { name: 'Försvar', icon: 'skold', attrs: ['def'], min: 4 },
+  malvakt: { name: 'Målvakt', icon: 'troja', attrs: ['gk'], min: 3 },
+};
+export function trainingMs(S, k, coach) {
+  const T = TRAININGS[k];
+  return Math.round(T.min * MIN * BUILDINGS.traning.speed[S.buildings.traning] * (coach ? 0.5 : 1));
+}
+export function startTraining(S, k, coach, now = Date.now()) {
+  if (S.training) return false;
+  S.training = { k, start: now, until: now + trainingMs(S, k, coach) };
+  return true;
+}
+export const trainingDone = (S, now = Date.now()) => !!S.training && now >= S.training.until;
+// tar emot träningen: varje spelare blir bättre i det som tränades (mer för unga och för dem långt från sin potential)
+export function finishTraining(S, coach, now = Date.now()) {
+  if (!trainingDone(S, now)) return null;
+  const T = TRAININGS[S.training.k], g = BUILDINGS.traning.gain[S.buildings.traning] * (coach ? 1.5 : 1);
+  const r = rng(freshSeed()), out = [];
+  for (const p of S.squad) {
+    if (T.attrs[0] === 'gk' && p.pos !== 'GK') continue;
+    const before = ovr(p);
+    for (const a of T.attrs) {
+      const room = Math.max(0, p.pot - p[a]);
+      const ageF = p.age <= 21 ? 1.4 : p.age <= 26 ? 1.1 : p.age <= 30 ? 0.75 : 0.45;
+      const inc = (0.35 + room / 18) * ageF * g * (0.7 + r() * 0.6);
+      p[a] = clamp(Math.round((p[a] + inc) * 10) / 10, 1, 99);
+    }
+    const after = ovr(p);
+    if (after > before) out.push({ id: p.id, d: after - before });
+  }
+  S.stats.trained++;
+  S.training = null;
+  return { k: T, up: out };
+}
+
+// ---------- värvningar ----------
+export function sign(S, pid, from = 'transfers') {
+  const L = S[from].list, ix = L.findIndex((p) => p.id === pid);
+  if (ix < 0 || S.squad.length >= SQUAD_MAX) return false;
+  const p = L[ix], price = from === 'youth' ? 0 : value(p);
+  if (S.cash < price) return false;
+  S.cash -= price; L.splice(ix, 1); p.fit = 1; S.squad.push(p); S.stats.signed++;
+  news(S, 'signed', { name: `${p.fn} ${p.ln}`, price });
+  return true;
+}
+export const sellPrice = (p) => Math.round(value(p) * 0.7 / 5) * 5;
+export function sell(S, pid) {
+  const ix = S.squad.findIndex((p) => p.id === pid);
+  if (ix < 0 || S.squad.length <= SQUAD_MIN) return false;
+  const p = S.squad[ix];
+  // keepern får inte bli den sista
+  if (p.pos === 'GK' && S.squad.filter((q) => q.pos === 'GK').length <= 1) return false;
+  S.cash += sellPrice(p); S.squad.splice(ix, 1);
+  S.lineup = S.lineup.filter((id) => id !== pid);
+  if (S.lineup.length < 11) autoLineup(S);
+  return true;
+}
+export const wageBill = (S) => S.squad.reduce((a, p) => a + wage(p), 0);
+
+// ---------- serien ----------
+function roundRobin(ids, r) {
+  const a = ids.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
+  const n = a.length, rounds = [];
+  for (let k = 0; k < n - 1; k++) {
+    const rd = [];
+    for (let i = 0; i < n / 2; i++) { const h = a[i], w = a[n - 1 - i]; rd.push(k % 2 ? [w, h] : [h, w]); }
+    rounds.push(rd);
+    a.splice(1, 0, a.pop());
+  }
+  return rounds.concat(rounds.map((rd) => rd.map(([h, w]) => [w, h])));
+}
+export function newSeasonFixtures(S, r = rng(freshSeed())) {
+  const ids = divTeams(S).map((t) => t.id);
+  S.fixtures = roundRobin(ids, r).map((rd) => rd.map(([h, a]) => ({ h, a, s: null })));
+  S.table = {};
+  for (const id of ids) S.table[id] = { p: 0, w: 0, d: 0, l: 0, gf: 0, ga: 0, pts: 0 };
+  S.round = 0;
+  // cupen: vi + 7 lag från vår och närmaste serier
+  const pool = S.teams.filter((t) => t.id !== 'me' && Math.abs(t.div - S.div) <= 1).map((t) => t.id);
+  const pick = []; while (pick.length < 7 && pool.length) pick.push(pool.splice(Math.floor(r() * pool.length), 1)[0]);
+  S.cup = { round: 0, alive: true, teams: ['me', ...pick], opp: pick[0], won: false };
+}
+export function sortedTable(S) {
+  return Object.entries(S.table).map(([id, row]) => ({ id: id === 'me' ? 'me' : +id, ...row }))
+    .sort((a, b) => b.pts - a.pts || (b.gf - b.ga) - (a.gf - a.ga) || b.gf - a.gf);
+}
+export const myPos = (S) => sortedTable(S).findIndex((r) => r.id === 'me') + 1;
+// nästa match: serieomgång eller cupmatch
+export function nextMatch(S) {
+  if (S.round >= ROUNDS) return { type: 'seasonEnd' };
+  if (S.cup && S.cup.alive && S.cup.round < 3 && CUP_AFTER[S.cup.round] === S.round && !S.cup.playedAt?.includes(S.round)) {
+    return { type: 'cup', opp: S.cup.opp, home: S.cup.round % 2 === 0, cupRound: S.cup.round };
+  }
+  const f = S.fixtures[S.round].find((m) => m.h === 'me' || m.a === 'me');
+  return { type: 'league', opp: f.h === 'me' ? f.a : f.h, home: f.h === 'me', fixture: f };
+}
+
+// motståndarlaget: truppen tas fram ur lagets id och säsong (samma lag samma säsong = samma spelare)
+export function aiTeam(S, id) {
+  const T = teamById(S, id);
+  const r = rng(((typeof id === 'number' ? id : 99) + 1) * 7919 + S.season * 104729);
+  const sq = makeSquad(r, T.str, 0.8);
+  const fid = FORMATION_IDS[(typeof id === 'number' ? id : 0) % FORMATION_IDS.length];
+  const sl = slots(fid), used = new Set(), xi = [];
+  for (const s of sl) {
+    const best = sq.filter((p) => !used.has(p.id) && p.pos === s.pos).sort((a, b) => ovr(b) - ovr(a))[0]
+      || sq.filter((p) => !used.has(p.id)).sort((a, b) => ovr(b) - ovr(a))[0];
+    used.add(best.id); xi.push(best);
+  }
+  for (const p of xi) p.fit = 1;
+  return { id, name: T.name, kit: T.kit, crest: T.crest, keeperKit: KEEPER_KITS[1 + ((typeof id === 'number' ? id : 0) % 3)], formation: fid, tactic: 'bal', players: xi, bench: sq.filter((p) => !used.has(p.id)) };
+}
+export function myMatchTeam(S) {
+  const xi = lineupPlayers(S);
+  return { id: 'me', name: S.club.name, kit: S.club.kit, crest: S.club.crest, keeperKit: S.club.keeperKit, formation: S.formation, tactic: S.tactic, players: xi, bench: S.squad.filter((p) => !S.lineup.includes(p.id)) };
+}
+// förbered matchen (vyn spelar upp den, eller playAll räknar fram den)
+export function prepareMatch(S) {
+  const nm = nextMatch(S);
+  if (nm.type === 'seasonEnd') return null;
+  if (S.lineup.length < 11) autoLineup(S);
+  const seed = (S.seed ^ (S.season * 1000 + S.round * 10 + (nm.type === 'cup' ? 7 : 0)) * 2654435761) >>> 0;
+  const me = myMatchTeam(S), them = aiTeam(S, nm.opp);
+  const M = createMatch(me, them, seed);
+  M.meta = { ...nm, seed, oppName: them.name, oppKit: them.kit, oppCrest: them.crest };
+  return M;
+}
+
+// efter matchen: tabellen, de andra matcherna, ekonomin, spelarna
+export function applyMatch(S, M) {
+  const R = matchResult(M), nm = M.meta;
+  const [gf, ga] = R.score;
+  const win = gf > ga, draw = gf === ga;
+  const D = DIVS[S.div];
+  const report = { type: nm.type, opp: nm.opp, oppName: nm.oppName, home: nm.home, score: [gf, ga], win, draw, money: {}, events: R.events, stats: R.stats, ratings: R.ratings.filter((x) => x.team === 0), round: S.round, season: S.season };
+  // pengar
+  let ticket = 0, kiosk = 0;
+  if (nm.home) {
+    const formF = 0.6 + 0.4 * clamp(recentForm(S), 0, 1);
+    const want = S.fans * formF * (1 + BUILDINGS.ljus.fans[S.buildings.ljus]);
+    const att = Math.round(Math.min(capacity(S), want));
+    ticket = Math.round(att * D.ticket * (1 + BUILDINGS.parkering.ticket[S.buildings.parkering]));
+    kiosk = Math.round(att * BUILDINGS.kiosk.perFan[S.buildings.kiosk]);
+    report.attendance = att;
+  }
+  const prize = nm.type === 'cup' ? (win ? 1500 * (5 - S.div) * (nm.cupRound + 1) : 0) : (win ? D.prize : draw ? Math.round(D.prize * 0.4) : 0);
+  const wages = wageBill(S);
+  S.cash += ticket + kiosk + prize - wages;
+  report.money = { ticket, kiosk, prize, wages, net: ticket + kiosk + prize - wages };
+  // supportrarna
+  S.fans = Math.max(50, Math.round(S.fans * (win ? 1.05 : draw ? 1.01 : 0.985) + (win ? 6 : 1)));
+  // spelarna: kondition, form, erfarenhet, mål
+  for (const x of R.ratings.filter((q) => q.team === 0)) {
+    const p = S.squad.find((q) => q.id === x.id); if (!p) continue;
+    p.fit = clamp(x.fit, 0.1, 1); p.apps++; p.goals += x.goals;
+    p.form = clamp(Math.round((p.form * 0.5 + (x.rating - 6.4) * 0.9) * 10) / 10, -2, 2);
+    // matchträning: lite bättre av att spela
+    const main = p.pos === 'GK' ? 'gk' : p.pos === 'DF' ? 'def' : p.pos === 'MF' ? 'pas' : 'att';
+    if (p[main] < p.pot) p[main] = clamp(Math.round((p[main] + 0.25 + (x.rating - 6) * 0.1) * 10) / 10, 1, 99);
+  }
+  S.fitTick = Date.now();
+  S.stats.matches++; S.stats.gf += gf; S.stats.ga += ga;
+  if (win) { S.stats.wins++; if (!S.stats.firstWin) S.stats.firstWin = Date.now(); } else if (draw) S.stats.draws++; else S.stats.losses++;
+
+  if (nm.type === 'league') {
+    nm.fixture.s = nm.home ? [gf, ga] : [ga, gf];
+    addRow(S, nm.fixture.h, nm.fixture.a, nm.fixture.s);
+    // de andra matcherna i omgången
+    const r = rng((M.seed ^ 0x9e3779b9) >>> 0);
+    for (const f of S.fixtures[S.round]) {
+      if (f.s) continue;
+      const th = teamById(S, f.h), ta = teamById(S, f.a);
+      f.s = quickResult(th.str + 2, ta.str, r);
+      addRow(S, f.h, f.a, f.s);
+    }
+    S.round++;
+  } else {
+    S.cup.playedAt = [...(S.cup.playedAt || []), S.round];
+    if (win || (draw && R.stats[0].shots >= R.stats[1].shots)) {   // oavgjort: laget med flest skott går vidare (straffar kommer senare)
+      S.cup.round++;
+      report.cupThrough = true;
+      if (S.cup.round >= 3) { S.cup.won = true; S.cup.alive = false; S.stats.cups++; report.cupWon = true; S.fans = Math.round(S.fans * 1.15); }
+      else S.cup.opp = S.cup.teams[1 + S.cup.round * 2] ?? S.cup.teams[S.cup.round + 1];
+    } else { S.cup.alive = false; report.cupOut = true; }
+  }
+  report.pos = myPos(S);
+  S.lastMatch = report;
+  news(S, 'match', { opp: nm.oppName, s: [gf, ga], type: nm.type });
+  return report;
+}
+function addRow(S, h, a, s) {
+  const H = S.table[h], A = S.table[a];
+  if (!H || !A) return;
+  H.p++; A.p++; H.gf += s[0]; H.ga += s[1]; A.gf += s[1]; A.ga += s[0];
+  if (s[0] > s[1]) { H.w++; A.l++; H.pts += 3; } else if (s[0] < s[1]) { A.w++; H.l++; A.pts += 3; } else { H.d++; A.d++; H.pts++; A.pts++; }
+}
+// formen: andel poäng av de senaste fem
+function recentForm(S) {
+  const mine = [];
+  for (let i = S.round - 1; i >= 0 && mine.length < 5; i--) {
+    const f = S.fixtures[i]?.find((m) => m.h === 'me' || m.a === 'me'); if (!f?.s) continue;
+    const [x, y] = f.h === 'me' ? f.s : [f.s[1], f.s[0]];
+    mine.push(x > y ? 3 : x === y ? 1 : 0);
+  }
+  return mine.length ? mine.reduce((a, b) => a + b, 0) / (mine.length * 3) : 0.5;
+}
+
+// ---------- säsongsslutet ----------
+export function endSeason(S) {
+  const tab = sortedTable(S), pos = myPos(S), div = S.div;
+  const up = pos <= 2 && div > 0, down = pos === TEAMS_PER_DIV && div < 4, champion = pos === 1;
+  const res = { season: S.season, div, pos, up, down, champion, reward: 0, retired: [] };
+  // belöning efter placering
+  res.reward = Math.round(DIVS[div].prize * (TEAMS_PER_DIV + 1 - pos) * 1.5) + (up ? DIVS[div - 1].promo : 0);
+  S.cash += res.reward;
+  if (champion) S.stats.titles++;
+  if (up) { S.stats.promotions++; S.fans = Math.round(S.fans * 1.4 + 100); }
+  if (down) S.fans = Math.round(S.fans * 0.85);
+  S.history.push({ season: S.season, div, pos, cup: !!S.cup?.won });
+  // upp och ner i alla serier: vår serie efter tabellen, de andra efter styrka och lite tur
+  const r = rng(freshSeed());
+  const moves = [];
+  for (let d = 0; d < DIVS.length; d++) {
+    const ts = divTeams(S, d);
+    let order;
+    if (d === div) order = tab.map((x) => teamById(S, x.id));
+    else order = ts.slice().sort((a, b) => (b.str + r.norm() * 5) - (a.str + r.norm() * 5));
+    if (d > 0) moves.push(...order.slice(0, 2).map((t) => [t, d - 1]));
+    if (d < 4) moves.push([order[order.length - 1], d + 1]);
+  }
+  // varje serie ska ha 8 lag: två upp och en ner betyder att en till åker ur i serien ovanför
+  for (const [t, nd] of moves) t.div = nd;
+  balanceDivs(S, r);
+  S.div = myTeam(S).div;
+  S.bestDiv = Math.min(S.bestDiv, S.div);
+  // lagens styrka drar mot sin nya serie
+  for (const t of S.teams) if (t.id !== 'me') t.str = Math.round(t.str * 0.5 + (DIVS[t.div].lvl + r.norm() * 4) * 0.5);
+  // spelarna blir ett år äldre; unga växer, äldre tappar, de äldsta slutar
+  for (const p of S.squad.slice()) {
+    p.age++;
+    const f = p.age <= 22 ? 2.2 : p.age <= 26 ? 0.8 : p.age <= 30 ? 0 : p.age <= 32 ? -1.5 : -3;
+    for (const k of ['att', 'def', 'pas', 'spd', 'gk']) if (k !== 'gk' || p.pos === 'GK') p[k] = clamp(Math.round((p[k] + (f > 0 ? Math.min(f, Math.max(0, p.pot - p[k])) : f)) * 10) / 10, 1, 99);
+    if (p.age >= 35 && r.chance(0.5) && S.squad.length > SQUAD_MIN) { res.retired.push(`${p.fn} ${p.ln}`); S.squad.splice(S.squad.indexOf(p), 1); }
+    p.goals = 0; p.apps = 0; p.form = 0;
+  }
+  S.season++;
+  S.lineup = S.lineup.filter((id) => S.squad.some((p) => p.id === id));
+  autoLineup(S);
+  newSeasonFixtures(S, r);
+  refreshDaily(S, Date.now(), true);
+  news(S, 'season', res);
+  return res;
+}
+function balanceDivs(S, r) {
+  for (let pass = 0; pass < 10; pass++) {
+    let changed = false;
+    for (let d = 0; d < DIVS.length; d++) {
+      const ts = divTeams(S, d);
+      if (ts.length > TEAMS_PER_DIV) {
+        // för många: den svagaste (aldrig vi, om vi just gått upp) ner, eller den starkaste upp om det är botten
+        const cand = ts.filter((t) => t.id !== 'me').sort((a, b) => a.str - b.str);
+        const t = d < DIVS.length - 1 ? cand[0] : cand[cand.length - 1];
+        t.div = d < DIVS.length - 1 ? d + 1 : d - 1; changed = true;
+      } else if (ts.length < TEAMS_PER_DIV) {
+        const below = divTeams(S, d + 1).filter((t) => t.id !== 'me').sort((a, b) => b.str - a.str);
+        const above = divTeams(S, d - 1).filter((t) => t.id !== 'me').sort((a, b) => a.str - b.str);
+        const t = below[0] || above[0]; if (t) { t.div = d; changed = true; }
+      }
+    }
+    if (!changed) break;
+  }
+}
+
+// ---------- nyheterna ----------
+export function news(S, type, data) {
+  S.log.unshift({ t: Date.now(), type, data });
+  if (S.log.length > 40) S.log.length = 40;
+}
+
+// ---------- sparfilen ----------
+export function serialize(S) { return JSON.stringify(S); }
+export function deserialize(json) {
+  const S = JSON.parse(json);
+  if (!S || S.v !== SAVE_V) return null;
+  let maxId = 0; for (const p of S.squad) maxId = Math.max(maxId, p.id); for (const p of S.transfers?.list || []) maxId = Math.max(maxId, p.id);
+  setPid(maxId + 1);
+  return S;
+}
+export { ovr, value, wage, DIVS, ROUNDS, CUP_AFTER, playAll };

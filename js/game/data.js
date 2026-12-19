@@ -7,7 +7,7 @@ export const DIVS = [
   { id: 'riksettan', name: 'Riksettan', lvl: 64, ticket: 14, prize: 4200, promo: 60000 },
   { id: 'regionen', name: 'Regionen', lvl: 53, ticket: 9, prize: 1800, promo: 25000 },
   { id: 'distriktet', name: 'Distriktet', lvl: 43, ticket: 6, prize: 800, promo: 9000 },
-  { id: 'byserien', name: 'Byserien', lvl: 34, ticket: 4, prize: 350, promo: 3500 },
+  { id: 'byserien', name: 'Byserien', lvl: 33, ticket: 4, prize: 350, promo: 3500 },
 ];
 export const TEAMS_PER_DIV = 8;
 export const ROUNDS = (TEAMS_PER_DIV - 1) * 2;   // dubbelmöte = 14 omgångar
@@ -104,7 +104,7 @@ export function ovr(p) {
     default: return Math.round(a * 0.55 + v * 0.25 + s * 0.2);
   }
 }
-export const value = (p) => Math.round((Math.pow(Math.max(10, ovr(p)), 2.35) * (p.age < 24 ? 1.35 : p.age > 30 ? 0.65 : 1)) / 5) * 5;
+export const value = (p) => Math.round((Math.pow(Math.max(10, ovr(p)) / 10, 4) * 4 * (p.age < 24 ? 1.35 : p.age > 30 ? 0.65 : 1) * (p.gold ? 1.5 : 1)) / 5) * 5;
 export const wage = (p) => Math.max(5, Math.round(Math.pow(Math.max(10, ovr(p)), 1.9) / 40));
 
 let pid = 0;
