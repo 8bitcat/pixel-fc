@@ -30,14 +30,20 @@ const SFX = {
   star: { f: 'stjarna', v: 0.55, j: 0 },          // en stjärna i banan (jubel)
   gift: { f: 'gava', v: 0.55, j: 0 },             // dagens belöning
   fanfare: { f: 'niva', v: 0.55, j: 0 },          // uppflyttning
-  // matchen (Stable Audio lokalt, ai-ljud/pixelfc_sfx.py, 19 dec)
-  whistle: { f: 'vissla', v: 0.5, j: 0.03 },       // avspark och halvtid
+  // matchen: riktiga inspelningar (CC0, freesound.org, 20 dec – se CREDITS.md). «ooh» är kvar från Stable Audio.
+  whistle: { f: 'vissla', v: 0.5, j: 0.03 },       // domarens vissla: avspark, halvtid, frispark
   fulltime: { f: 'vissla_slut', v: 0.55, j: 0 },   // slutsignal
-  kick: { f: 'spark', v: 0.45, j: 0.08 },          // skott
-  cheer: { f: 'jubel', v: 0.6, j: 0.02 },          // vårt mål
+  kick: { f: 'spark', v: 0.5, j: 0.08 },           // skott
+  cheer: { f: 'jubel', v: 0.7, j: 0.02 },          // vårt mål: publiken exploderar
   ooh: { f: 'ooh', v: 0.45, j: 0.04 },             // nära, räddning, deras mål
+  dribble: { f: 'dribbla', v: 0.5, j: 0.1 },       // snabba tillslag när någon dribblar förbi
+  hej: { f: 'hej', v: 0.45, j: 0.04 },             // publiken hejar på en dribbling
+  bu: { f: 'bu', v: 0.45, j: 0.05 },               // burop: fult spel mot oss, rött kort till oss
+  tackle: { f: 'tackla', v: 0.5, j: 0.08 },        // tackling
 };
-const LOOPS = { publik: { f: 'publik', v: 0.3 } };   // publiken under matchen
+// publiken under matchen: inspelade fotbollsarenor (CC0, freesound.org). Stor = Feyenoord på De Kuip (TV-mixen med
+// mikrofoner vid planen), liten = Cambuur i Leeuwarden. 45 s sömlösa slingor, −18 LUFS.
+const LOOPS = { publik_stor: { f: 'publik_stor', v: 0.42 }, publik_liten: { f: 'publik_liten', v: 0.42 } };
 // klubbskärmens bakgrund: en slinga från en stadion där ett lag tränar, nästan utan publik (Stable Audio lokalt,
 // ai-ljud/pixelfc_sfx.py «traning», variant 3, 19 dec). Ersätter musiken som följde med appskalet från Toy Tycoon.
 const MUSIC = { meny: { f: 'traning', v: 0.5 } };

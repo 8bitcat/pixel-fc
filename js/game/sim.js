@@ -61,7 +61,7 @@ export function newGame(opt = {}) {
     div: 4, season: 1, round: 0, cash: 2000, fans: 150, bestDiv: 4,
     teams: [], fixtures: [], table: {}, cup: null, history: [],
     buildings: { lang: 0, kort: 0, kiosk: 0, klubbhus: 0, traning: 0, akademi: 0, ljus: 0, parkering: 0, butik: 0 },
-    squad: [], lineup: [], formation: '4-4-2', tactic: 'bal',
+    squad: [], lineup: [], formation: '4-4-2', tactic: 'bal', tackling: 'norm',
     training: null, transfers: { day: '', list: [] }, youth: { day: '', list: [] },
     lastTick: Date.now(), pending: 0, fitTick: Date.now(),
     stats: { matches: 0, wins: 0, draws: 0, losses: 0, gf: 0, ga: 0, built: 0, signed: 0, trained: 0, titles: 0, cups: 0, promotions: 0, firstWin: 0 },
@@ -100,6 +100,8 @@ export function wrongPlaces(S) {
 }
 
 // ---------- uppställningen ----------
+// avstängd (rött kort, eller fem gula) eller skadad: kan inte spela nästa match
+export const unavailable = (p) => (p.ban || 0) > 0 || (p.inj || 0) > 0;
 export function lineupPlayers(S) {
   const map = new Map(S.squad.map((p) => [p.id, p]));
   return S.lineup.map((id) => map.get(id)).filter(Boolean);
@@ -110,10 +112,23 @@ export function autoLineup(S) {
   const score = (p, pos) => ovrAt(p, pos) * (0.75 + 0.25 * (p.fit ?? 1)) - (p.pos === pos ? 0 : 4);
   for (const s of sl) {
     let best = null, bs = -1e9;
-    for (const p of S.squad) { if (used.has(p.id)) continue; const v = score(p, s.pos); if (v > bs) { bs = v; best = p; } }
+    for (const p of S.squad) { if (used.has(p.id) || unavailable(p)) continue; const v = score(p, s.pos); if (v > bs) { bs = v; best = p; } }
     if (best) { used.add(best.id); out.push(best.id); }
   }
   S.lineup = out;
+}
+// inför matchen: avstängda och skadade i elvan byts mot den bästa ersättaren för platsen
+export function fixLineup(S) {
+  const out = [];
+  const sl = slots(S.formation);
+  S.lineup.forEach((id, i) => {
+    const p = S.squad.find((q) => q.id === id);
+    if (p && !unavailable(p)) return;
+    const pos = sl[i]?.pos;
+    const best = S.squad.filter((q) => !S.lineup.includes(q.id) && !unavailable(q)).sort((a, b) => ovrAt(b, pos) * (0.75 + 0.25 * (b.fit ?? 1)) - ovrAt(a, pos) * (0.75 + 0.25 * (a.fit ?? 1)))[0];
+    if (best) { out.push({ out: p, in: best }); S.lineup[i] = best.id; }
+  });
+  return out;
 }
 export function setFormation(S, fid) { if (FORMATION_IDS.includes(fid)) { S.formation = fid; autoLineup(S); } }
 export function swapLineup(S, slotIx, pid) {
@@ -289,21 +304,26 @@ export function aiTeam(S, id) {
     used.add(best.id); xi.push(best);
   }
   for (const p of xi) p.fit = 1;
-  return { id, name: T.name, kit: T.kit, crest: T.crest, keeperKit: KEEPER_KITS[1 + ((typeof id === 'number' ? id : 0) % 3)], formation: fid, tactic: 'bal', players: xi, bench: sq.filter((p) => !used.has(p.id)) };
+  const tk = ['norm', 'norm', 'hard', 'safe', 'norm', 'hard'][(typeof id === 'number' ? id : 0) % 6];
+  return { tackling: tk, id, name: T.name, kit: T.kit, crest: T.crest, keeperKit: KEEPER_KITS[1 + ((typeof id === 'number' ? id : 0) % 3)], formation: fid, tactic: 'bal', players: xi, bench: sq.filter((p) => !used.has(p.id)) };
 }
 export function myMatchTeam(S) {
   const xi = lineupPlayers(S);
-  return { id: 'me', name: S.club.name, kit: S.club.kit, crest: S.club.crest, keeperKit: S.club.keeperKit, formation: S.formation, tactic: S.tactic, players: xi, bench: S.squad.filter((p) => !S.lineup.includes(p.id)) };
+  return { id: 'me', name: S.club.name, kit: S.club.kit, crest: S.club.crest, keeperKit: S.club.keeperKit, formation: S.formation, tactic: S.tactic, tackling: S.tackling || 'norm', players: xi, bench: S.squad.filter((p) => !S.lineup.includes(p.id) && !unavailable(p)) };
 }
+const DIV_ERR = [1.0, 1.15, 1.32, 1.5, 1.7];   // Pixelligan … Byserien
 // förbered matchen (vyn spelar upp den, eller playAll räknar fram den)
 export function prepareMatch(S) {
   const nm = nextMatch(S);
   if (nm.type === 'seasonEnd') return null;
   if (S.lineup.length < 11) autoLineup(S);
+  const fixed = fixLineup(S);
   const seed = (S.seed ^ (S.season * 1000 + S.round * 10 + (nm.type === 'cup' ? 7 : 0)) * 2654435761) >>> 0;
   const me = myMatchTeam(S), them = aiTeam(S, nm.opp);
+  // lägre serier slår fler felpass, så bollen går oftare ut (inkast)
+  me.err = them.err = DIV_ERR[S.div] ?? 1;
   const M = createMatch(me, them, seed);
-  M.meta = { ...nm, seed, oppName: them.name, oppKit: them.kit, oppCrest: them.crest };
+  M.meta = { ...nm, seed, oppName: them.name, oppKit: them.kit, oppCrest: them.crest, fixed: fixed.map((f) => ({ out: f.out?.id, in: f.in.id })) };
   return M;
 }
 
@@ -338,6 +358,30 @@ export function applyMatch(S, M) {
     // matchträning: lite bättre av att spela
     const main = p.pos === 'GK' ? 'gk' : p.pos === 'DF' ? 'def' : p.pos === 'MF' ? 'pas' : 'att';
     if (p[main] < p.pot) p[main] = clamp(Math.round((p[main] + 0.25 + (x.rating - 6) * 0.1) * 10) / 10, 1, 99);
+  }
+  // avstängningar och skador: de som missade matchen har en match mindre kvar, sedan läggs de nya på
+  const played = new Set(R.ratings.filter((q) => q.team === 0).map((q) => q.id));
+  for (const p of S.squad) {
+    if (p.ban > 0 && !played.has(p.id)) p.ban--;
+    if (p.inj > 0 && !played.has(p.id)) p.inj--;
+  }
+  report.cards = []; report.injured = [];
+  for (const [id, n] of Object.entries(R.cards || {})) {
+    const p = S.squad.find((q) => q.id === +id); if (!p) continue;
+    const red = R.reds.some((x) => x.team === 0 && x.id === p.id);
+    p.yc = (p.yc || 0) + (red && n >= 2 ? 0 : n);
+    p.cy = (p.cy || 0) + n;
+    report.cards.push({ id: p.id, y: n, r: red });
+  }
+  for (const x of R.reds.filter((q) => q.team === 0)) {
+    const p = S.squad.find((q) => q.id === x.id); if (!p) continue;
+    p.cr = (p.cr || 0) + 1; p.ban = (p.ban || 0) + 1;
+    if (!report.cards.some((c) => c.id === p.id)) report.cards.push({ id: p.id, y: 0, r: true });
+  }
+  for (const p of S.squad) if ((p.yc || 0) >= 5) { p.yc -= 5; p.ban = (p.ban || 0) + 1; const c = report.cards.find((q) => q.id === p.id); if (c) c.five = true; }
+  for (const x of (R.injuries || []).filter((q) => q.team === 0)) {
+    const p = S.squad.find((q) => q.id === x.id); if (!p) continue;
+    p.inj = Math.max(p.inj || 0, x.games); report.injured.push({ id: p.id, games: x.games });
   }
   S.fitTick = Date.now();
   S.stats.matches++; S.stats.gf += gf; S.stats.ga += ga;
@@ -444,7 +488,7 @@ export function endSeason(S) {
     const f = p.age <= 22 ? 2.2 : p.age <= 26 ? 0.8 : p.age <= 30 ? 0 : p.age <= 32 ? -1.5 : -3;
     for (const k of ['att', 'def', 'pas', 'spd', 'gk']) if (k !== 'gk' || p.pos === 'GK') p[k] = clamp(Math.round((p[k] + (f > 0 ? Math.min(f, Math.max(0, p.pot - p[k])) : f)) * 10) / 10, 1, 99);
     if (p.age >= 35 && r.chance(0.5) && S.squad.length > SQUAD_MIN) { res.retired.push(`${p.fn} ${p.ln}`); S.squad.splice(S.squad.indexOf(p), 1); }
-    p.goals = 0; p.apps = 0; p.form = 0;
+    p.goals = 0; p.apps = 0; p.form = 0; p.yc = 0;
   }
   S.season++;
   S.lineup = S.lineup.filter((id) => S.squad.some((p) => p.id === id));

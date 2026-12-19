@@ -12,7 +12,7 @@ const SPRAK = arg('sprak', 'sv'), BRED = process.argv.includes('--bred');
 const OUT = `shots/prov${SPRAK === 'sv' ? '' : '-' + SPRAK}`;
 fs.mkdirSync(OUT, { recursive: true });
 
-const PORT = 8975;
+const PORT = +(process.env.PP_PORT || 8975);
 const srv = await startServer(PORT);
 const browser = await pw.chromium.launch({ channel: 'msedge', args: ['--use-angle=d3d11'] }).catch(() => pw.chromium.launch());
 const ctx = await browser.newContext({ viewport: BRED ? { width: 430, height: 932 } : { width: 390, height: 844 }, deviceScaleFactor: 3, hasTouch: true, isMobile: true });

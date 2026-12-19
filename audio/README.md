@@ -1,4 +1,6 @@
-# Ljud i Toy Tycoon
+# Ljud i Pixel FC
+
+Matchljuden (publik, vissla, spark, dribbling, hejarop, burop, jubel, tackling) är riktiga inspelningar under CC0, se ../CREDITS.md. Tabellen nedan gäller appskalets ljud, som lånades från Toy Tycoon.
 
 Tillfälligt lånade från våra egna spel (Mobilfabriken och Pizzerian). De är gjorda med vår lokala AI: Stable Audio Open
 för effekterna och ACE-Step för musiken. Inget är köpt och inget kommer från molnet.

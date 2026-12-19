@@ -5,10 +5,10 @@ import { createMatch, playAll, quickResult } from '../js/game/match.js';
 import { makeSquad, rng } from '../js/game/data.js';
 
 const N = +process.argv[2] || 200;
-const team = (lvl, seed, tactic = 'bal', formation = '4-4-2') => {
+const team = (lvl, seed, tactic = 'bal', formation = '4-4-2', tackling = 'norm', err = 1) => {
   const r = rng(seed), sq = makeSquad(r, lvl);
   const gk = sq.filter((p) => p.pos === 'GK'), df = sq.filter((p) => p.pos === 'DF'), mf = sq.filter((p) => p.pos === 'MF'), fw = sq.filter((p) => p.pos === 'FW');
-  return { name: 'L' + lvl, formation, tactic, players: [gk[0], ...df.slice(0, 4), ...mf.slice(0, 4), ...fw.slice(0, 2)], bench: [] };
+  return { name: 'L' + lvl, formation, tactic, tackling, err, bench: sq.filter((p) => ![gk[0], ...df.slice(0, 4), ...mf.slice(0, 4), ...fw.slice(0, 2)].includes(p)), players: [gk[0], ...df.slice(0, 4), ...mf.slice(0, 4), ...fw.slice(0, 2)] };
 };
 function run(la, lb, n, ta = 'bal', tb = 'bal') {
   let g = [0, 0], w = [0, 0, 0], sh = [0, 0], on = [0, 0], poss = 0, t0 = Date.now(), maxG = 0;
@@ -33,3 +33,22 @@ const a = playAll(createMatch(team(45, 1), team(45, 2), 999)), b = playAll(creat
 console.log('samma seed ger samma resultat:', a.score.join('-') === b.score.join('-') && a.events.length === b.events.length ? 'JA' : 'NEJ', a.score.join('-'), a.events.length);
 const r = rng(3); let q = [0, 0]; for (let i = 0; i < 1000; i++) { const s = quickResult(50, 50, r); q[0] += s[0]; q[1] += s[1]; }
 console.log('snabbresultat 50 mot 50: snitt', (q[0] / 1000).toFixed(2), '–', (q[1] / 1000).toFixed(2));
+
+// frisparkar, kort, skador, dribblingar och inkast (riktig statistik: ~3,5–4 gula, ~0,1–0,2 röda per match)
+function disc(label, n, opt = {}) {
+  const k = { fouls: 0, yellows: 0, reds: 0, throws: 0, dribbles: 0, fk: 0, pen: 0, inj: 0, fkShot: 0, fkGoal: 0, wall: 0, goals: 0 };
+  for (let i = 0; i < n; i++) {
+    const M = createMatch(team(opt.la || 45, 1000 + i, 'bal', '4-4-2', opt.ta || 'norm', opt.err || 1), team(opt.lb || 45, 5000 + i, 'bal', '4-4-2', opt.tb || 'norm', opt.err || 1), 77 + i);
+    playAll(M);
+    for (const t of [0, 1]) for (const q of ['fouls', 'yellows', 'reds', 'throws', 'dribbles', 'fk']) k[q] += M.stats[t][q];
+    k.pen += M.events.filter((e) => e.type === 'penalty').length; k.inj += M.injuries.length; k.goals += M.score[0] + M.score[1];
+    k.fkShot += M.events.filter((e) => e.type === 'shot' && e.fk && !e.pen).length; k.wall += M.events.filter((e) => e.type === 'wall').length;
+  }
+  const f = (x) => (x / n).toFixed(2);
+  console.log(`${label}: frisparkar ${f(k.fouls)} · gula ${f(k.yellows)} · röda ${f(k.reds)} · straffar ${f(k.pen)} · skador ${f(k.inj)} · dribblingar ${f(k.dribbles)} · inkast ${f(k.throws)} · frisparksskott ${f(k.fkShot)} (i muren ${f(k.wall)}) · mål ${f(k.goals)}`);
+}
+disc('normal mot normal', N);
+disc('hård mot normal', N, { ta: 'hard' });
+disc('försiktig mot normal', N, { ta: 'safe' });
+disc('Pixelligan (fel ×1,0)', N, { la: 76, lb: 76, err: 1.0 });
+disc('Byserien (fel ×1,7)', N, { la: 28, lb: 28, err: 1.7 });

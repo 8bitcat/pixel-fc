@@ -40,6 +40,19 @@ const BD = {
 const TN = { kondition: ['Kondition', 'Fitness'], teknik: ['Teknik', 'Passing'], avslut: ['Avslut', 'Shooting'], forsvar: ['Försvar', 'Defending'], malvakt: ['Målvakt', 'Goalkeeping'] };
 const TD = { kondition: ['Snabbare spelare', 'Faster players'], teknik: ['Säkrare passningar', 'Safer passes'], avslut: ['Fler mål', 'More goals'], forsvar: ['Fler brytningar', 'More tackles won'], malvakt: ['Fler räddningar (bara målvakter)', 'More saves (keepers only)'] };
 const TACN = { def: ['Försvar', 'Defend'], bal: ['Balans', 'Balanced'], att: ['Anfall', 'Attack'] };
+const TKN = { safe: ['Försiktiga', 'Careful'], norm: ['Normala', 'Normal'], hard: ['Hårda', 'Hard'] };
+const TKD = { safe: ['Färre frisparkar och kort, men laget vinner bollen mer sällan.', 'Fewer fouls and cards, but the team wins the ball less often.'],
+  norm: ['Som vanligt.', 'The usual.'],
+  hard: ['Vinner bollen oftare, men ger fler frisparkar, gula och röda kort och skador.', 'Wins the ball more often, but gives away more free kicks, yellow and red cards and injuries.'] };
+// små pixelkort och skadekors i text
+const KORT = (c) => `<i class="kort ${c === 'r' ? 'rodk' : 'gulk'}"></i>`;
+const SKADA = '<i class="skadekors"></i>';
+// varför en spelare inte kan spela: avstängd eller skadad
+function outTxt(p) {
+  if ((p.ban || 0) > 0) return `${KORT('r')} ${t('Avstängd {n} match', 'Suspended for {n} match', { n: p.ban })}`;
+  if ((p.inj || 0) > 0) return `${SKADA} ${p.inj === 1 ? t('Skadad 1 match till', 'Injured for 1 more match') : t('Skadad {n} matcher till', 'Injured for {n} more matches', { n: p.inj })}`;
+  return '';
+}
 const TACI = { def: 'skold', bal: 'vag', att: 'svard' };
 // landets namn på spelarens språk (Intl), England för hand eftersom det inte är en egen region i Intl
 const ENG = { sv: 'England', en: 'England', da: 'England', nb: 'England', de: 'England', nl: 'Engeland', fr: 'Angleterre', es: 'Inglaterra', it: 'Inghilterra', pl: 'Anglia', tr: 'İngiltere', pt: 'Inglaterra', ar: 'إنجلترا', id: 'Inggris', vi: 'Anh' };
@@ -301,11 +314,13 @@ export function openLaget(G, tab = 'trupp') {
     acts.spelare = (el) => openPlayer(G, +el.dataset.id, () => openLaget(G, tab));
     acts.form = (el) => { G0.setFormation(S, el.dataset.f); G.persist(); play('click'); rerender(); };
     acts.tac = (el) => { S.tactic = el.dataset.t; G.persist(); play('click'); rerender(); };
+    acts.tk = (el) => { S.tackling = el.dataset.t; G.persist(); play('click'); rerender(); };
     acts.auto = () => { G0.autoLineup(S); G.persist(); play('place'); toast(t('Bästa elvan är vald', 'Best XI picked')); rerender(); };
     acts.slot = (el) => { pickSlot = +el.dataset.i === pickSlot ? -1 : +el.dataset.i; play('click'); rerender(); };
     acts.in = (el) => {
       if (pickSlot < 0) return;
       const pos = slots(S.formation)[pickSlot].pos, p = S.squad.find((q) => q.id === +el.dataset.id);
+      if (p && G0.unavailable(p)) { play('fel'); toast(outTxt(p).replace(/<[^>]+>/g, '').trim()); return; }
       G0.swapLineup(S, pickSlot, +el.dataset.id); pickSlot = -1; G.persist(); play('place');
       if (p && p.pos !== pos) toast(t('{n} är {a} och spelar {d} % sämre som {b}', '{n} is a {a} and plays {d}% worse as a {b}', { n: shortName(p), a: posLong(p.pos), b: posLong(pos), d: Math.round((1 - posFit(p.pos, pos)) * 100) }));
       rerender();
@@ -323,17 +338,19 @@ export function openLaget(G, tab = 'trupp') {
       return tabs + `<div class="flikar">${FORMATION_IDS.map((f) => `<button class="${S.formation === f ? 'akt' : ''}" data-act="form" data-f="${f}">${f}</button>`).join('')}</div>` +
         (wrong.length ? `<div class="varning">⚠ ${t('{n} spelare står på fel plats och spelar sämre:', '{n} players are out of position and play worse:', { n: wrong.length })} ${wrong.map((w) => `<b>${esc(shortName(w.p))}</b> (${posName(w.p.pos)} → ${posName(w.slot)}, −${Math.round((1 - w.fit) * 100)} %)`).join(', ')}</div>` : '') +
         `<p class="liten">${pickSlot < 0 ? t('Tryck på en plats för att byta spelare.', 'Tap a position to change player.') : t('Välj vem som ska in. Siffran är betyget på den här platsen.', 'Choose who comes in. The number is the rating in this position.')} <button class="knapp liten" data-act="auto">${t('Bästa elvan', 'Best XI')}</button></p>` +
-        sl.map((s, i) => { const p = xi[i], bad = p && p.pos !== s.pos; return `<div class="rad ${bad ? 'felplats' : ''}" data-act="slot" data-i="${i}" style="${pickSlot === i ? 'background:rgba(246,208,80,.5)' : ''}"><span class="pos ${s.pos}">${posName(s.pos)}</span>${p ? `<img class="px" src="${portraitUrl(S.club.kit, p.look)}" width="32" height="32"><span class="txt"><b>${flag(p.nat)} ${esc(shortName(p))}</b>${bad ? `<small class="fel">⚠ ${t('{a} som {b}: −{d} %', '{a} as {b}: −{d}%', { a: posLong(p.pos), b: posLong(s.pos), d: Math.round((1 - posFit(p.pos, s.pos)) * 100) })}</small>` : ''}</span>${fitBar(p.fit)}<span class="ovr ${p.gold ? 'guld' : ''} ${bad ? 'rod' : ''}">${ovrAt(p, s.pos)}</span>` : `<span class="txt">–</span>`}</div>`; }).join('') +
+        sl.map((s, i) => { const p = xi[i], bad = p && p.pos !== s.pos; return `<div class="rad ${bad ? 'felplats' : ''}" data-act="slot" data-i="${i}" style="${pickSlot === i ? 'background:rgba(246,208,80,.5)' : ''}"><span class="pos ${s.pos}">${posName(s.pos)}</span>${p ? `<img class="px" src="${portraitUrl(S.club.kit, p.look)}" width="32" height="32"><span class="txt"><b>${flag(p.nat)} ${esc(shortName(p))}</b>${G0.unavailable(p) ? `<small class="fel">${outTxt(p)} · ${t('byts ut före matchen', 'replaced before the match')}</small>` : ''}${bad ? `<small class="fel">⚠ ${t('{a} som {b}: −{d} %', '{a} as {b}: −{d}%', { a: posLong(p.pos), b: posLong(s.pos), d: Math.round((1 - posFit(p.pos, s.pos)) * 100) })}</small>` : ''}</span>${fitBar(p.fit)}<span class="ovr ${p.gold ? 'guld' : ''} ${bad ? 'rod' : ''}">${ovrAt(p, s.pos)}</span>` : `<span class="txt">–</span>`}</div>`; }).join('') +
         (pickSlot >= 0 ? `<p><b>${t('Bänken', 'Bench')}</b></p>` + bench.sort((a, b) => ovrAt(b, pickPos) - ovrAt(a, pickPos)).map((p) => playerRow(S, p, `data-act="in" data-id="${p.id}"`, pickPos)).join('') : '');
     }
     // taktik
     return tabs + `<p>${t('Taktiken gäller från avspark. I halvtid kan du ändra den.', 'Tactics apply from kick-off. You can change them at half-time.')}</p>` +
-      ['def', 'bal', 'att'].map((k) => `<div class="rad"><span class="txt"><b>${icon(TACI[k])} ${t(...TACN[k])}</b><small>${t(...({ def: ['Djupare försvar, färre skott emot – och färre egna.', 'Deeper defence, fewer shots against – and fewer of your own.'], bal: ['Som vanligt.', 'The usual.'], att: ['Högt upp, fler skott – men öppet bakåt.', 'High up, more shots – but open at the back.'] })[k])}</small></span><button class="knapp ${S.tactic === k ? 'gron' : ''} liten" data-act="tac" data-t="${k}">${S.tactic === k ? '✓' : t('Välj', 'Pick')}</button></div>`).join('');
+      ['def', 'bal', 'att'].map((k) => `<div class="rad"><span class="txt"><b>${icon(TACI[k])} ${t(...TACN[k])}</b><small>${t(...({ def: ['Djupare försvar, färre skott emot – och färre egna.', 'Deeper defence, fewer shots against – and fewer of your own.'], bal: ['Som vanligt.', 'The usual.'], att: ['Högt upp, fler skott – men öppet bakåt.', 'High up, more shots – but open at the back.'] })[k])}</small></span><button class="knapp ${S.tactic === k ? 'gron' : ''} liten" data-act="tac" data-t="${k}">${S.tactic === k ? '✓' : t('Välj', 'Pick')}</button></div>`).join('') +
+      `<p class="rubrik">${t('Tacklingar', 'Tackling')}</p>` +
+      ['safe', 'norm', 'hard'].map((k) => `<div class="rad" id="tk-${k}"><span class="txt"><b>${k === 'hard' ? KORT('y') + ' ' : ''}${t(...TKN[k])}</b><small>${t(...TKD[k])}</small></span><button class="knapp ${(S.tackling || 'norm') === k ? 'gron' : ''} liten" data-act="tk" data-t="${k}">${(S.tackling || 'norm') === k ? '✓' : t('Välj', 'Pick')}</button></div>`).join('');
   }, { name: 'laget' });
 }
 function playerRow(S, p, attr, atPos = null) {
   const bad = atPos && p.pos !== atPos;
-  return `<div class="rad" ${attr}><span class="pos ${p.pos}">${posName(p.pos)}</span><img class="px" src="${portraitUrl(S.club.kit, p.look)}" width="32" height="32"><span class="txt"><b>${p.gold ? icon('guld', 1) + ' ' : ''}${esc(fullName(p))}</b><small>${flag(p.nat)} ${bad ? `<span class="fel">⚠ ${t('som {b}: −{d} %', 'as {b}: −{d}%', { b: posLong(atPos), d: Math.round((1 - posFit(p.pos, atPos)) * 100) })}</span> · ` : ''}${t('{a} år', 'age {a}', { a: p.age })} · ${t('form', 'form')} ${formTxt(p.form)}${(p.caps || 0) > 0 ? ' · ' + t('{n} landskamper', '{n} caps', { n: p.caps }) : ''}${S.lineup.includes(p.id) ? ' · ' + t('i elvan', 'in XI') : ''}</small></span>${fitBar(p.fit ?? 1)}<span class="ovr ${p.gold ? 'guld' : ''} ${bad ? 'rod' : ''}">${atPos ? ovrAt(p, atPos) : ovr(p)}</span></div>`;
+  return `<div class="rad" ${attr}><span class="pos ${p.pos}">${posName(p.pos)}</span><img class="px" src="${portraitUrl(S.club.kit, p.look)}" width="32" height="32"><span class="txt"><b>${p.gold ? icon('guld', 1) + ' ' : ''}${esc(fullName(p))}</b><small>${flag(p.nat)} ${G0.unavailable(p) ? `<span class="fel">${outTxt(p)}</span> · ` : ''}${bad ? `<span class="fel">⚠ ${t('som {b}: −{d} %', 'as {b}: −{d}%', { b: posLong(atPos), d: Math.round((1 - posFit(p.pos, atPos)) * 100) })}</span> · ` : ''}${t('{a} år', 'age {a}', { a: p.age })} · ${t('form', 'form')} ${formTxt(p.form)}${(p.caps || 0) > 0 ? ' · ' + t('{n} landskamper', '{n} caps', { n: p.caps }) : ''}${S.lineup.includes(p.id) ? ' · ' + t('i elvan', 'in XI') : ''}</small></span>${fitBar(p.fit ?? 1)}<span class="ovr ${p.gold ? 'guld' : ''} ${bad ? 'rod' : ''}">${atPos ? ovrAt(p, atPos) : ovr(p)}</span></div>`;
 }
 const ATTRN = { att: ['Avslut', 'Shooting'], pas: ['Passning', 'Passing'], def: ['Försvar', 'Defending'], spd: ['Fart', 'Pace'], gk: ['Målvakt', 'Goalkeeping'] };
 const dec = (n) => (Math.round(n * 10) / 10).toLocaleString(LANG === 'ar' ? 'ar' : LANG, { maximumFractionDigits: 1 });
@@ -379,6 +396,8 @@ export function openPlayer(G, id, back, from = 'squad') {
       <p class="rubrik">${t('Betyg på varje plats', 'Rating in each position')}</p><div class="platser">${posRow}</div>
       <p class="liten">${t('På en annan plats än sin egen spelar man sämre: grannplats −15 %, längre bort −30 %, i mål −60 %.', 'Out of position a player plays worse: next position −15%, further away −30%, in goal −60%.')}</p>
       ${own ? `<div class="rad"><span class="txt">${t('Kondition', 'Fitness')}${fitLeft > 1000 ? `<small>${t('Utvilad om {tid}', 'Rested in {tid}', { tid: fmtTime(fitLeft) })}</small>` : ''}</span>${fitBar(p.fit ?? 1)}<b>${pct(p.fit ?? 1)} %</b></div>` : ''}
+      ${own && G0.unavailable(p) ? `<div class="varning">${outTxt(p)}</div>` : ''}
+      ${own ? `<div class="rad"><span>${KORT('y')}</span><span class="txt"><b>${t('Kort', 'Cards')}: ${t('{y} gula · {r} röda', '{y} yellow · {r} red', { y: p.cy || 0, r: p.cr || 0 })}</b><small>${t('{n} gula i år. Fem gula ger en match avstängning.', '{n} yellows this season. Five yellows mean a one-match ban.', { n: p.yc || 0 })}</small></span></div>` : ''}
       <div class="rad"><span>${flag(p.nat)}</span><span class="txt"><b>${t('Landslaget', 'National team')}: ${t('{n} landskamper', '{n} caps', { n: p.caps || 0 })}</b><small>${called ? t('Bland de bästa i {land} – tas ut i nästa landslagsuppehåll.', 'Among the best in {land} – called up at the next international break.', { land: natName(p.nat) }) : t('{land} tar ut spelare med betyg {g} eller mer. {n} har {o}.', '{land} calls up players rated {g} or more. {n} has {o}.', { land: natName(p.nat), g: line, n: p.fn, o })}</small></span></div>
       <div class="rad"><span class="txt">${t('Värde', 'Value')} ${icon('mynt', 1)} ${num(value(p))}<small>${t('Lön {w} per match', 'Wage {w} per match', { w: num(wage(p)) })}</small></span></div>
       ${own ? `<p class="grid2"><button class="knapp" data-act="tillbaka">${t('Tillbaka', 'Back')}</button><button class="knapp" data-act="dop">✎ ${t('Döp om', 'Rename')}</button></p>
@@ -700,7 +719,15 @@ export function mountMatch(G) {
   music(null);
   // avspark, och publiken låter mer ju fler platser arenan har (100 platser = svagt sorl, 3 000+ = full arena)
   play('whistle');
-  loop('publik', Math.min(1, 0.35 + G0.capacity(G.S) / 4000));
+  // publiken: inspelad stor arena (Feyenoord, De Kuip) i de högre serierna och på stora arenor, annars en mindre
+  // arena (Cambuur, Leeuwarden). Fler platser = starkare publik. Båda är fria inspelningar (CC0) från freesound.org.
+  const cap = G0.capacity(G.S), big = G.S.div <= 1 || cap >= 2000;
+  G.match.crowd = big ? 'publik_stor' : 'publik_liten';
+  loop(G.match.crowd, Math.min(1, 0.5 + cap / 5000));
+  for (const f of meta.fixed || []) {
+    const a = G.S.squad.find((p) => p.id === f.out), b = G.S.squad.find((p) => p.id === f.in);
+    if (a && b) toast(t('{a} kan inte spela ({w}). {b} spelar i stället.', '{a} can\'t play ({w}). {b} plays instead.', { a: shortName(a), b: shortName(b), w: (a.ban > 0 ? t('avstängd', 'suspended') : t('skadad', 'injured')) }));
+  }
   lastWord.t = 0;
 }
 function tacticsSheet(G, half) {
@@ -710,6 +737,7 @@ function tacticsSheet(G, half) {
   let out = -1;
   sheet(half ? t('Halvtid', 'Half-time') : t('Taktik', 'Tactics'), 'visselpipa', (acts) => {
     acts.tac = (el) => { me.tactic = el.dataset.t; S.tactic = el.dataset.t; play('click'); rerender(); };
+    acts.tk = (el) => { me.tackling = el.dataset.t; S.tackling = el.dataset.t; play('click'); rerender(); };
     acts.ut = (el) => { out = +el.dataset.i === out ? -1 : +el.dataset.i; play('click'); rerender(); };
     acts.in = (el) => {
       const np = S.squad.find((p) => p.id === +el.dataset.id); if (out < 0 || !np) return;
@@ -718,9 +746,12 @@ function tacticsSheet(G, half) {
     acts.vidare = () => closeSheet();
     const st = M.stats;
     const onPitch = new Set(M.pl.filter((s) => s.team === 0).map((s) => s.p.id));
-    const bench = S.squad.filter((p) => !onPitch.has(p.id) && !(M.subbed || []).includes(p.id)).sort((a, b) => ovr(b) - ovr(a));
-    return (half ? `<p class="mitt stor">${M.score[0]}–${M.score[1]}</p><p class="mitt liten">${t('Skott {a}–{b} · på mål {c}–{d}', 'Shots {a}–{b} · on target {c}–{d}', { a: st[0].shots, b: st[1].shots, c: st[0].onT, d: st[1].onT })}</p>` : '') +
-      `<div class="flikar">${['def', 'bal', 'att'].map((k) => `<button class="${me.tactic === k ? 'akt' : ''}" data-act="tac" data-t="${k}">${t(...TACN[k])}</button>`).join('')}</div>
+    const bench = S.squad.filter((p) => !onPitch.has(p.id) && !(M.subbed || []).includes(p.id) && !me.used?.has(p.id) && !M.off.some((o) => o.p.id === p.id) && !G0.unavailable(p)).sort((a, b) => ovr(b) - ovr(a));
+    return (half ? `<p class="mitt stor">${M.score[0]}–${M.score[1]}</p><p class="mitt liten">${t('Skott {a}–{b} · på mål {c}–{d}', 'Shots {a}–{b} · on target {c}–{d}', { a: st[0].shots, b: st[1].shots, c: st[0].onT, d: st[1].onT })}</p><p class="mitt liten">${t('Frisparkar {a}–{b}', 'Fouls {a}–{b}', { a: st[0].fouls, b: st[1].fouls })} · ${KORT('y')} ${st[0].yellows}–${st[1].yellows}${st[0].reds + st[1].reds ? ` · ${KORT('r')} ${st[0].reds}–${st[1].reds}` : ''}</p>` : '') +
+      `<div class="flikar">${['def', 'bal', 'att'].map((k) => `<button class="${me.tactic === k ? 'akt' : ''}" data-act="tac" data-t="${k}">${t(...TACN[k])}</button>`).join('')}</div>` +
+      `<p class="liten" style="margin:2px 0">${t('Tacklingar', 'Tackling')}</p><div class="flikar">${['safe', 'norm', 'hard'].map((k) => `<button class="${me.tackling === k ? 'akt' : ''}" data-act="tk" data-t="${k}">${t(...TKN[k])}</button>`).join('')}</div>` +
+      (M.off.some((o) => o.team === 0) ? `<p class="liten fel">${KORT('r')} ${t('Laget spelar med {n} man.', 'The team is down to {n} players.', { n: M.pl.filter((q) => q.team === 0).length })}</p>` : '') +
+      `
       <p><b>${t('Byten kvar: {n}', 'Subs left: {n}', { n: M.subsLeft[0] })}</b> <span class="liten">${out < 0 ? t('Tryck på en spelare som ska ut.', 'Tap a player to take off.') : t('Välj vem som ska in.', 'Choose who comes on.')}</span></p>` +
       M.pl.filter((s) => s.team === 0).map((s) => `<div class="rad" data-act="ut" data-i="${s.i}" style="${out === s.i ? 'background:rgba(246,208,80,.5)' : ''}"><span class="pos ${s.slot.pos}">${posName(s.slot.pos)}</span><span class="txt"><b>${esc(shortName(s.p))}</b></span>${fitBar(s.p.fit)}<span class="ovr">${Math.round(s.rating * 10) / 10}</span></div>`).join('') +
       (out >= 0 && M.subsLeft[0] > 0 ? (() => { const sp = M.pl.find((q) => q.team === 0 && q.i === out)?.slot.pos; return `<p><b>${t('Bänken', 'Bench')}</b></p>` + bench.sort((a, b) => ovrAt(b, sp) - ovrAt(a, sp)).map((p) => `<div class="rad" data-act="in" data-id="${p.id}"><span class="pos ${p.pos}">${posName(p.pos)}</span><span class="txt"><b>${flag(p.nat)} ${esc(shortName(p))}</b>${p.pos !== sp ? `<small class="fel">⚠ ${t('som {b}: −{d} %', 'as {b}: −{d}%', { b: posLong(sp), d: Math.round((1 - posFit(p.pos, sp)) * 100) })}</small>` : ''}</span>${fitBar(p.fit ?? 1)}<span class="ovr ${p.pos !== sp ? 'rod' : ''}">${ovrAt(p, sp)}</span></div>`).join(''); })() : '') +
@@ -739,25 +770,35 @@ export function matchEvent(G, e) {
   const { M } = G.match;
   const mine = e.team === 0;
   const myName = G.S.club.name, opp = M.meta.oppName;
-  let txt = null, big = false;
+  let txt = null, big = false, cls = '';
   switch (e.type) {
     case 'goal': txt = e.own ? t('Självmål! {lag} gör mål', 'Own goal! {lag} score', { lag: mine ? myName : opp }) : t('MÅL! {n}', 'GOAL! {n}', { n: e.name || (mine ? myName : opp) }); big = true; play(mine ? 'cheer' : 'ooh'); if (mine) G.st8('mal'); break;
-    case 'shot': play('kick'); if (e.outcome === 'miss') { txt = t('{n} skjuter utanför', '{n} shoots wide', { n: e.name }); play('ooh', { delay: 0.4 }); } break;
+    case 'shot': play('kick'); if (e.pen) { txt = t('{n} lägger straffen …', '{n} takes the penalty …', { n: e.name }); big = true; } else if (e.fk && e.outcome !== 'wall') { txt = t('{n} skjuter frisparken …', '{n} shoots the free kick …', { n: e.name }); } if (e.outcome === 'miss') { txt = t('{n} skjuter utanför', '{n} shoots wide', { n: e.name }); play('ooh', { delay: 0.4 }); } break;
     case 'save': txt = t('{n} räddar!', '{n} saves!', { n: e.name }); play('ooh'); break;
     case 'corner': txt = t('Hörna till {lag}', 'Corner to {lag}', { lag: mine ? myName : opp }); break;
     case 'half': txt = t('Halvtid', 'Half-time'); play('whistle'); break;
     case 'end': txt = t('Slutsignal!', 'Full time!'); play('fulltime'); break;
-    case 'sub': txt = t('Byte: {a} ut, {b} in', 'Sub: {a} off, {b} on', { a: e.name, b: e.inName }); (M.subbed = M.subbed || []).push(e.pid); break;
-    case 'tackle': if (Math.random() < 0.25) txt = t('Bra brytning av {n}', 'Great tackle by {n}', { n: e.name }); break;
+    case 'sub': txt = e.injury ? t('Skadebyte: {a} ut, {b} in', 'Injury sub: {a} off, {b} on', { a: e.name, b: e.inName }) : t('Byte: {a} ut, {b} in', 'Sub: {a} off, {b} on', { a: e.name, b: e.inName }); (M.subbed = M.subbed || []).push(e.pid); break;
+    case 'tackle': play('tackle'); if (Math.random() < 0.25) txt = t('Bra brytning av {n}', 'Great tackle by {n}', { n: e.name }); break;
+    case 'dribble': play('dribble'); if (mine) play('hej', { delay: 0.25 }); if (Math.random() < 0.5) txt = t('{n} dribblar förbi!', '{n} dribbles past!', { n: e.name }); break;
+    case 'foul': play('whistle'); play('tackle'); if (!mine) play('bu', { delay: 0.3 }); txt = t('Frispark! {n} fäller {m}', 'Free kick! {n} brings down {m}', { n: e.name, m: e.onName }); break;
+    case 'yellow': txt = t('Gult kort: {n}', 'Yellow card: {n}', { n: e.name }); big = true; cls = 'gulkort'; break;
+    case 'red': txt = e.second ? t('Andra gula – rött kort! {n} åker ut', 'Second yellow – red card! {n} is sent off', { n: e.name }) : t('RÖTT KORT! {n} åker ut', 'RED CARD! {n} is sent off', { n: e.name }); big = true; cls = 'rodkort'; play(mine ? 'bu' : 'hej', { delay: 0.2 }); break;
+    case 'injury': txt = t('{n} är skadad', '{n} is injured', { n: e.name }); big = true; break;
+    case 'freekick': if (e.danger) { txt = t('Frispark i skottläge för {lag}. Muren ställer upp', 'Free kick in shooting range for {lag}. The wall lines up', { lag: mine ? myName : opp }); big = true; } break;
+    case 'penalty': txt = t('STRAFF till {lag}!', 'PENALTY to {lag}!', { lag: mine ? myName : opp }); big = true; play('ooh', { delay: 0.3 }); break;
+    case 'wall': txt = t('I muren!', 'Into the wall!'); play('ooh'); break;
+    case 'throw': if (Math.random() < 0.55) txt = t('Inkast till {lag}', 'Throw-in to {lag}', { lag: mine ? myName : opp }); break;
+    case 'clear': if (Math.random() < 0.3) txt = t('{n} rensar', '{n} clears', { n: e.name }); break;
     default: break;
   }
   if (!txt) return;
   if (!big && performance.now() - lastWord.t < 900 && !['half', 'end'].includes(e.type)) return;
   lastWord.t = performance.now() + (big ? 2000 : 0);
   const el = $('#kommentar'); if (!el) return;
-  el.textContent = txt; el.className = big ? 'mal' : '';
+  el.textContent = txt; el.className = cls || (big ? 'mal' : '');
 }
-export function matchFinal(G) { loop('publik', 0); G.endMatch(); }
+export function matchFinal(G) { loop('publik_stor', 0); loop('publik_liten', 0); G.endMatch(); }
 
 // ---------- matchrapporten ----------
 export function matchReport(G, R) {
@@ -773,6 +814,9 @@ export function matchReport(G, R) {
     return `<p class="mitt stor">${esc(R.home ? S.club.name : R.oppName)} ${sc[0]}–${sc[1]} ${esc(R.home ? R.oppName : S.club.name)}</p>
       <div class="mal-lista">${goals.map((e) => `<div class="rad" style="padding:3px 4px">${icon('boll', 1)} <span class="txt">${e.min}' ${esc(e.name || '')}</span><small>${e.team === 0 ? esc(S.club.name) : esc(R.oppName)}</small></div>`).join('') || `<p class="tom">${t('Inga mål', 'No goals')}</p>`}</div>
       <p class="liten mitt">${t('Skott {a}–{b} · bollinnehav {p} %', 'Shots {a}–{b} · possession {p}%', { a: R.stats[0].shots, b: R.stats[1].shots, p: R.stats[0].possPct })}</p>
+      <p class="liten mitt">${t('Frisparkar {a}–{b}', 'Fouls {a}–{b}', { a: R.stats[0].fouls, b: R.stats[1].fouls })} · ${KORT('y')} ${R.stats[0].yellows}–${R.stats[1].yellows} · ${KORT('r')} ${R.stats[0].reds}–${R.stats[1].reds} · ${t('Dribblingar {a}–{b}', 'Dribbles {a}–{b}', { a: R.stats[0].dribbles, b: R.stats[1].dribbles })}</p>
+      ${(R.cards || []).map((c) => { const p = S.squad.find((q) => q.id === c.id); if (!p) return ''; return `<div class="rad" style="padding:3px 4px">${KORT(c.r ? 'r' : 'y')}<span class="txt">${esc(shortName(p))}${c.r ? `<small class="fel">${t('Rött kort: avstängd nästa match', 'Red card: suspended for the next match')}</small>` : c.five ? `<small class="fel">${t('Femte gula: avstängd nästa match', 'Fifth yellow: suspended for the next match')}</small>` : ''}</span></div>`; }).join('')}
+      ${(R.injured || []).map((x) => { const p = S.squad.find((q) => q.id === x.id); if (!p) return ''; return `<div class="rad" style="padding:3px 4px">${SKADA}<span class="txt">${esc(shortName(p))}<small class="fel">${x.games === 1 ? t('Skadad: borta 1 match', 'Injured: out for 1 match') : t('Skadad: borta {n} matcher', 'Injured: out for {n} matches', { n: x.games })}</small></span></div>`; }).join('')}
       ${mvpP ? `<div class="rad"><span>${icon('stjarna')}</span><span class="txt"><b>${t('Matchens lirare: {n}', 'Player of the match: {n}', { n: esc(fullName(mvpP)) })}</b><small>${t('Betyg {r}', 'Rating {r}', { r: mvp.rating })}</small></span></div>` : ''}
       ${R.type === 'cup' ? `<p class="mitt"><b>${R.cupWon ? t('CUPMÄSTARE!', 'CUP WINNERS!') : R.cupThrough ? t('Vidare i cupen!', 'Through in the cup!') : t('Utslagna ur cupen', 'Out of the cup')}</b></p>` : `<p class="mitt">${t('{d}: {p} plats', '{d}: {p} place', { d: divName(S.div), p: ordinal(R.pos) })}</p>`}
       <div class="panel" style="margin:4px 0">

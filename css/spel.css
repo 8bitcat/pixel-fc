@@ -105,6 +105,15 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 .tavla .min { font-size: 14px; color: var(--cream); min-width: 34px; }
 #kommentar { margin: 4px auto 0; max-width: 520px; text-align: center; font-size: 15px; color: var(--cream); text-shadow: 0 2px 0 #2a1c1e, 2px 0 0 #2a1c1e, -2px 0 0 #2a1c1e, 0 -2px 0 #2a1c1e; min-height: 20px; }
 #kommentar.mal { font-size: 26px; color: var(--gold); animation: puls .5s steps(2) 4; }
+#kommentar.gulkort, #kommentar.rodkort { font-size: 20px; color: var(--cream); animation: puls .5s steps(2) 3; }
+#kommentar.gulkort::before, #kommentar.rodkort::before { content: ''; display: inline-block; width: 10px; height: 14px; margin-right: 8px; vertical-align: -1px; border: 2px solid #2a1c1e; background: #f6d050; box-shadow: inset -2px -2px 0 #c89a2a; }
+#kommentar.rodkort::before { background: #d84a3a; box-shadow: inset -2px -2px 0 #9a2a26; }
+/* små kort och skadekors i text (pixelplatta, ingen gradient) */
+.kort { display: inline-block; width: 7px; height: 10px; border: 2px solid #2a1c1e; vertical-align: -1px; background: #f6d050; box-shadow: inset -2px -2px 0 #c89a2a; }
+.kort.rodk { background: #d84a3a; box-shadow: inset -2px -2px 0 #9a2a26; }
+.skadekors { display: inline-block; width: 12px; height: 12px; vertical-align: -1px; background:
+  linear-gradient(#d84a3a, #d84a3a) center / 4px 12px no-repeat, linear-gradient(#d84a3a, #d84a3a) center / 12px 4px no-repeat; }
+
 #mbott { position: fixed; left: 0; right: 0; bottom: 0; padding: 0 calc(var(--safe-r) + 6px) calc(var(--safe-b) + 6px) calc(var(--safe-l) + 6px); display: flex; gap: 6px; justify-content: center; }
 #mbott .knapp { flex: 1; max-width: 160px; }
 
