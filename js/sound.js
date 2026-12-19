@@ -38,7 +38,9 @@ const SFX = {
   ooh: { f: 'ooh', v: 0.45, j: 0.04 },             // nära, räddning, deras mål
 };
 const LOOPS = { publik: { f: 'publik', v: 0.3 } };   // publiken under matchen
-const MUSIC = { dag: { f: 'dag', v: 0.3 }, meny: { f: 'meny', v: 0.32 } };
+// klubbskärmens bakgrund: en slinga från en stadion där ett lag tränar, nästan utan publik (Stable Audio lokalt,
+// ai-ljud/pixelfc_sfx.py «traning», variant 3, 19 dec). Ersätter musiken som följde med appskalet från Toy Tycoon.
+const MUSIC = { meny: { f: 'traning', v: 0.5 } };
 
 // ---------- laddning ----------
 const buf = {};            // nyckel → AudioBuffer (null = gick inte att ladda)
@@ -201,7 +203,7 @@ function quietLoops() { for (const n in loops) loop(n, 0); }
 // ---------- musik ----------
 let want = null, cur = null, curName = null, token = 0;
 const FADE = 1.2;
-// music('dag') i skolan, music('meny') i menyerna; byter med övertoning och slingar utan glapp
+// music('meny') på klubbskärmen, music(null) i matchen; byter med övertoning och slingar utan glapp
 export function music(name) {
   if (name && !MUSIC[name]) name = null;
   quietLoops();            // ny scen: slingorna tystnar

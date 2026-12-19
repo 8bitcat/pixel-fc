@@ -29,3 +29,4 @@
   - **Uppflyttningsbelöningen** var förskjuten ett steg (Riksettan → Pixelligan gav 0). Nu ger varje serie sin egen: 3 500 / 9 000 / 25 000 / 60 000.
   - **Guiden** visade «Bygg» ovanpå notisfrågan efter första vinsten. Den väntar nu tills arket är stängt.
   - Sparfiler från 0.1 får landet för telefonens språk, och spelarna får nationalitet och nya namn därifrån.
+- 2026-12-19 Musiken från Toy Tycoon är bytt mot en slinga från en stadion där ett lag tränar, nästan utan publik (Carl: «lag en slinga som är på en stadion där ett lag tränar.. men inte med mycket publik»). Stable Audio lokalt (job-000337), 3 varianter à 27,6 s; variant 3 vald (flest bollsparkar, jämnast bakgrund). Inställningen heter nu «Bakgrundsljud». Självuppdatering 0.2.1.

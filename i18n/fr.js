@@ -372,4 +372,6 @@ I18N.fr = {
  "{o} of {g} for {land}": "{land} : {o} sur {g}",
  "{p}% of the players are from {land}": "{p} % des joueurs viennent de : {land}",
  "{p} place": "{p} place",
+ "Background sound": "Son d'ambiance",
+ "A team training at the stadium": "Une équipe s'entraîne au stade",
 };

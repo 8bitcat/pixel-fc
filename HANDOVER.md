@@ -29,7 +29,7 @@
 
 ## Öppna frågor
 - Balansen sent i spelet: kassan växer sig mycket stor efter flera säsonger. Den kan behöva fler saker att lägga pengar på, eller dyrare byggnader. Inte bråttom.
-- `js/config.js` VERSION är 0.2.0. Nästa självuppdatering måste vara 0.2.1 eller högre.
+- `js/config.js` VERSION är 0.2.1. Nästa självuppdatering måste vara 0.2.2 eller högre.
 - Lagnamnen är fortfarande engelska fantasinamn i alla länder. Lagnamn per land är en möjlig nästa utbyggnad.
 
 ## Bevis

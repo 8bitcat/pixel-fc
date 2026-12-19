@@ -372,4 +372,6 @@ I18N.nl = {
  "{o} of {g} for {land}": "{o} van {g} voor {land}",
  "{p}% of the players are from {land}": "{p}% van de spelers komt uit {land}",
  "{p} place": "{p} plaats",
+ "Background sound": "Achtergrondgeluid",
+ "A team training at the stadium": "Een team dat traint in het stadion",
 };

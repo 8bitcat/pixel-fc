@@ -372,4 +372,6 @@ I18N.tr = {
  "{o} of {g} for {land}": "{land}: {o}/{g}",
  "{p}% of the players are from {land}": "{land} kökenli oyuncu: %{p}",
  "{p} place": "{p} sıra",
+ "Background sound": "Arka plan sesi",
+ "A team training at the stadium": "Stadyumda antrenman yapan bir takım",
 };

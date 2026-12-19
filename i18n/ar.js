@@ -372,4 +372,6 @@ I18N.ar = {
  "{o} of {g} for {land}": "{o} من {g} لمنتخب {land}",
  "{p}% of the players are from {land}": "{p}% من اللاعبين من {land}",
  "{p} place": "المركز {p}",
+ "Background sound": "صوت الخلفية",
+ "A team training at the stadium": "فريق يتدرب في الملعب",
 };

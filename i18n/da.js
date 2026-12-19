@@ -372,4 +372,6 @@ I18N.da = {
  "{o} of {g} for {land}": "{o} af {g} til {land}",
  "{p}% of the players are from {land}": "{p}% af spillerne kommer fra {land}",
  "{p} place": "{p} plads",
+ "Background sound": "Baggrundslyd",
+ "A team training at the stadium": "Et hold, der træner på stadion",
 };

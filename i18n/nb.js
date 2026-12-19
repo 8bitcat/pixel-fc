@@ -372,4 +372,6 @@ I18N.nb = {
  "{o} of {g} for {land}": "{o} av {g} til {land}",
  "{p}% of the players are from {land}": "{p} % av spillerne kommer fra {land}",
  "{p} place": "{p} plass",
+ "Background sound": "Bakgrunnslyd",
+ "A team training at the stadium": "Et lag som trener på stadion",
 };

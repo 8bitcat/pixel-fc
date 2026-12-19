@@ -372,4 +372,6 @@ I18N.es = {
  "{o} of {g} for {land}": "{o} de {g} para {land}",
  "{p}% of the players are from {land}": "El {p}% de los jugadores es de {land}",
  "{p} place": "{p} puesto",
+ "Background sound": "Sonido de fondo",
+ "A team training at the stadium": "Un equipo entrenando en el estadio",
 };

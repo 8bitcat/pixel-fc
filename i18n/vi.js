@@ -372,4 +372,6 @@ I18N.vi = {
  "{o} of {g} for {land}": "{o}/{g} cho {land}",
  "{p}% of the players are from {land}": "{p}% cầu thủ đến từ {land}",
  "{p} place": "hạng {p}",
+ "Background sound": "Âm thanh nền",
+ "A team training at the stadium": "Một đội đang tập trên sân",
 };

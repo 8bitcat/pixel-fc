@@ -372,4 +372,6 @@ I18N.id = {
  "{o} of {g} for {land}": "{o} dari {g} untuk {land}",
  "{p}% of the players are from {land}": "{p}% pemain berasal dari {land}",
  "{p} place": "posisi {p}",
+ "Background sound": "Suara latar",
+ "A team training at the stadium": "Tim berlatih di stadion",
 };

@@ -615,7 +615,7 @@ export function openSettings(G) {
     };
     const onoff = (on) => (on ? t('På', 'On') : t('Av', 'Off'));
     return `<div class="rad"><span>${icon('ljud')}</span><span class="txt"><b>${t('Ljud', 'Sound')}</b></span><button class="knapp liten ${isMuted() ? '' : 'gron'}" data-act="ljud">${onoff(!isMuted())}</button></div>
-      <div class="rad"><span>${icon('musik')}</span><span class="txt"><b>${t('Musik', 'Music')}</b></span><button class="knapp liten ${isMusicOff() ? '' : 'gron'}" data-act="musik">${onoff(!isMusicOff())}</button></div>
+      <div class="rad"><span>${icon('musik')}</span><span class="txt"><b>${t('Bakgrundsljud', 'Background sound')}</b><small>${t('Ett lag som tränar på stadion', 'A team training at the stadium')}</small></span><button class="knapp liten ${isMusicOff() ? '' : 'gron'}" data-act="musik">${onoff(!isMusicOff())}</button></div>
       <div class="rad"><span>${icon('notis')}</span><span class="txt"><b>${t('Notiser', 'Notifications')}</b><small>${t('Utvilat lag, full kassa, dagens gåva', 'Team rested, safe full, daily gift')}</small></span><button class="knapp liten ${notisOn() ? 'gron' : ''}" data-act="notis">${onoff(notisOn())}</button></div>
       <div class="rad"><span>${icon('sprak')}</span><span class="txt"><b>${t('Språk', 'Language')}</b></span><select data-act="sprak" onchange="this.click()" style="font:inherit;font-size:15px;padding:6px;background:#fff8ec;color:#4a2c1e;border:3px solid #7c4a2a">${SPRAK.map((s) => `<option value="${s.id}" ${s.id === LANG ? 'selected' : ''}>${s.namn}</option>`).join('')}</select></div>
       <div class="grid2" style="margin-top:6px">

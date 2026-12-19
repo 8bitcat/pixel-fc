@@ -372,4 +372,6 @@ I18N.it = {
  "{o} of {g} for {land}": "{land}: {o} su {g}",
  "{p}% of the players are from {land}": "{land}: {p}% dei giocatori",
  "{p} place": "{p} posto",
+ "Background sound": "Suono di sottofondo",
+ "A team training at the stadium": "Una squadra che si allena allo stadio",
 };
