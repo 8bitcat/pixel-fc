@@ -5,7 +5,7 @@
 // Lag 0 = hemmalaget? Nej: lag 0 är alltid «vårt» lag i vyn och anfaller UPPÅT (mot y = 0). Lag 1 anfaller nedåt.
 // Matchen är DUR sekunder lång i normalfart (90 matchminuter), med halvtid efter halva tiden.
 import { rng, clamp } from './rng.js';
-import { slots } from './data.js';
+import { slots, posFit } from './data.js';
 
 export const W = 68, L = 105;
 export const DT = 0.05;                 // 20 steg per matchsekund
@@ -39,6 +39,9 @@ function effSkill(p, k) {
   const fitF = 0.7 + 0.3 * clamp(p.fit ?? 1, 0, 1);
   return clamp((p[k] + (p.form || 0) * 2.5) * fitF, 3, 99);
 }
+// förmågan för spelaren på sin plats i laget: fel plats (en mittfältare som back) drar ner allt (data.js posFit).
+// Målvaktsförmågan räknas bara för keepern, och en utespelare i mål har sitt låga gk-värde ändå.
+const sk = (s, k) => effSkill(s.p, k) * (k === 'gk' ? 1 : (s.fam ?? 1));
 function setupTeam(M, ti) {
   const T = M.teams[ti], sl = slots(T.formation);
   T.tactic = T.tactic || 'bal';
@@ -48,11 +51,11 @@ function setupTeam(M, ti) {
   });
 }
 function mkSim(ti, i, p, s, w) {
-  return { team: ti, i, p, slot: s, keeper: i === 0, x: w.x, y: w.y, vx: 0, vy: 0, dir: ti === 0 ? 1 : 0, anim: 'idle', at: 0,
+  return { team: ti, i, p, slot: s, fam: posFit(p.pos, s.pos), keeper: i === 0, x: w.x, y: w.y, vx: 0, vy: 0, dir: ti === 0 ? 1 : 0, anim: 'idle', at: 0,
     tackleCd: 0, decide: 0, beaten: 0, run: 0, rating: 6, goals: 0, assists: 0, tackles: 0, saves: 0, touches: 0 };
 }
 // spelarens toppfart (m/s)
-const topSpeed = (s) => (3.9 + effSkill(s.p, 'spd') / 100 * 4.8) * (0.78 + 0.22 * clamp(s.p.fit ?? 1, 0, 1));
+const topSpeed = (s) => (3.9 + sk(s, 'spd') / 100 * 4.8) * (0.78 + 0.22 * clamp(s.p.fit ?? 1, 0, 1));
 
 // ---------- händelser ----------
 function ev(M, type, team, s, extra = {}) {
@@ -220,7 +223,7 @@ function ownerStep(M, s) {
   const close = !s.keeper && d < 17 && Math.abs(s.x - W / 2) < 16;
   if (s.decide > 0 && press > 1.6 && !(close && M.r() < 0.09)) return;
   const angle = Math.abs(s.x - W / 2) / Math.max(1, Math.abs(s.y - gy));
-  const att = effSkill(s.p, 'att'), pas = effSkill(s.p, 'pas');
+  const att = sk(s, 'att'), pas = sk(s, 'pas');
   const tacMul = T.tactic === 'att' ? 1.25 : T.tactic === 'def' ? 0.8 : 1;
   let pShoot = 0;
   if (!s.keeper && angle < 1.8) pShoot = (d < 14 ? 0.9 : d < 22 ? 0.62 : d < 30 ? 0.3 : d < 36 ? 0.08 : 0) * tacMul * (0.7 + att / 220);
@@ -260,7 +263,7 @@ function pass(M, s) {
     if (score > bs) { bs = score; best = o; }
   }
   if (!best) return false;
-  const pas = effSkill(s.p, 'pas');
+  const pas = sk(s, 'pas');
   const d = dist(best.x, best.y, s.x, s.y);
   const speed = clamp(8 + d * 0.42, 9, 21);
   const tt = d / speed;
@@ -283,7 +286,7 @@ function segDist(px, py, ax, ay, bx, by) {
 function shoot(M, s, d, press) {
   const gy = goalY(s.team), ti = s.team;
   const keeper = M.pl.find((k) => k.keeper && k.team !== ti);
-  const att = effSkill(s.p, 'att'), gk = effSkill(keeper.p, 'gk');
+  const att = sk(s, 'att'), gk = sk(keeper, 'gk');
   const angle = Math.abs(s.x - W / 2) / Math.max(1, Math.abs(s.y - gy));
   let q = clamp(1.36 - d / 30, 0.08, 0.95) * (0.3 + att / 110) * (press < 1.6 ? 0.72 : 1) * (1 - Math.min(0.5, angle * 0.25));
   // taktiken: Försvar täpper till (sämre skott emot), Anfall bjuder på mer åt båda hållen
@@ -370,7 +373,7 @@ function tryControl(M) {
   if (!best) return;
   const intended = b.pass && b.pass.to === best;
   const mate = b.pass && b.pass.team === best.team;
-  let p = intended ? 0.92 : mate ? 0.75 : clamp(0.1 + effSkill(best.p, 'def') / 380 - sp / 90, 0.04, 0.45);
+  let p = intended ? 0.92 : mate ? 0.75 : clamp(0.1 + sk(best, 'def') / 380 - sp / 90, 0.04, 0.45);
   if (best.keeper && progress(best.team, b.y) < 0.18) p = 0.95;
   if (M.r() < p) {
     if (b.pass && b.pass.team !== best.team) { best.rating += 0.15; best.tackles++; ev(M, 'intercept', best.team, best); }
@@ -383,7 +386,7 @@ function tryTackle(M, pr, own) {
   const d = dist(pr.x, pr.y, own.x, own.y);
   if (d > 1.35) return;
   pr.tackleCd = 0.6;
-  const df = effSkill(pr.p, 'def'), at = (effSkill(own.p, 'att') + effSkill(own.p, 'spd')) / 2;
+  const df = sk(pr, 'def'), at = (sk(own, 'att') + sk(own, 'spd')) / 2;
   const p = clamp(0.22 + (df - at) / 110 + (M.teams[pr.team].tactic === 'def' ? 0.05 : 0), 0.08, 0.6);
   if (M.r() < p) {
     pr.tackles++; pr.rating += 0.12;
@@ -543,7 +546,7 @@ export function substitute(M, team, i, np) {
   if (!s || M.subsLeft[team] <= 0) return false;
   M.subsLeft[team]--;
   ev(M, 'sub', team, s, { inName: `${np.fn[0]}. ${np.ln}`, inId: np.id });
-  s.p = np; s.rating = 6; s.goals = 0; s.assists = 0; s.tackles = 0; s.saves = 0;
+  s.p = np; s.fam = posFit(np.pos, s.slot.pos); s.rating = 6; s.goals = 0; s.assists = 0; s.tackles = 0; s.saves = 0;
   return true;
 }
 export const result = (M) => ({

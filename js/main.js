@@ -5,7 +5,7 @@ import { installCss } from './ui/gfx.js';
 import * as G0 from './game/sim.js';
 import { makeClubView, pitchLvl } from './view/klubb.js';
 import { makeMatchView } from './view/matchvy.js';
-import { t, num } from './i18n.js';
+import { t, num, LANG } from './i18n.js';
 import { VERSION, STATS_APP } from './config.js';
 import { unlockAudio, play, music } from './sound.js';
 import { bindSave, claimPending, owns, kop } from './kop.js';
@@ -156,7 +156,7 @@ window.addEventListener('pagehide', () => G.persist());
 // ---------- start ----------
 installCss();
 const raw = localStorage.getItem(SAVE);
-G.S = raw ? G0.deserialize(raw) : null;
+G.S = raw ? G0.deserialize(raw, LANG, navigator.language || '') : null;
 try { window.stats8?.start(STATS_APP, { version: VERSION, befintlig: false }); } catch { /* ingen statistik */ }
 startNotify(G);
 startOffer();

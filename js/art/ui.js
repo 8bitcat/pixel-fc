@@ -16,7 +16,14 @@ const STJARNA = [[2, 8, 8], [3, 7, 8], [4, 7, 9], [5, 6, 9], [6, 2, 13], [7, 3, 
 const tri = (M, x, y, n, id, v) => { for(let j = -n + 1; j < n; j++) for(let i = 0; i < n - Math.abs(j); i++) M.px(v ? x - i : x + i, y + j, id); };   // liggande trekant, spets åt höger (eller vänster)
 
 const IK = {
-  mynt(M){ const g = M.mat(GU); M.ellips(8, 8, 6, 6, g); for(let a = 0; a < 360; a += 10){ const x = Math.round(8 + 3.6 * Math.cos(a * Math.PI / 180)), y = Math.round(8 + 3.6 * Math.sin(a * Math.PI / 180)); M.px(x, y, g, x + y > 16 ? 0 : 2); } M.px(5, 4, g, 0); M.px(4, 5, g, 0); M.rect(8, 7, 1, 3, g, 3); M.px(7, 7, g, 3); },
+  // bollmyntet: klubbens valuta, ett guldmynt präglat som en fotboll (mittfemhörning och sömmar)
+  mynt(M){ const g = M.mat(GU); M.ellips(8, 8, 6, 6, g); for(let a = 0; a < 360; a += 10){ const x = Math.round(8 + 4.6 * Math.cos(a * Math.PI / 180)), y = Math.round(8 + 4.6 * Math.sin(a * Math.PI / 180)); M.px(x, y, g, x + y > 16 ? 2 : 0); }
+    sp(M, [[6, 7, 9], [7, 6, 10], [8, 6, 10], [9, 7, 9]], g, 3); for(const [x, y] of [[8, 5], [8, 4], [5, 7], [4, 6], [11, 7], [12, 6], [6, 10], [5, 11], [10, 10], [11, 11]]) M.px(x, y, g, 3);
+    M.px(7, 7, g, 2); M.px(4, 4, g, 0); M.px(5, 3, g, 0); },
+  // klubbväskan: kassaskåpet, en sportbag som fylls med bollmynt
+  kassa(M){ const b = M.mat(BL), v = M.mat(VI), g = M.mat(GU), m = M.mat(MO); M.rect(5, 3, 6, 1, m); M.rect(4, 4, 1, 3, m); M.rect(11, 4, 1, 3, m);
+    M.rect(1, 7, 14, 7, b); M.rect(2, 6, 12, 1, b); M.rect(1, 13, 14, 1, b, 2); M.rect(1, 9, 14, 1, v, 1); M.rect(7, 7, 2, 7, v, 1); M.px(2, 7, b, 0); M.px(3, 7, b, 0);
+    M.ellips(11, 6, 2, 2, g); M.px(11, 6, g, 3); M.px(10, 5, g, 0); M.ellips(4, 5, 2, 2, g); M.px(4, 5, g, 3); M.px(3, 4, g, 0); },
   boll(M){ const v = M.mat(VI), b = M.mat(BRUN); M.ellips(8, 8, 6, 6, v); sp(M, [[7, 7, 9], [8, 6, 10], [9, 7, 9], [6, 8, 8], [10, 8, 8]], b); sp(M, [[2, 7, 9], [3, 8, 8], [6, 2, 3], [7, 2, 2], [6, 13, 14], [7, 14, 14], [12, 4, 5], [13, 5, 6], [12, 11, 12], [13, 10, 11]], b);
     for(const [x, y] of [[8, 4], [8, 5], [5, 7], [4, 6], [11, 7], [12, 6], [6, 10], [5, 11], [10, 10], [11, 11]]) M.px(x, y, v, 2); },
   pokal(M){ const g = M.mat(GU), t = M.mat(TR); M.rect(4, 2, 8, 5, g); M.rect(5, 7, 6, 1, g); M.rect(6, 8, 4, 1, g); M.rect(7, 9, 2, 2, g, 2); M.rect(5, 11, 6, 1, g); M.rect(4, 12, 8, 2, t);
@@ -61,7 +68,6 @@ const IK = {
   scout(M){ const m = M.mat(MO), j = M.mat(JA), gl = M.mat(PAL.vatten[1]); M.rect(2, 5, 5, 9, m); M.rect(9, 5, 5, 9, m); M.rect(3, 2, 3, 3, m); M.rect(10, 2, 3, 3, m); M.rect(7, 6, 2, 4, j); M.rect(3, 10, 3, 3, gl); M.rect(10, 10, 3, 3, gl); M.px(3, 10, M.mat(CREAM)); M.px(10, 10, M.mat(CREAM)); M.rect(2, 8, 5, 1, j, 2); M.rect(9, 8, 5, 1, j, 2); },
   akademi(M){ const b = M.mat(BL.slice(1)), g = M.mat(GU); M.rect(4, 8, 8, 4, b); M.rect(4, 11, 8, 1, b, 2); sp(M, [[3, 7, 8], [4, 5, 10], [5, 3, 12], [6, 1, 14], [7, 3, 12], [8, 5, 10], [9, 7, 8]], b); sp(M, [[4, 7, 8], [5, 5, 10]], b, 0); M.px(13, 7, g); M.px(13, 8, g); M.px(13, 9, g); M.rect(12, 10, 3, 2, g); M.px(8, 6, g); },
   tranare(M){ const r = M.mat(RO), v = M.mat(VI); M.px(7, 3, r); sp(M, [[4, 5, 9], [5, 3, 10], [6, 2, 11], [7, 2, 11], [8, 2, 11], [9, 2, 11]], r); sp(M, [[5, 7, 10], [6, 7, 11], [7, 7, 11], [8, 7, 11]], v); M.rect(8, 10, 7, 2, r); M.rect(8, 11, 7, 1, r, 2); M.rect(2, 10, 6, 1, r, 2); M.px(8, 6, r); M.px(9, 7, r); },
-  kassa(M){ const g = M.mat(GR), v = M.mat(VI), p = M.mat(PA); M.rect(3, 3, 12, 6, g); M.rect(1, 6, 12, 7, g); M.rect(1, 6, 12, 1, g, 0); M.ellips(7, 9, 2, 2, v); M.px(7, 9, g, 2); M.px(2, 7, v); M.px(11, 11, v); M.rect(1, 12, 12, 1, g, 2); M.rect(9, 6, 2, 7, p); },
   kiosk(M){ const t = M.mat(TR), m = M.mat(MORK), r = M.mat(RO), v = M.mat(VI); M.rect(3, 6, 10, 8, t); M.rect(5, 8, 6, 3, m); M.rect(4, 11, 8, 1, M.mat(PAL.tra[0])); for(let x = 1; x < 15; x++) M.rect(x, 3, 1, 3, ((x - 1) / 2 | 0) & 1 ? v : r); for(let x = 1; x < 15; x += 2) M.px(x, 6, ((x - 1) / 2 | 0) & 1 ? v : r, 2); },
   klubbhus(M){ const r = M.mat([PAL.tak[0], PAL.tak[1], PAL.tak[2]]), p = M.mat(PA), t = M.mat(TR), g = M.mat(GU[1]); for(let j = 0; j < 5; j++) M.rect(5 - j, 2 + j, 6 + j * 2, 1, r); M.rect(3, 7, 10, 7, p); M.rect(7, 10, 2, 4, t); M.rect(4, 9, 2, 2, g); M.rect(10, 9, 2, 2, g); M.rect(1, 6, 14, 1, r, 2); },
   tribun(M){ const t = M.mat(TR), s = M.mat(JA); M.rect(1, 11, 14, 3, t); M.rect(4, 8, 11, 3, t); M.rect(7, 5, 8, 3, t); M.rect(13, 2, 2, 3, s); M.rect(6, 1, 9, 1, s);
@@ -129,27 +135,89 @@ PFA.kolon = () => memo('kolon', () => lampor('...........##...##........##...##.
 const FORM = [
   [[1, 2, 13], [2, 2, 13], [3, 2, 13], [4, 2, 13], [5, 2, 13], [6, 2, 13], [7, 2, 13], [8, 2, 13], [9, 3, 12], [10, 3, 12], [11, 4, 11], [12, 5, 10], [13, 6, 9], [14, 7, 8]],
   [[2, 6, 9], [3, 4, 11], [4, 3, 12], [5, 3, 12], [6, 2, 13], [7, 2, 13], [8, 2, 13], [9, 2, 13], [10, 3, 12], [11, 3, 12], [12, 4, 11], [13, 6, 9]],
-  [[1, 7, 8], [2, 6, 9], [3, 5, 10], [4, 4, 11], [5, 3, 12], [6, 2, 13], [7, 1, 14], [8, 1, 14], [9, 2, 13], [10, 3, 12], [11, 4, 11], [12, 5, 10], [13, 6, 9], [14, 7, 8]]];
+  [[1, 7, 8], [2, 6, 9], [3, 5, 10], [4, 4, 11], [5, 3, 12], [6, 2, 13], [7, 1, 14], [8, 1, 14], [9, 2, 13], [10, 3, 12], [11, 4, 11], [12, 5, 10], [13, 6, 9], [14, 7, 8]],
+  [[2, 4, 11], [3, 3, 12], [4, 2, 13], [5, 2, 13], [6, 2, 13], [7, 2, 13], [8, 2, 13], [9, 2, 13], [10, 2, 13], [11, 2, 13], [12, 3, 12], [13, 4, 11]],      // åttkant
+  [[1, 3, 12], [2, 3, 12], [3, 3, 12], [4, 3, 12], [5, 3, 12], [6, 3, 12], [7, 3, 12], [8, 3, 12], [9, 3, 12], [10, 3, 12], [11, 3, 6], [11, 9, 12], [12, 3, 5], [12, 10, 12], [13, 3, 4], [13, 11, 12], [14, 3, 3], [14, 12, 12]],   // vimpel
+  [[1, 2, 3], [1, 7, 8], [1, 12, 13], [2, 2, 4], [2, 6, 9], [2, 11, 13], [3, 2, 13], [4, 2, 13], [5, 2, 13], [6, 2, 13], [7, 2, 13], [8, 2, 13], [9, 2, 13], [10, 3, 12], [11, 4, 11], [12, 5, 10], [13, 6, 9], [14, 7, 8]]];   // krönt sköld
 const SYMBOL = [
   ['.###.', '#####', '##o##', '#####', '.###.'],                       // boll
   ['..#..', '..#..', '#####', '.###.', '.#.#.'],                       // stjärna
   ['.###.', '#####', '#####', '.###.', '..o..', '..o..'],              // ek
   ['.oo..', '.##o.', '.#...', '####.', '.###.', '..o..'],              // tupp
   ['..#..', '.#.#.', '..#..', '.#.#.', '..#..', '..o..'],              // ax
-  ['.##..#', '####.#', '#o####', '####.#', '.##..#']];                 // fisk
+  ['.##..#', '####.#', '#o####', '####.#', '.##..#'],                  // fisk
+  ['#.#.#', '#####', '#o#o#', '#####'],                                // krona
+  ['#.#.#', '#####', '.###.', '.#o#.', '.#o#.'],                       // torn
+  ['..#..', '.#o#.', '..#..', '#.#.#', '.###.'],                       // ankare
+  ['##.##', '#####', '#####', '.###.', '..#..'],                       // hjärta
+  ['..##', '.##.', '####', '.##.', '##..'],                            // blixt
+  ['#.#.#', '.###.', '##o##', '.###.', '#.#.#'],                       // sol
+  ['.##', '##.', '#..', '##.', '.##'],                                 // måne
+  ['.##..', '.##..', '.###.', '#####', 'o.o.o'],                       // fotbollssko
+  ['..#..', '..#..', '..#..', '#####', '..o..', '..o..'],              // svärd
+  ['#...#', '##.##', '.###.', '..#..', '.#.#.'],                       // fågel
+  ['..#..', '.###.', '#####', '.###.', '#####', '..o..'],              // gran
+  ['#...#', '##.##', '#####', '.#o#.', '..#..'],                       // räv
+  ['#.#.#', '.....', '.###.', '#####', '.###.'],                       // tass
+  ['..#..', '#.#.#', '#####', '.###.', '..o..'],                       // löv
+  ['..#..', '..##.', '..###', '#####', '.ooo.'],                       // segelbåt
+  ['#####', '#ooo#', '.###.', '..#..', '.###.'],                       // pokal
+  ['.###.', '#####', '.###.', '..#..'],                                // diamant
+  ['..#..', '.###.', '#####', '..#..', '..#..']];                      // pil
+PFA.EMBLEM_FORMER = FORM.length; PFA.EMBLEM_SYMBOLER = SYMBOL.length;
 const lum = c => (((c >> 16) & 255) * 3 + ((c >> 8) & 255) * 6 + (c & 255)) / 10;
-PFA.emblem = (kit, form = 0, seed = 0) => { kit = kit || { shirt: 0x67a63e, shirt2: 0xfff8ec, pattern: 'stripes' }; form = ((form | 0) % 3 + 3) % 3; seed = seed | 0; const c2 = kit.shirt2 == null ? CREAM : kit.shirt2;
+PFA.emblem = (kit, form = 0, seed = 0) => { kit = kit || { shirt: 0x67a63e, shirt2: 0xfff8ec, pattern: 'stripes' }; form = ((form | 0) % FORM.length + FORM.length) % FORM.length; seed = seed | 0; const c2 = kit.shirt2 == null ? CREAM : kit.shirt2;
   return memo('emb|' + kit.shirt + '|' + c2 + '|' + kit.pattern + '|' + form + '|' + seed, () => { const M = Mat(16, 16), a = M.mat(ramp(kit.shirt)), b = M.mat(ramp(c2)), gk = M.mat(PAL.gul), F = FORM[form], inne = new Set();
     sp(M, F, a); for(const [y, x0, x1] of F) for(let x = x0; x <= x1; x++) inne.add(x + ',' + y);
     const kant = (x, y) => !inne.has((x - 1) + ',' + y) || !inne.has((x + 1) + ',' + y) || !inne.has(x + ',' + (y - 1)) || !inne.has(x + ',' + (y + 1));
     for(const k of inne){ const [x, y] = k.split(',').map(Number); let tva = false;
-      switch(kit.pattern){ case 'stripes': tva = x === 4 || x === 5 || x === 10 || x === 11; break; case 'hoops': tva = y === 3 || y === 4 || y === 11 || y === 12; break; case 'halves': tva = x >= 8; break; case 'sash': tva = Math.abs(x - y) <= 1 && (x < 5 || x > 10); break; }
+      switch(kit.pattern){ case 'stripes': tva = x === 4 || x === 5 || x === 10 || x === 11; break; case 'hoops': tva = y === 3 || y === 4 || y === 11 || y === 12; break; case 'halves': tva = x >= 8; break; case 'sash': tva = Math.abs(x - y) <= 1 && (x < 5 || x > 10); break;
+        case 'tunna': tva = x % 3 === 1; break; case 'band': tva = y === 7 || y === 8; break; case 'kvartar': tva = (x >= 8) !== (y >= 8); break;
+        case 'mittrand': tva = x === 7 || x === 8; break; case 'v': { const d = Math.abs(x - 7.5); tva = y >= 9.5 - d && y <= 11 - d; break; } case 'axlar': tva = y <= 4; break; }
       if(kant(x, y)) M.px(x, y, gk); else if(tva) M.px(x, y, b, 1); else M.px(x, y, a, 1); }
     // symbolen i den färg som syns bäst mot båda lagfärgerna
     const val = [CREAM, 0x3c3242, PAL.gul[1]].map(c => [Math.min(Math.abs(lum(c) - lum(kit.shirt)), kit.pattern === 'halves' ? Math.abs(lum(c) - lum(c2)) : 999), c]).sort((p, q) => q[0] - p[0])[0][1];
-    const S = SYMBOL[((seed % 6) + 6) % 6], s1 = M.mat(val), s2 = M.mat(val === PAL.gul[1] ? 0x8c2636 : lum(val) > 128 ? PAL.gul[2] : PAL.gul[1]), ox = 8 - Math.ceil(S[0].length / 2), oy = form === 0 ? 4 : 5 + (S.length < 6 ? 0 : -1) + (form === 0 ? 0 : 0);
-    S.forEach((r, y) => { for(let x = 0; x < r.length; x++) if(r[x] !== '.') M.px(ox + x, oy + y, r[x] === 'o' ? s2 : s1); });
+    const S = SYMBOL[((seed % SYMBOL.length) + SYMBOL.length) % SYMBOL.length], s1 = M.mat(val), s2 = M.mat(val === PAL.gul[1] ? 0x8c2636 : lum(val) > 128 ? PAL.gul[2] : PAL.gul[1]), ox = 8 - Math.ceil(S[0].length / 2), oy = form === 0 || form === 4 ? 4 : 5 + (S.length < 6 ? 0 : -1);
+    // mönstrade tröjor (allt utom enfärgad): symbolen får en mörk kontur så att den syns mot båda färgerna
+    const ut = kit.pattern && kit.pattern !== 'plain', kt = M.mat(mix(kit.shirt, 0x2a1c1e, 0.7)), pa = new Set();
+    S.forEach((r, y) => { for(let x = 0; x < r.length; x++) if(r[x] !== '.') pa.add((ox + x) + ',' + (oy + y)); });
+    if(ut) for(const k of pa){ const [x, y] = k.split(',').map(Number); for(const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]){ const q = (x + dx) + ',' + (y + dy); if(!pa.has(q) && inne.has(q) && !kant(x + dx, y + dy)) M.px(x + dx, y + dy, kt); } }
+    S.forEach((r, y) => { for(let x = 0; x < r.length; x++) if(r[x] !== '.') M.px(ox + x, oy + y, r[x] === 'o' ? s2 : (ut ? M.mat(CREAM) : s1)); });
     return M.canvas(); }); };
+
+// ---------- flaggor: liten 9 × 6 (listor) eller stor 13 × 9 (spelarkortet), med sel-out-kontur ----------
+const FL = { R: 0xc23e3a, W: CREAM, B: 0x3d6cb8, S: 0x4a80cc, Y: 0xf6d050, D: 0xf0b030, K: 0x3a2c2e, G: 0x4c8a36, N: 0x284a88, L: 0x67a63e };
+PFA.FLAGGOR = ['SE', 'EN', 'US', 'CA', 'DK', 'NO', 'DE', 'NL', 'FR', 'ES', 'IT', 'PL', 'TR', 'BR', 'EG', 'ID', 'VN'];
+PFA.flagga = (kod, stor = false) => { stor = !!stor; return memo('fl|' + kod + '|' + stor, () => {
+  const w = stor ? 13 : 9, h = stor ? 9 : 6, P = A.Pix(w + 2, h + 2), f = (x, y, ww, hh, c) => P.rect(x + 1, y + 1, ww, hh, c), px = (x, y, c) => P.px(x + 1, y + 1, c);
+  const hb = cs => cs.forEach((c, i) => { const a = Math.round(h * i / cs.length), b = Math.round(h * (i + 1) / cs.length); f(0, a, w, b - a, c); });
+  const vb = cs => cs.forEach((c, i) => { const a = Math.round(w * i / cs.length), b = Math.round(w * (i + 1) / cs.length); f(a, 0, b - a, h, c); });
+  const tk = stor ? 1 : 2, vx = stor ? 4 : 3, hy = stor ? 4 : 2;                     // korsets tjocklek och läge
+  const kors = (bg, c, kant) => { f(0, 0, w, h, bg); if(kant){ f(vx - 1, 0, tk + 2, h, kant); f(0, hy - 1, w, tk + 2, kant); } f(vx, 0, tk, h, c); f(0, hy, w, tk, c); };
+  const rader = (x0, y0, rr, c) => rr.forEach((r, y) => { for(let x = 0; x < r.length; x++) if(r[x] === '#') px(x0 + x, y0 + y, c); });
+  switch(kod){
+    case 'SE': kors(FL.S, FL.Y); break;
+    case 'DK': kors(FL.R, FL.W); break;
+    case 'NO': kors(FL.R, FL.N, FL.W); break;
+    case 'EN': f(0, 0, w, h, FL.W); f(w >> 1, 0, 1, h, FL.R); f(0, stor ? 4 : 2, w, stor ? 1 : 2, FL.R); break;
+    case 'DE': hb([FL.K, FL.R, FL.D]); break;
+    case 'NL': hb([FL.R, FL.W, FL.N]); break;
+    case 'FR': vb([FL.B, FL.W, FL.R]); break;
+    case 'IT': vb([FL.G, FL.W, FL.R]); break;
+    case 'PL': hb([FL.W, FL.R]); break;
+    case 'ID': hb([FL.R, FL.W]); break;
+    case 'ES': { const r = Math.floor(h / 4); f(0, 0, w, h, FL.Y); f(0, 0, w, r, FL.R); f(0, h - r, w, r, FL.R); break; }
+    case 'EG': hb([FL.R, FL.W, FL.K]); if(stor) rader(5, 3, ['.#.', '###', '.#.'], FL.D); else px(4, 2, FL.D); break;
+    case 'TR': f(0, 0, w, h, FL.R); if(stor){ rader(2, 1, ['.###.', '##...', '#....', '#....', '#....', '##...', '.###.'], FL.W); rader(7, 3, ['.#.', '###', '.#.'], FL.W); } else rader(1, 1, ['.##', '#..', '#..', '.##'], FL.W), px(5, 2, FL.W), px(5, 3, FL.W); break;
+    case 'VN': f(0, 0, w, h, FL.R); if(stor) rader(4, 2, ['..#..', '#####', '.###.', '.#.#.', '#...#'], FL.Y); else rader(3, 1, ['.#.', '###', '#.#'], FL.Y); break;
+    case 'BR': { f(0, 0, w, h, FL.L); const c = (w - 1) / 2, ch = (h - 1) / 2; for(let y = 0; y < h; y++){ const half = Math.round((c - 1) * (1 - Math.abs(y - ch) / (h / 2))); f(c - half, y, half * 2 + 1, 1, FL.Y); }
+      if(stor) rader(5, 3, ['.#.', '###', '.#.'], FL.N); else f(4, 2, 1, 2, FL.N); break; }
+    case 'US': for(let y = 0; y < h; y++) f(0, y, w, 1, y % 2 ? FL.W : FL.R); { const cw = stor ? 6 : 4, cht = stor ? 5 : 3; f(0, 0, cw, cht, FL.N); for(let y = 1; y < cht; y += 2) for(let x = 1; x < cw; x += 2) px(x, y, FL.W); } break;
+    case 'CA': { const r = stor ? 3 : 2; f(0, 0, w, h, FL.W); f(0, 0, r, h, FL.R); f(w - r, 0, r, h, FL.R);
+      if(stor) rader(3, 1, ['...#...', '.#.#.#.', '.#####.', '#######', '.#####.', '..###..', '...#...'], FL.R); else rader(3, 1, ['.#.', '###', '###', '.#.'], FL.R); break; }
+    default: f(0, 0, w, h, FL.W); f(0, 0, w, 1, 0xd0bc9c);
+  }
+  P.kontur(); return P.canvas(); }); };
 
 // ---------- konfetti 4 × 4 ----------
 const KONF = [RO, GU, GR, BL, LI, [0xffffff, CREAM, 0xd8c8ac]];

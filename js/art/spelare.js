@@ -82,6 +82,12 @@ function monster(pat, i, j, w){
     case 'hoops': return j % 2 === 1;
     case 'halves': return i >= w / 2;
     case 'sash': return i - j === 0 || i - j === 1;
+    case 'tunna': return i % 3 === 1;                                              // tunna ränder
+    case 'band': return j === (w >= 10 ? 1 : 2);                                   // ett brett bröstband
+    case 'kvartar': return (i < w / 2) !== (j < 2);                                // fyra rutor
+    case 'mittrand': return w % 2 ? i === (w >> 1) : i === w / 2 - 1 || i === w / 2;   // en rand mitt fram
+    case 'v': return j === Math.round(2 - Math.abs(i - (w - 1) / 2) * (w >= 10 ? 1 / 3 : 1));   // v-märke över bröstet
+    case 'axlar': return j === 0;                                                  // axlarna i andra färgen
     case 'domare': return j === 0;
     case 'jacka': return j === 0 || (i === (w >> 1) && j > 0);
     default: return false;

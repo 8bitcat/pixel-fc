@@ -30,7 +30,16 @@ await page.goto(`http://localhost:${PORT}/index.html?sprak=${SPRAK}&testkop=1`);
 await page.waitForSelector('#klubbnamn');
 await shot('ny-klubb');
 await page.fill('#klubbnamn', 'Ängsby FC');
-await tap('[data-act=kit][data-i="1"]');
+await tap('[data-act=nat][data-n="SE"]');
+await shot('ny-klubb-land');
+await tap('#ny-nasta');
+await tap('[data-act=pat][data-p="kvartar"]');
+await tap('[data-act=farg][data-k="c1"]:nth-child(2)');
+await shot('ny-klubb-troja');
+await tap('#ny-nasta');
+await tap('[data-act=form][data-i="5"]');
+await tap('[data-act=sym][data-i="12"]');
+await shot('ny-klubb-marke');
 await tap('[data-act=start]');
 await page.waitForTimeout(700);
 await shot('guide-1-valkommen');
@@ -81,6 +90,25 @@ await shot('klubben');
 for (const [sel, name] of [['#f-varva', 'varva'], ['#f-tabell', 'tabell'], ['#b-gava', 'gava'], ['#b-butik', 'butik'], ['#b-inst', 'meny'], ['#b-fler', 'fler-spel']]) {
   await tap(sel); await page.waitForTimeout(name === 'fler-spel' ? 1500 : 200); await shot(name); await tap('#ark .stang');
 }
+// 0.2: träningsresultatet, trött lag, fel plats, spelarkortet, seriesystemet, landslaget, egen dräkt
+await page.evaluate(() => { const S = window.__pfc.G.S; if (S.training) S.training.until = Date.now() - 1; });
+await tap('#f-traning'); await tap('#tr-klar'); await shot('traning-resultat'); await tap('#ark .stang');
+await page.evaluate(() => { const S = window.__pfc.G.S; for (const p of S.squad) p.fit = 0.6; S.fitTick = Date.now(); });
+await tap('#spela'); await page.waitForTimeout(1300); await shot('trott-lag'); await tap('#ark .stang');
+await page.evaluate(() => { const { G, sim } = window.__pfc, S = G.S; for (const p of S.squad) p.fit = 1; const mf = S.squad.find((p) => p.pos === 'MF' && !S.lineup.includes(p.id)) || S.squad.find((p) => p.pos === 'MF'); sim.swapLineup(S, 1, mf.id); G.persist(); });
+await tap('#f-laget'); await tap('#lt-elva'); await shot('fel-plats'); await tap('#lt-trupp');
+await tap('#ark [data-act=spelare]'); await shot('spelarkort'); await tap('#ark [data-act=dop]'); await shot('spelarkort-dop'); await tap('#ark .stang');
+await tap('#f-tabell'); await tap('#ark [data-t=serier]'); await shot('seriesystemet');
+await page.evaluate(() => document.querySelector('#ark .bladkropp').scrollTo(0, 99999)); await shot('seriesystemet-landslaget'); await tap('#ark .stang');
+await page.evaluate(() => { const { G, sim } = window.__pfc, S = G.S; const p = S.squad[3]; p.att = p.def = p.pas = p.spd = 90; p.gk = 90; const cu = sim.nationalCall(S); window.__cu = cu; });
+await page.evaluate(() => { const G = window.__pfc.G; window.__pfcCallupTest = true; });
+await tap('#b-inst'); await tap('#ark [data-act=drakt]'); await shot('drakt'); await tap('#ark .stang');
+// landslaget kallar efter omgång 5
+await page.evaluate(() => { const { G } = window.__pfc, S = G.S; S.round = 4; S.cup.playedAt = [4]; for (const p of S.squad.slice(0, 3)) { p.att = p.def = p.pas = p.spd = 85; } for (const p of S.squad) p.fit = 1; G.persist(); G.refresh(); });
+await tap('#spela'); await page.waitForTimeout(600); if (await page.$('#guide.pa [data-g=nasta]')) await tap('#guide [data-g=nasta]');
+await tap('#m-slut'); await page.waitForSelector('#rapport-ok', { timeout: 15000 }); await tap('#rapport-ok'); await page.waitForTimeout(600);
+await shot('landslaget-kallar');
+if (await page.$('#ark.oppen')) await page.click('#ark .stang').catch(() => {});
 const guide = await page.evaluate(() => JSON.parse(localStorage.getItem('pixelfc.guide') || '{}'));
 console.log('resultat första matchen:', res, '· guiden:', JSON.stringify(guide));
 console.log('skärmbilder:', OUT, `(${n} st)`);

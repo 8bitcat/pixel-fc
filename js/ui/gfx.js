@@ -30,6 +30,11 @@ export const iconUrl = (name, n = 2) => url('ikon:' + name, () => art('ikon', na
 export const icon = (name, n = 2, cls = '') => `<img class="ik ${cls}" src="${iconUrl(name, n)}" width="${16 * n}" height="${16 * n}" alt="">`;
 export const crestUrl = (kit, crest, n = 2) => url('emblem:' + JSON.stringify([kit, crest]), () => art('emblem', kit, crest?.[0] ?? 0, crest?.[1] ?? 0), n);
 export const crest = (kit, cr, n = 2) => `<img class="ik" src="${crestUrl(kit, cr, n)}" width="${16 * n}" height="${16 * n}" alt="">`;
+// flaggan: liten (9 × 6 + kontur) i listorna, stor (13 × 9 + kontur) på spelarkortet
+export const flagUrl = (kod, stor = false, n = 2) => url('flagga:' + kod + ':' + !!stor, () => art('flagga', kod, stor), n);
+export const flag = (kod, stor = false, n = 2) => `<img class="flagga" src="${flagUrl(kod, stor, n)}" width="${(stor ? 15 : 11) * n}" height="${(stor ? 11 : 8) * n}" alt="${kod || ''}">`;
+// en spelare i helfigur i dräkten (förhandsvisningen av egen dräkt)
+export const playerUrl = (kit, look, n = 2) => url('spelare:' + JSON.stringify([kit, look]), () => art('spelare', kit, look, 'idle', 0, 0), n);
 export const portraitUrl = (kit, look, n = 2) => url('portratt:' + JSON.stringify([kit, look]), () => art('portratt', kit, look), n);
 // CSS-variablerna för panelerna och knapparna (9-delade bilder, förstorade ×2)
 export function installCss() {
@@ -50,6 +55,7 @@ function stub(fn, ...a) {
   if (!A()) { const c = document.createElement('canvas'); c.width = c.height = 16; return c; }
   switch (fn) {
     case 'ikon': return pix(16, 16, (P, PAL) => { P.ellips(8, 8, 6, 6, PAL.gul[1]); P.kontur(); });
+    case 'flagga': return pix(a[1] ? 15 : 11, a[1] ? 11 : 8, (P, PAL) => { P.rect(1, 1, a[1] ? 13 : 9, a[1] ? 9 : 6, PAL.vitt[0]); P.kontur(); });
     case 'emblem': return pix(16, 16, (P) => { P.rect(3, 2, 10, 11, a[0]?.shirt ?? 0x888888); P.rect(5, 4, 6, 6, a[0]?.shirt2 ?? 0xffffff); P.kontur(); });
     case 'portratt': return pix(16, 16, (P, PAL) => { P.rect(3, 10, 10, 6, a[0]?.shirt ?? 0x888888); P.ellips(8, 7, 4, 4, PAL.hud[a[1]?.skin ?? 0][1]); P.kontur(); });
     case 'panel': return pix(24, 24, (P, PAL) => { P.rect(0, 0, 24, 24, PAL.papper[3]); P.rect(1, 1, 22, 22, PAL.papper[1]); P.rect(1, 1, 22, 1, PAL.papper[0]); P.rect(1, 22, 22, 1, PAL.papper[2]); });

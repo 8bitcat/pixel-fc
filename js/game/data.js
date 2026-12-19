@@ -1,5 +1,6 @@
 // Spelets fasta data: divisionerna, de påhittade lagen och namnen. Inga riktiga klubbar eller spelare.
 import { rng, clamp } from './rng.js';
+import { pickNation, pickName } from './nationer.js';
 
 // 0 = högst. Spelaren börjar i Byserien (4). `lvl` = ungefärlig förmåga hos lagen i serien.
 export const DIVS = [
@@ -14,7 +15,7 @@ export const ROUNDS = (TEAMS_PER_DIV - 1) * 2;   // dubbelmöte = 14 omgångar
 export const CUP_AFTER = [4, 8, 12];               // cupens kvartsfinal, semi och final spelas efter de här omgångarna
 
 // Lagen: namn (samma på alla språk), dräkt och märke. 5 × 8 = 40, ett av lagen i Byserien byts mot spelarens klubb.
-const C = {
+export const C = {
   red: 0xc23e3a, red2: 0xe8604c, white: 0xfff8ec, green: 0x4c8a36, green2: 0x86c04a, yellow: 0xf6d050, blue: 0x3d6cb8,
   sky: 0x5a90dc, navy: 0x284a88, purple: 0x7a4ca8, orange: 0xe8843c, brown: 0x96643c, black: 0x3a2c2e, maroon: 0x8c2636,
   teal: 0x3e9a8a, pink: 0xe88aa8, grey: 0x8a8278, gold: 0xd8a030,
@@ -64,6 +65,14 @@ export const MY_KITS = [
   { shirt: C.purple, shirt2: C.white, shorts: C.white, socks: C.purple, pattern: 'halves' },
 ];
 export const MY_NAMES = ['Meadow FC', 'Pixel FC', 'Village United', 'Barnyard FC', 'Clover Rovers', 'Hedgehog FC'];
+// tröjans mönster att välja mellan (ritas i js/art/spelare.js och i klubbmärket i js/art/ui.js)
+export const PATTERNS = ['plain', 'stripes', 'tunna', 'hoops', 'band', 'halves', 'kvartar', 'sash', 'mittrand', 'v', 'axlar'];
+// färgerna att välja mellan för egen dräkt
+export const KIT_COLORS = [C.red, C.red2, C.maroon, C.orange, C.gold, C.yellow, C.green2, C.green, C.teal, C.sky, C.blue, C.navy, C.purple, C.pink, C.brown, C.grey, C.black, C.white];
+// klubbmärkets former och symboler (antalet ska stämma med FORM och SYMBOL i js/art/ui.js)
+export const CREST_FORMS = 6, CREST_SYMBOLS = 24;
+// en egen dräkt av två färger och ett mönster: byxorna i andra färgen, strumporna i första
+export const makeKit = (shirt, shirt2, pattern) => ({ shirt, shirt2, shorts: shirt2, socks: shirt, pattern });
 
 // Namnen: påhittade och blandade från många länder, så att de fungerar på alla språk.
 const FIRST = ['Alex', 'Ben', 'Carlo', 'Dani', 'Emil', 'Felix', 'Gus', 'Hugo', 'Ivo', 'Jonas', 'Kai', 'Leo', 'Milo', 'Nico',
@@ -80,6 +89,13 @@ const LAST = ['Applebaum', 'Brookes', 'Kvarn', 'Dahlberg', 'Eriksund', 'Fernhill
   'Pirelli', 'Rask', 'Silva-Berg', 'Tamura', 'Udeh', 'Viklund', 'Wexler', 'Yilmaz', 'Zorić', 'Moreau', 'Haddad'];
 
 export const POS = ['GK', 'DF', 'MF', 'FW'];
+// hur bra en spelare fungerar på en annan plats än sin egen: 1 = egen plats, grannplats (B↔M, M↔A) 0,85,
+// två steg bort (B↔A) 0,7, utespelare i mål eller målvakt ute 0,4. Gäller alla förmågor i matchen.
+export function posFit(nat, slot) {
+  if (!nat || !slot || nat === slot) return 1;
+  if (nat === 'GK' || slot === 'GK') return 0.4;
+  return Math.abs(POS.indexOf(nat) - POS.indexOf(slot)) === 1 ? 0.85 : 0.7;
+}
 // formationer: rader bakifrån (försvar, mittfält, anfall). Positionerna (x 0–1 över planen, y 0–1 från eget mål)
 export const FORMATIONS = {
   '4-4-2': [4, 4, 2], '4-3-3': [4, 3, 3], '3-5-2': [3, 5, 2], '5-3-2': [5, 3, 2], '4-5-1': [4, 5, 1],
@@ -104,6 +120,8 @@ export function ovr(p) {
     default: return Math.round(a * 0.55 + v * 0.25 + s * 0.2);
   }
 }
+// betyget på en viss plats i laget, med avdraget för fel plats
+export const ovrAt = (p, slot) => Math.round(ovr({ ...p, pos: slot }) * posFit(p.pos, slot));
 export const value = (p) => Math.round((Math.pow(Math.max(10, ovr(p)) / 10, 4) * 4 * (p.age < 24 ? 1.35 : p.age > 30 ? 0.65 : 1) * (p.gold ? 1.5 : 1)) / 5) * 5;
 export const wage = (p) => Math.max(5, Math.round(Math.pow(Math.max(10, ovr(p)), 1.9) / 40));
 
@@ -115,12 +133,14 @@ export function makePlayer(r, pos, lvl, opt = {}) {
   const age = opt.age ?? r.int(18, 33);
   const base = clamp(lvl + r.norm() * 6, 8, 95);
   const at = (main) => Math.round(clamp(base + (main ? 6 : -10) + r.norm() * 8, 5, 99));
+  const nat = opt.nat || pickNation(r, opt.home || 'EN', opt.div ?? 4);
+  const nm = pickName(r, nat);
   const p = {
-    id: nextPid(), fn: r.pick(FIRST), ln: r.pick(LAST), pos, age,
+    id: nextPid(), fn: nm.fn || r.pick(FIRST), ln: nm.ln || r.pick(LAST), nat, pos, age,
     att: at(pos === 'FW'), def: at(pos === 'DF'), pas: at(pos === 'MF'), spd: at(pos !== 'GK'),
     gk: pos === 'GK' ? Math.round(clamp(base + 8 + r.norm() * 6, 10, 99)) : r.int(5, 20),
     pot: Math.round(clamp(base + (age < 23 ? r.int(6, 22) : age < 27 ? r.int(0, 8) : 0), 10, 99)),
-    form: 0, fit: 1, xp: 0, goals: 0, apps: 0, gold: false,
+    form: 0, fit: 1, xp: 0, goals: 0, apps: 0, caps: 0, gold: false,
     look: { skin: r.int(0, 4), hair: r.int(0, 7), hairCol: r.int(0, 5), beard: r.chance(0.2) ? 1 : 0 },
   };
   if (opt.gold) { p.gold = true; for (const k of ['att', 'def', 'pas', 'spd']) p[k] = clamp(p[k] + 10, 5, 99); if (pos === 'GK') p.gk = clamp(p.gk + 10, 5, 99); p.pot = clamp(p.pot + 10, 10, 99); }
@@ -128,9 +148,9 @@ export function makePlayer(r, pos, lvl, opt = {}) {
   return p;
 }
 // en hel trupp: 2 GK, 6 DF, 6 MF, 4 FW
-export function makeSquad(r, lvl, spread = 1) {
+export function makeSquad(r, lvl, spread = 1, opt = {}) {
   const out = [];
-  const add = (pos, n) => { for (let i = 0; i < n; i++) out.push(makePlayer(r, pos, lvl + r.norm() * 3 * spread)); };
+  const add = (pos, n) => { for (let i = 0; i < n; i++) out.push(makePlayer(r, pos, lvl + r.norm() * 3 * spread, { home: opt.home, div: opt.div })); };
   add('GK', 2); add('DF', 6); add('MF', 6); add('FW', 4);
   return out;
 }

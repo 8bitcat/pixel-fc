@@ -4,8 +4,9 @@
 import { rng, freshSeed, clamp } from './rng.js';
 import {
   DIVS, TEAM_LIST, TEAMS_PER_DIV, ROUNDS, CUP_AFTER, KEEPER_KITS, makePlayer, makeSquad, ovr, value, wage,
-  setPid, slots, FORMATION_IDS,
+  setPid, slots, FORMATION_IDS, posFit, ovrAt,
 } from './data.js';
+import { CALLUP, BREAK_AFTER, pickNation, pickName, nationForLang } from './nationer.js';
 import { createMatch, playAll, quickResult, result as matchResult } from './match.js';
 
 export const SAVE_V = 1;
@@ -56,7 +57,7 @@ export function newGame(opt = {}) {
   const r = rng(seed);
   const S = {
     v: SAVE_V, seed, created: Date.now(), now: Date.now(),
-    club: { name: opt.name || 'Meadow FC', kit: opt.kit, crest: opt.crest || [0, 0], keeperKit: KEEPER_KITS[0] },
+    club: { name: opt.name || 'Meadow FC', kit: opt.kit, crest: opt.crest || [0, 0], keeperKit: KEEPER_KITS[0], nat: opt.nat || 'EN' },
     div: 4, season: 1, round: 0, cash: 2000, fans: 150, bestDiv: 4,
     teams: [], fixtures: [], table: {}, cup: null, history: [],
     buildings: { lang: 0, kort: 0, kiosk: 0, klubbhus: 0, traning: 0, akademi: 0, ljus: 0, parkering: 0, butik: 0 },
@@ -73,7 +74,7 @@ export function newGame(opt = {}) {
   });
   S.teams.push({ id: 'me', name: S.club.name, kit: S.club.kit, crest: S.club.crest, div: 4, str: 0 });
   // truppen: lite sämre än Byseriens snitt, så att det finns något att bygga
-  S.squad = makeSquad(r, 32, 1.2);
+  S.squad = makeSquad(r, 32, 1.2, { home: S.club.nat, div: 4 });
   autoLineup(S);
   newSeasonFixtures(S, r);
   // första matchen mot seriens svagaste lag, så att första vinsten går att ta
@@ -86,10 +87,17 @@ export function newGame(opt = {}) {
 export const myTeam = (S) => S.teams.find((t) => t.id === 'me');
 export const teamById = (S, id) => S.teams.find((t) => t.id === id);
 export const divTeams = (S, div = S.div) => S.teams.filter((t) => t.div === div);
+// lagets styrka: elvans betyg på sina platser i formationen (fel plats drar ner)
 export const squadStr = (S) => {
-  const xi = lineupPlayers(S);
-  return xi.length ? Math.round(xi.reduce((a, p) => a + ovr(p), 0) / xi.length) : 0;
+  const xi = lineupPlayers(S), sl = slots(S.formation);
+  return xi.length ? Math.round(xi.reduce((a, p, i) => a + ovrAt(p, sl[i]?.pos || p.pos), 0) / xi.length) : 0;
 };
+// spelarna i elvan som står på en annan plats än sin egen: [{ p, slot, fit }]
+export function wrongPlaces(S) {
+  const xi = lineupPlayers(S), sl = slots(S.formation), out = [];
+  xi.forEach((p, i) => { const pos = sl[i]?.pos; if (pos && p.pos !== pos) out.push({ p, slot: pos, fit: posFit(p.pos, pos) }); });
+  return out;
+}
 
 // ---------- uppställningen ----------
 export function lineupPlayers(S) {
@@ -99,7 +107,7 @@ export function lineupPlayers(S) {
 // bästa elvan för formationen: bäst på sin position först, utvilade före trötta
 export function autoLineup(S) {
   const sl = slots(S.formation), used = new Set(), out = [];
-  const score = (p, pos) => ovr({ ...p, pos }) * (0.75 + 0.25 * (p.fit ?? 1)) - (p.pos === pos ? 0 : 12);
+  const score = (p, pos) => ovrAt(p, pos) * (0.75 + 0.25 * (p.fit ?? 1)) - (p.pos === pos ? 0 : 4);
   for (const s of sl) {
     let best = null, bs = -1e9;
     for (const p of S.squad) { if (used.has(p.id)) continue; const v = score(p, s.pos); if (v > bs) { bs = v; best = p; } }
@@ -149,14 +157,14 @@ export function refreshDaily(S, now = Date.now(), force = false, opt = {}) {
     for (let i = 0; i < n; i++) {
       const tier = i < 2 ? -8 : i < 5 ? -2 : 4;
       const gold = (S._scout && i === n - 1) || r.chance(0.04);
-      list.push(makePlayer(r, posList[i % posList.length], lvl + tier, { gold, age: r.int(18, 32) }));
+      list.push(makePlayer(r, posList[i % posList.length], lvl + tier, { gold, age: r.int(18, 32), home: S.club.nat, div: S.div }));
     }
     S.transfers = { day: dk, list };
   }
   if (S.buildings.akademi > 0 && (force || S.youth.day !== dk)) {
     const r = rng(freshSeed());
     const lvl = DIVS[S.div].lvl - 12 + S.buildings.akademi * 4;
-    const p = makePlayer(r, r.pick(['DF', 'MF', 'FW', 'MF', 'GK']), lvl, { age: r.int(16, 18) });
+    const p = makePlayer(r, r.pick(['DF', 'MF', 'FW', 'MF', 'GK']), lvl, { age: r.int(16, 18), home: S.club.nat, div: 4 });
     p.pot = clamp(p.pot + 8 + S.buildings.akademi * 3, 10, 99);
     S.youth = { day: dk, list: [p] };
   } else if (S.buildings.akademi === 0) S.youth = { day: dk, list: [] };
@@ -184,22 +192,26 @@ export const trainingDone = (S, now = Date.now()) => !!S.training && now >= S.tr
 export function finishTraining(S, coach, now = Date.now()) {
   if (!trainingDone(S, now)) return null;
   const T = TRAININGS[S.training.k], g = BUILDINGS.traning.gain[S.buildings.traning] * (coach ? 1.5 : 1);
-  const r = rng(freshSeed()), out = [];
+  const r = rng(freshSeed()), out = [], k = S.training.k;
   for (const p of S.squad) {
     if (T.attrs[0] === 'gk' && p.pos !== 'GK') continue;
-    const before = ovr(p);
+    const before = ovr(p), gains = {};
     for (const a of T.attrs) {
       const room = Math.max(0, p.pot - p[a]);
       const ageF = p.age <= 21 ? 1.4 : p.age <= 26 ? 1.1 : p.age <= 30 ? 0.75 : 0.45;
       const inc = (0.35 + room / 18) * ageF * g * (0.7 + r() * 0.6);
+      const from = p[a];
       p[a] = clamp(Math.round((p[a] + inc) * 10) / 10, 1, 99);
+      gains[a] = { from, to: p[a], d: Math.round((p[a] - from) * 10) / 10 };
     }
     const after = ovr(p);
-    if (after > before) out.push({ id: p.id, d: after - before });
+    p.lastUp = { k, t: now, g: Object.fromEntries(Object.entries(gains).map(([a, x]) => [a, x.d])) };
+    if (Object.values(gains).some((x) => x.d > 0)) out.push({ id: p.id, gains, before, after, d: after - before });
   }
+  out.sort((a, b) => Object.values(b.gains)[0].d - Object.values(a.gains)[0].d);
   S.stats.trained++;
   S.training = null;
-  return { k: T, up: out };
+  return { k: T, key: k, up: out };
 }
 
 // ---------- värvningar ----------
@@ -268,7 +280,7 @@ export function nextMatch(S) {
 export function aiTeam(S, id) {
   const T = teamById(S, id);
   const r = rng(((typeof id === 'number' ? id : 99) + 1) * 7919 + S.season * 104729);
-  const sq = makeSquad(r, T.str, 0.8);
+  const sq = makeSquad(r, T.str, 0.8, { home: S.club.nat || 'EN', div: T.div });
   const fid = FORMATION_IDS[(typeof id === 'number' ? id : 0) % FORMATION_IDS.length];
   const sl = slots(fid), used = new Set(), xi = [];
   for (const s of sl) {
@@ -343,6 +355,7 @@ export function applyMatch(S, M) {
       addRow(S, f.h, f.a, f.s);
     }
     S.round++;
+    if (BREAK_AFTER.includes(S.round)) report.callup = nationalCall(S);
   } else {
     S.cup.playedAt = [...(S.cup.playedAt || []), S.round];
     if (win || (draw && R.stats[0].shots >= R.stats[1].shots)) {   // oavgjort: laget med flest skott går vidare (straffar kommer senare)
@@ -356,6 +369,27 @@ export function applyMatch(S, M) {
   S.lastMatch = report;
   news(S, 'match', { opp: nm.oppName, s: [gf, ga], type: nm.type });
   return report;
+}
+// landslagsuppehåll: varje spelare som är bland de bästa i sitt land (betyg minst landets gräns) tas ut.
+// Spelaren får en landskamp och lite erfarenhet, kommer hem lite trött, och förbundet betalar klubben.
+export function nationalCall(S) {
+  const called = S.squad.filter((p) => ovr(p) >= (CALLUP[p.nat] ?? 99));
+  const per = 250 * (5 - S.div);
+  for (const p of called) {
+    p.caps = (p.caps || 0) + 1;
+    p.fit = clamp((p.fit ?? 1) * 0.85, 0.1, 1);
+    const main = p.pos === 'GK' ? 'gk' : p.pos === 'DF' ? 'def' : p.pos === 'MF' ? 'pas' : 'att';
+    if (p[main] < p.pot) p[main] = clamp(Math.round((p[main] + 0.5) * 10) / 10, 1, 99);
+  }
+  const money = called.length * per, fans = called.length * 12 * (5 - S.div);
+  S.cash += money; S.fans += fans;
+  S.stats.callups = (S.stats.callups || 0) + called.length;
+  if (called.length) news(S, 'callup', { n: called.length });
+  return { players: called.map((p) => ({ id: p.id, nat: p.nat, caps: p.caps })), money, fans, round: S.round };
+}
+// närmast landslaget: spelarna som inte är uttagna men nära sin gräns
+export function nearCallup(S, n = 3) {
+  return S.squad.map((p) => ({ p, line: CALLUP[p.nat] ?? 99, o: ovr(p) })).filter((x) => x.o < x.line).sort((a, b) => (b.o - b.line) - (a.o - a.line)).slice(0, n);
 }
 function addRow(S, h, a, s) {
   const H = S.table[h], A = S.table[a];
@@ -380,7 +414,7 @@ export function endSeason(S) {
   const up = pos <= 2 && div > 0, down = pos === TEAMS_PER_DIV && div < 4, champion = pos === 1;
   const res = { season: S.season, div, pos, up, down, champion, reward: 0, retired: [] };
   // belöning efter placering
-  res.reward = Math.round(DIVS[div].prize * (TEAMS_PER_DIV + 1 - pos) * 1.5) + (up ? DIVS[div - 1].promo : 0);
+  res.reward = Math.round(DIVS[div].prize * (TEAMS_PER_DIV + 1 - pos) * 1.5) + (up ? DIVS[div].promo : 0);   // seriens egen promo: Byserien 3 500 … Riksettan 60 000
   S.cash += res.reward;
   if (champion) S.stats.titles++;
   if (up) { S.stats.promotions++; S.fans = Math.round(S.fans * 1.4 + 100); }
@@ -448,11 +482,27 @@ export function news(S, type, data) {
 
 // ---------- sparfilen ----------
 export function serialize(S) { return JSON.stringify(S); }
-export function deserialize(json) {
+export function deserialize(json, lang = 'en', locale = '') {
   const S = JSON.parse(json);
   if (!S || S.v !== SAVE_V) return null;
+  migrate(S, lang, locale);
   let maxId = 0; for (const p of S.squad) maxId = Math.max(maxId, p.id); for (const p of S.transfers?.list || []) maxId = Math.max(maxId, p.id);
   setPid(maxId + 1);
   return S;
+}
+// sparfiler från 0.1: klubben får landet för spelets språk, spelarna en nationalitet och ett namn från sitt land
+export function migrate(S, lang, locale = '') {
+  if (!S.club.nat) S.club.nat = nationForLang(lang, locale);
+  const home = S.club.nat;
+  const fix = (p, div) => {
+    if (p.nat) return;
+    const r = rng((p.id * 2654435761) >>> 0);
+    p.nat = p.star ? 'SE' : pickNation(r, home, div);
+    if (!p.star) { const nm = pickName(r, p.nat); p.fn = nm.fn; p.ln = nm.ln; }
+    if (p.caps == null) p.caps = 0;
+  };
+  for (const p of S.squad) fix(p, S.div);
+  for (const p of S.transfers?.list || []) fix(p, S.div);
+  for (const p of S.youth?.list || []) fix(p, 4);
 }
 export { ovr, value, wage, DIVS, ROUNDS, CUP_AFTER, playAll };

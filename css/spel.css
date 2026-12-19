@@ -129,3 +129,54 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 .mal-lista { font-size: 14px; }
 .liten:not(.knapp) { font-size: 13px; color: var(--ink2); }
 [dir=rtl] .tabell td.lag { text-align: right; }
+
+/* ---------- 0.2: länder, egen dräkt, fel plats, spelarkortet, seriesystemet ---------- */
+.flagga { image-rendering: pixelated; vertical-align: middle; flex: none; }
+.rad .txt b .flagga { margin-top: -3px; }
+.forhand { display: flex; align-items: center; justify-content: center; gap: 14px; padding: 6px; margin-bottom: 6px; background: rgba(124, 74, 42, .12); }
+.forhand span { display: flex; flex-direction: column; align-items: center; gap: 4px; max-width: 40%; }
+.forhand b { font-size: 16px; text-align: center; overflow-wrap: anywhere; }
+.stegrad { display: flex; gap: 4px; margin-bottom: 6px; font-size: 12px; }
+.stegrad span { flex: 1; text-align: center; padding: 4px 2px; background: rgba(124, 74, 42, .15); color: var(--ink2); }
+.stegrad span.akt { background: var(--gold); color: var(--ink); font-weight: 700; }
+.stegrad span.klar { background: rgba(76, 138, 54, .35); color: var(--ink); }
+.valgrid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; margin-bottom: 6px; }
+.valgrid.sma { grid-template-columns: repeat(6, 1fr); }
+.valgrid .kort { padding: 4px 2px; min-height: 44px; justify-content: center; }
+.valgrid .kort small { font-size: 11px; line-height: 1.05; }
+.valgrid.land .kort small { font-size: 11px; overflow-wrap: anywhere; }
+.farger { display: grid; grid-template-columns: repeat(9, 1fr); gap: 4px; margin-bottom: 6px; }
+.farg { aspect-ratio: 1; min-height: 30px; border: 3px solid #4a2c1e; box-shadow: inset 0 -3px 0 rgba(42, 28, 30, .3); padding: 0; }
+.farg.akt { outline: 3px solid var(--gold); outline-offset: 1px; border-color: #fff8ec; }
+.varning { background: rgba(194, 62, 58, .14); border-left: 4px solid var(--red); padding: 6px 8px; margin-bottom: 6px; font-size: 13px; color: var(--ink); }
+.rad.felplats { background: rgba(194, 62, 58, .1); }
+.fel { color: var(--red) !important; }
+.ovr.rod { background: var(--red); color: var(--cream); }
+.kondtxt { font-size: 12px !important; margin-top: 2px; }
+.vila { padding: 4px 0 2px; }
+.vila-bar { position: relative; height: 22px; background: #2a1c1e; border: 3px solid #2a1c1e; margin: 4px 6px; }
+.vila-bar i { display: block; height: 100%; background: var(--green); } .vila-bar.low i { background: var(--red); } .vila-bar.mid i { background: #d8a030; }
+.vila-bar b { position: absolute; top: -6px; bottom: -6px; width: 3px; background: var(--cream); }
+.upp { color: var(--green) !important; font-weight: 700; }
+small.upp { font-size: 13px; }
+.textin { font: inherit; font-size: 18px; width: 100%; padding: 8px; border: 3px solid #7c4a2a; background: #fff8ec; color: #4a2c1e; user-select: text; -webkit-user-select: text; }
+.rubrik { margin: 8px 0 2px; font-weight: 700; font-size: 15px; }
+.platser { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; }
+.platsbetyg { display: flex; align-items: center; justify-content: center; gap: 4px; padding: 4px 2px; background: rgba(124, 74, 42, .12); }
+.platsbetyg.egen { background: rgba(246, 208, 80, .55); outline: 2px solid #a87020; }
+.bar.pot { position: relative; } .bar.pot i { background: rgba(76, 138, 54, .45); } .bar.pot em { position: absolute; left: 0; top: 0; bottom: 0; background: var(--green); }
+.seriekort { padding: 8px; background: rgba(255, 255, 255, .22); border: 2px solid rgba(156, 122, 72, .55); display: flex; flex-direction: column; gap: 3px; }
+.seriekort small { font-size: 12px; color: var(--ink2); }
+.seriekort.har { background: rgba(246, 208, 80, .45); border: 3px solid #a87020; }
+.seriekort.over { opacity: .8; }
+.seriekort.under { opacity: .7; }
+.sk-huvud { display: flex; align-items: center; gap: 6px; }
+.sk-huvud .txt { flex: 1; min-width: 0; } .sk-huvud .txt b { display: block; font-size: 17px; } .sk-huvud .txt small { display: block; }
+.sk-lag { display: flex; flex-wrap: wrap; gap: 4px; }
+.sk-lag span { padding: 2px; } .sk-lag span.jag { background: var(--gold); outline: 2px solid #a87020; }
+.sk-pil { text-align: center; font-size: 12px; color: var(--ink2); padding: 3px 0; }
+.hartag { font-size: 12px; color: var(--ink); font-weight: 700; text-align: right; }
+.klarad { font-size: 12px; color: var(--green); }
+
+.flikar.fem button { font-size: 12px; border-width: 6px; min-width: 0; padding: 0; }
+.rad .txt small .flagga { margin: -4px 2px -3px 0; }

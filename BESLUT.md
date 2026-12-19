@@ -18,3 +18,14 @@
 - 2026-12-19 Fotbollsljuden (visselpipa, spark, jubel, «ooh», publik) görs med Stable Audio i grafikkortets kö (gpu:84). Bygge 1 får dem om de hinner bli klara, annars kommer de som självuppdatering.
 - 2026-12-19 Inskickad till App Review: 1.0 bygge 1, inskick e43ebb18, med alla sju köp. AFTER_APPROVAL. Rekommenderade val: gratis, alla länder utom Kina, 4+, skärmbilder på en/sv (övriga 13 språk laddas upp efteråt, Apples anropsspärr), ingen film, fotbollsljuden kommer som självuppdatering.
 - 2026-12-19 Fotbollsljuden ute som självuppdatering 0.1.1 (a6b6583): visselpipa vid avspark och halvtid, lång slutsignal, spark vid skott, jubel vid vårt mål, «ooh» vid miss, räddning och deras mål, publiksorl som ökar med arenans platser. Valda varianter: vissla_kort_1, vissla_slut_1, spark_1, jubel_2, ooh_2, publik_1. ljud-prov: 26/26 avkodade.
+- 2026-12-19 Carls önskemål (bild + text kl. 22) byggs som självuppdatering 0.2.0. Rekommenderade val:
+  - **Länder:** 17 länder, ett per språk plus USA och Kanada (Carl: «är inte us och kanada med?»). Arabiska → Egypten (Saudiarabiens flagga har skrift som inte går att rita i pixlar med respekt). Engelska → telefonens region: en-US USA, en-CA Kanada, annars England. Landets namn tas från Intl.DisplayNames, England för hand.
+  - **Namn:** 50 förnamn + 50 efternamn per land (js/game/namn.js). Vietnamesiska utan tonmärken, eftersom typsnittet saknar dem.
+  - **Blandning:** andel spelare från hemlandet per serie: Byserien 95 %, Distriktet 85 %, Regionen 70 %, Riksettan 55 %, Pixelligan 40 %. Utländska lottas viktat (Brasilien och Frankrike oftast).
+  - **Landslaget:** uppehåll efter omgång 5 och 10. Spelare med betyg minst landets gräns (Vietnam 54 … Brasilien 73) tas ut av sitt eget land: +1 landskamp, +0,5 i huvudförmågan, 15 % tröttare, klubben får 250 × (5 − serien) per spelare och supportrar.
+  - **Fel plats:** grannplats (B↔M, M↔A) −15 %, två steg (B↔A) −30 %, utespelare i mål eller målvakt ute −60 %, på alla förmågor i matchen. Syns som röd rad och varning i uppställningen, i bytena under matchen och på spelarkortet.
+  - **Valutan (Carl bad om förslag):** «bollmynt», ett guldmynt präglat som en fotboll. Kassaskåpet blir en blå sportbag med bollmynt i stället för de gröna sedlarna.
+  - **Egen dräkt:** 11 mönster (enfärgad, ränder, tunna ränder, tvärränder, bröstband, halvor, rutor, diagonal, mittrand, v-märke, axlar), 18 färger × 2, 6 märkesformer och 24 symboler. Kan ändras senare i Meny → Dräkt och märke.
+  - **Uppflyttningsbelöningen** var förskjuten ett steg (Riksettan → Pixelligan gav 0). Nu ger varje serie sin egen: 3 500 / 9 000 / 25 000 / 60 000.
+  - **Guiden** visade «Bygg» ovanpå notisfrågan efter första vinsten. Den väntar nu tills arket är stängt.
+  - Sparfiler från 0.1 får landet för telefonens språk, och spelarna får nationalitet och nya namn därifrån.

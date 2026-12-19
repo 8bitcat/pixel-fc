@@ -96,6 +96,9 @@ export function check() {
   if (!s.inMatch && G.scene === 'match') { hide(); return; }
   // knappen finns inte (än): vänta
   if (s.target && !document.querySelector(s.target)) { hide(); return; }
+  // ett annat ark ligger över knappen (t.ex. notisfrågan efter första vinsten): vänta tills det är stängt
+  const ark = document.querySelector('#ark.oppen');
+  if (s.target && ark && !ark.contains(document.querySelector(s.target))) { hide(); return; }
   s.before?.();
   if (s.inMatch && G.match && !G.match._guidePaused) { G.match._guidePaused = G.match.V.speed || 1; G.match.V.speed = 0; }
   layout(s);
