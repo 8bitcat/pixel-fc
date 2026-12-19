@@ -16,3 +16,4 @@
 - 2026-12-19 Granskningsfilm: ingen, samma val som Toy Tycoon och Farm Dreams, som godkändes utan. Noterna lovar ingen film. Kommer «Guideline 2.1 Information Needed» spelas en film in från TestFlight-bygget.
 - 2026-12-19 Repo 8bitcat/pixel-fc (publikt, Pages på main) för integritetssidan och självuppdateringen. Pushservern pixelfc.8bitcat.io (Cloudflare Worker) är driftsatt och svarar.
 - 2026-12-19 Fotbollsljuden (visselpipa, spark, jubel, «ooh», publik) görs med Stable Audio i grafikkortets kö (gpu:84). Bygge 1 får dem om de hinner bli klara, annars kommer de som självuppdatering.
+- 2026-12-19 Inskickad till App Review: 1.0 bygge 1, inskick e43ebb18, med alla sju köp. AFTER_APPROVAL. Rekommenderade val: gratis, alla länder utom Kina, 4+, skärmbilder på en/sv (övriga 13 språk laddas upp efteråt, Apples anropsspärr), ingen film, fotbollsljuden kommer som självuppdatering.
