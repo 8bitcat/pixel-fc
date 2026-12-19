@@ -10,4 +10,6 @@ const loc = () => window.sprakLokal?.() || 'en-US';
 export const num = (n) => { try { return Math.round(n).toLocaleString(loc()); } catch { return String(Math.round(n)); } };
 // pengar: klubbens mynt (ingen riktig valuta)
 export const coins = (n) => num(n);
-export const ordinal = (n) => (LANG === 'sv' ? `${n}:${n === 1 || n === 2 ? 'a' : 'e'}` : LANG === 'en' ? `${n}${[, 'st', 'nd', 'rd'][n % 100 > 10 && n % 100 < 14 ? 0 : n % 10] || 'th'}` : `${n}.`);
+// placeringen som ordningstal på spelarens språk (översättningarna lägger inte till egen ändelse)
+export const ordinal = (n) => (LANG === 'sv' ? `${n}:${n === 1 || n === 2 ? 'a' : 'e'}` : LANG === 'en' ? `${n}${[, 'st', 'nd', 'rd'][n % 100 > 10 && n % 100 < 14 ? 0 : n % 10] || 'th'}`
+  : LANG === 'fr' ? (n === 1 ? '1er' : `${n}e`) : LANG === 'nl' ? `${n}e` : ['es', 'it', 'pt'].includes(LANG) ? `${n}º` : ['id', 'vi', 'ar'].includes(LANG) ? `${n}` : `${n}.`);
