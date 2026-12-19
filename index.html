@@ -1,19 +1,23 @@
 <!doctype html>
-<html lang="sv">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="theme-color" content="#1d1520">
-<title>Toy Tycoon</title>
-<style>
-  html, body { margin: 0; padding: 0; height: 100%; overflow: hidden; background: #1d1520; -webkit-font-smoothing: none; }
-  body { touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
-  canvas#game { display: block; position: fixed; left: 0; top: 0; image-rendering: pixelated; image-rendering: crisp-edges; }
-</style>
+<meta name="theme-color" content="#386c2e">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self' data: blob: capacitor: https://localhost; img-src 'self' data: blob: https://*.mzstatic.com https://appar.8bitcat.io; connect-src 'self' https://stats.8bitcat.io https://appar.8bitcat.io https://pixelfc.8bitcat.io https://8bitcat.github.io https://itunes.apple.com; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; font-src 'self' data:; media-src 'self' data: blob:">
+<title>Pixel FC</title>
+<link rel="stylesheet" href="css/spel.css">
+<script src="js/sprak.js"></script>
 </head>
 <body>
-<canvas id="game"></canvas>
+<canvas id="cv"></canvas>
+<div id="ui"></div>
+<script src="js/art/kit.js"></script>
+<script src="js/art/spelare.js"></script>
+<script src="js/art/plan.js"></script>
+<script src="js/art/arena.js"></script>
+<script src="js/art/ui.js"></script>
 <script src="js/stats8.js"></script>
 <script src="js/flerspel8.js"></script>
 <script type="module" src="js/main.js"></script>

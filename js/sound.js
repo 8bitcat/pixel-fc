@@ -4,7 +4,7 @@
 let ac = null, master = null, sfxBus = null, musicBus = null, muted = false;
 const MASTER = 0.9;
 // ljud och musik av/på var för sig (inställningarna) – sparas i telefonen
-const LJUD_KEY = 'toytycoon.ljud', MUSIK_KEY = 'toytycoon.musik';
+const LJUD_KEY = 'pixelfc.ljud', MUSIK_KEY = 'pixelfc.musik';
 let musicOff = false;
 try { muted = localStorage.getItem(LJUD_KEY) === 'av'; musicOff = localStorage.getItem(MUSIK_KEY) === 'av'; } catch { /* ingen lagring */ }
 

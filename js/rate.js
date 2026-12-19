@@ -1,7 +1,7 @@
 // Betygsfrågan i App Store (@capacitor-community/in-app-review, som Pixelcity och Santa Surfer). Ställs bara i ett
 // glatt ögonblick (första anställda, första 5-stjärniga dagen), aldrig för en helt ny spelare (minst 3 speldagar),
 // högst var 120:e dag – och Apple själv visar rutan högst tre gånger om året. På webben händer ingenting.
-const KEY = 'toytycoon.rate';
+const KEY = 'pixelfc.rate';
 const read = () => { try { return JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch { return {}; } };
 const write = (v) => { try { localStorage.setItem(KEY, JSON.stringify(v)); } catch { /* ok */ } };
 const plug = () => { try { const C = window.Capacitor; return C?.isNativePlatform?.() ? C.Plugins?.InAppReview || null : null; } catch { return null; } };

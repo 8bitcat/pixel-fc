@@ -1,29 +1,13 @@
-// Spelets texter på svenska och engelska. Svenskan är nyckeln; engelskan slås upp i EN.
-// Språket väljs på startskärmen (sparas per enhet i 'toytycoon.lang'); utan val gäller enhetens
-// språk – svenska om det börjar på "sv", annars engelska. Byte av språk laddar om sidan, eftersom
-// pixeltexterna cachas i bilder.
-import { EN } from './i18n-en.js';
-
-const LANG_KEY = 'toytycoon.lang';
-function pick() {
-  try { const q = new URLSearchParams(location.search).get('lang'); if (q === 'sv' || q === 'en') return q; } catch { /* ingen URL */ }
-  try { const s = localStorage.getItem(LANG_KEY); if (s === 'sv' || s === 'en') return s; } catch { /* privat läge */ }
-  const nav = (typeof navigator !== 'undefined' && (navigator.languages?.[0] || navigator.language)) || 'sv';
-  return /^sv\b/i.test(nav) ? 'sv' : 'en';
-}
-export const LANG = pick();
-export function setLang(id) {
-  try { localStorage.setItem(LANG_KEY, id); } catch { /* privat läge */ }
-  location.reload();
-}
-
-// t('Text {0} och {1}', a, b)
-export function t(s, ...vals) {
-  let out = LANG === 'en' && typeof EN[s] === 'string' ? EN[s] : s;
-  // provkörningarna (tools/prov.mjs --en) samlar texter som saknar engelska
-  if (LANG === 'en' && out === s && typeof window !== 'undefined' && window.__i18nMiss && /[a-zåäö]/i.test(s)) window.__i18nMiss.add(s);
-  if (vals.length) out = out.replace(/\{(\d)\}/g, (_, i) => String(vals[+i] ?? ''));
-  return out;
-}
-// kronor: "45:-" på svenska, "45 kr" på engelska
-export const kr = (n) => (LANG === 'en' ? `${Math.round(n)} kr` : `${Math.round(n)}:-`);
+// Språket för ES-modulerna: tunn omslutning av js/sprak.js (klassiskt skript som laddas först i index.html).
+//   t('svenska', 'English')  ·  t('{n} mål', '{n} goals', { n })  ·  t('färdig text')
+export const t = (...a) => window.t(...a);
+export const LANG = window.sprak ? window.sprak() : 'en';
+export const setLang = (id) => window.sattSprak(id);
+export const SPRAK = window.SPRAK || [];
+export const rtl = () => !!window.arRtl?.();
+const loc = () => window.sprakLokal?.() || 'en-US';
+// tal med tusentalsavgränsare på spelarens språk
+export const num = (n) => { try { return Math.round(n).toLocaleString(loc()); } catch { return String(Math.round(n)); } };
+// pengar: klubbens mynt (ingen riktig valuta)
+export const coins = (n) => num(n);
+export const ordinal = (n) => (LANG === 'sv' ? `${n}:${n === 1 || n === 2 ? 'a' : 'e'}` : LANG === 'en' ? `${n}${[, 'st', 'nd', 'rd'][n % 100 > 10 && n % 100 < 14 ? 0 : n % 10] || 'th'}` : `${n}.`);

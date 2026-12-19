@@ -1,0 +1,177 @@
+// Pixel FC – start. En canvas i enhetens egna pixlar ritar klubbens äng eller matchen (×k, heltal), och menyerna är
+// HTML ovanpå (css/spel.css) i samma pixelstil. Scenerna: ny klubb → klubben ⇄ matchen. Allt sparas i localStorage.
+import { startaAppuppdatering } from './appupdate.js';
+import { installCss } from './ui/gfx.js';
+import * as G0 from './game/sim.js';
+import { makeClubView, pitchLvl } from './view/klubb.js';
+import { makeMatchView } from './view/matchvy.js';
+import { t, num } from './i18n.js';
+import { VERSION, STATS_APP } from './config.js';
+import { unlockAudio, play, music } from './sound.js';
+import { bindSave, claimPending, owns, kop } from './kop.js';
+import { startOffer, maybeOffer } from './offer.js';
+import { startShop } from './shop.js';
+import { startNotify } from './notify.js';
+import { happyMoment } from './rate.js';
+import { makePlayer, rng } from './game/data.js';
+import * as UI from './ui/skarmar.js';
+import { guide } from './ui/guide.js';
+
+startaAppuppdatering();   // tidigt: Capgo vill ha notifyAppReady inom 15 s
+
+const SAVE = 'pixelfc.save', PROG = 'pixelfc.prog';
+const readJSON = (k, d) => { try { return JSON.parse(localStorage.getItem(k) || 'null') ?? d; } catch { return d; } };
+const writeJSON = (k, v) => { try { localStorage.setItem(k, typeof v === 'string' ? v : JSON.stringify(v)); } catch { /* full eller privat */ } };
+const prog = readJSON(PROG, { days: [], happy: 0 });
+
+const canvas = document.getElementById('cv');
+const ctx = canvas.getContext('2d', { alpha: false });
+let dpr = 1, K = 2;
+function resize() {
+  dpr = window.devicePixelRatio || 1;
+  canvas.width = Math.round(window.innerWidth * dpr); canvas.height = Math.round(window.innerHeight * dpr);
+  canvas.style.width = window.innerWidth + 'px'; canvas.style.height = window.innerHeight + 'px';
+  // 1 bildpunkt = 2 CSS-pixlar (Drömgården-regeln), i hela enhetspixlar; iPad får ×3 så att planen inte blir pytteliten
+  const css = window.innerWidth >= 700 ? 3 : 2;
+  K = Math.max(1, Math.round(css * dpr));
+}
+window.addEventListener('resize', resize);
+window.addEventListener('orientationchange', () => setTimeout(resize, 200));
+resize();
+
+// ---------- spelets läge ----------
+export const G = {
+  S: null, scene: 'klubb', club: makeClubView(), match: null, prog,
+  owns, kop,
+  st8(h) { try { window.stats8?.h(h); } catch { /* ingen statistik */ } },
+  persist() { if (G.S) writeJSON(SAVE, G0.serialize(G.S)); },
+  scout: () => owns('scout'), coach: () => owns('coach'),
+  toast: (s) => UI.toast(s),
+  refresh: () => UI.refresh(G),
+  days: () => prog.days.length,
+  happy(why) { prog.happy = (prog.happy | 0) + 1; writeJSON(PROG, prog); happyMoment(why, prog.days.length); },
+  newClub(opt) {
+    G.S = G0.newGame(opt);
+    claimPending(G.S);
+    G.persist();
+    G.st8('klubb_skapad');
+    G.scene = 'klubb'; G.club.centered = false;
+    UI.mountClub(G);
+    guide.start(G);
+  },
+  // spela nästa match: förbered den och visa matchvyn
+  playMatch() {
+    const S = G.S; G0.tick(S);
+    const M = G0.prepareMatch(S);
+    if (!M) { UI.seasonEnd(G); return; }
+    S._scout = owns('scout');
+    G.match = { M, V: makeMatchView(M, { pitchLvl: pitchLvl(S), onEvent: (e) => UI.matchEvent(G, e) }) };
+    G.scene = 'match';
+    play('bell');
+    UI.mountMatch(G);
+    if (!S.stats.matches) G.st8('forsta_match');
+  },
+  // matchen är slut (spelad eller hoppad över): in i serien, rapporten
+  endMatch() {
+    const { M } = G.match;
+    const R = G0.applyMatch(G.S, M);
+    G.persist();
+    G.scene = 'klubb';
+    G.match = null;
+    if (R.win && G.S.stats.wins === 1) { G.st8('forsta_vinst'); G.notisAsk = true; }
+    if (R.win) G.happy('vinst');
+    UI.mountClub(G);
+    UI.matchReport(G, R);
+  },
+};
+window.__pfc = { G, sim: G0 };
+G.S_scoutSync = () => { if (G.S) G.S._scout = owns('scout'); };
+
+// stjärnan i startpaketet: anfallaren Zlatko Kvarn, förmåga ~70
+function addStar(S) {
+  if (!S || S.squad.length >= G0.SQUAD_MAX) return false;
+  if (S.squad.some((p) => p.star)) return true;
+  const p = makePlayer(rng(4242), 'FW', 70, { age: 27 });
+  Object.assign(p, { fn: 'Zlatko', ln: 'Kvarn', star: true, gold: true, pot: 78, att: 74, spd: 70, pas: 64, look: { skin: 2, hair: 3, hairCol: 0, beard: 1 } });
+  S.squad.push(p); G0.autoLineup(S);
+  return true;
+}
+bindSave(() => G.S, () => { G.persist(); G.refresh(); }, addStar);
+
+// ---------- ritloopen ----------
+let last = performance.now(), hudT = 0;
+function frame(now) {
+  const dt = Math.min(0.1, (now - last) / 1000); last = now;
+  const cw = canvas.width, ch = canvas.height;
+  if (G.scene === 'match' && G.match) {
+    const { M, V } = G.match;
+    V.update(dt);
+    V.draw(ctx, cw, ch, K, 30);
+    UI.matchTick(G);
+    if (M.done && !G.match.endT) G.match.endT = now;
+    if (G.match?.endT && now - G.match.endT > 1600 && !G.match.ended) { G.match.ended = true; UI.matchFinal(G); }
+  } else if (G.S) {
+    if (!G.club.centered) { G.club.center(cw / K, ch / K, 60 * dpr / K, 170 * dpr / K); G.club.centered = true; }
+    G.club.update(dt);
+    G.club.draw(ctx, cw, ch, K, G.S);
+    hudT -= dt;
+    if (hudT <= 0) { hudT = 0.5; G0.tick(G.S); UI.refresh(G); }
+  } else { ctx.fillStyle = '#386c2e'; ctx.fillRect(0, 0, cw, ch); }
+  requestAnimationFrame(frame);
+}
+
+// ---------- dra i ängen, trycka på byggnaderna ----------
+let drag = null;
+canvas.addEventListener('pointerdown', (e) => {
+  unlockAudio();
+  if (G.scene !== 'klubb' || !G.S) return;
+  drag = { x: e.clientX, y: e.clientY, cx: G.club.cam.x, cy: G.club.cam.y, moved: false };
+  canvas.setPointerCapture?.(e.pointerId);
+});
+canvas.addEventListener('pointermove', (e) => {
+  if (!drag) return;
+  const dx = (e.clientX - drag.x) * dpr / K, dy = (e.clientY - drag.y) * dpr / K;
+  if (Math.abs(dx) + Math.abs(dy) > 3) drag.moved = true;
+  G.club.cam.x = drag.cx - dx; G.club.cam.y = drag.cy - dy;
+});
+canvas.addEventListener('pointerup', (e) => {
+  if (!drag) return;
+  const d = drag; drag = null;
+  if (d.moved || G.scene !== 'klubb') return;
+  const wx = G.club.cam.x + e.clientX * dpr / K, wy = G.club.cam.y + e.clientY * dpr / K;
+  const hit = G.club.hit(wx, wy);
+  if (hit) UI.tapPlace(G, hit, wx, wy);
+});
+canvas.addEventListener('pointercancel', () => { drag = null; });
+document.addEventListener('pointerdown', unlockAudio, { once: true });
+
+// ---------- appen kommer fram / går undan ----------
+document.addEventListener('visibilitychange', () => { if (document.hidden) G.persist(); else if (G.S) { G0.tick(G.S); UI.refresh(G); } });
+window.addEventListener('pagehide', () => G.persist());
+{
+  const d = new Date(), k = `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`;
+  if (!prog.days.includes(k)) { prog.days.push(k); if (prog.days.length > 120) prog.days.shift(); writeJSON(PROG, prog); }
+}
+
+// ---------- start ----------
+installCss();
+const raw = localStorage.getItem(SAVE);
+G.S = raw ? G0.deserialize(raw) : null;
+try { window.stats8?.start(STATS_APP, { version: VERSION, befintlig: false }); } catch { /* ingen statistik */ }
+startNotify(G);
+startOffer();
+startShop(() => { G.persist(); G.refresh(); });
+if (G.S) {
+  const before = G.S.pending;
+  G0.tick(G.S);
+  claimPending(G.S);
+  G.S._scout = owns('scout');
+  UI.mountClub(G);
+  // välkommen tillbaka: kassaskåpet har fyllts
+  if (G.S.pending - before > 50 && G.S.pending > 200) UI.welcomeBack(G);
+  else if (maybeOffer(G.S)) UI.openShop(G, 'starter', 'erbjudande');
+  guide.resume(G);
+} else UI.newClubScreen(G);
+music('meny');
+requestAnimationFrame((n) => { last = n; frame(n); });
+window.__pfc.ready = true;

@@ -1,23 +1,23 @@
 // Notiserna (Carls grundregler: notiser som får folk att komma tillbaka + push från vår egen server).
 // - Lokala notiser schemaläggs i telefonen när appen går i bakgrunden: «fabriken väntar» nästa dag, påminnelse
 //   om sviten (dagar i rad) på kvällen, «julhandeln närmar sig» och en sista efter 3 dagar.
-// - Pushkoden skickas till toytycoon.8bitcat.io (server/), som skickar en «fabriken saknar dig»-push till den som
+// - Pushkoden skickas till pixelfc.8bitcat.io (server/), som skickar en «fabriken saknar dig»-push till den som
 //   inte öppnat spelet på 6 dagar (högst var 4:e dag, aldrig 21–08 i telefonens tid, inget efter 3 veckor).
 // Regler (som Santa Surfer): högst 2 lokala per dag, inga 21–08, lov frågas efter första dagen med vinst (inte vid
 // start), efter 14 dagar utan appen kommer inget mer lokalt.
-// Läget sparas för sig (toytycoon.notis), så att «Börja om» inte frågar om lov igen.
+// Läget sparas för sig (pixelfc.notis), så att «Börja om» inte frågar om lov igen.
 import { t, LANG } from './i18n.js';
 import { streakNow, giftReady, dayKey as dk } from './gavor.js';
-import { makeOrder, orderShort } from './order.js';
+import { restedAt, incomePerHour, OFFLINE_CAP_H } from './game/sim.js';
 
-const KEY = 'toytycoon.notis';
-export const SERVER = 'https://toytycoon.8bitcat.io';
+const KEY = 'pixelfc.notis';
+export const SERVER = 'https://pixelfc.8bitcat.io';
 const plugins = () => { try { return window.Capacitor?.isNativePlatform?.() ? window.Capacitor.Plugins || {} : {}; } catch { return {}; } };
 const TESTN = (() => { try { return new URLSearchParams(location.search).has('testnotis'); } catch { return false; } })();
 const LN = () => plugins().LocalNotifications || (TESTN ? { checkPermissions: async () => ({ display: 'prompt' }), requestPermissions: async () => ({ display: 'granted' }) } : null);
 const PN = () => plugins().PushNotifications || null;
 const H = 3600000, DAY = 24 * H;
-const IDS = { tomorrow: 401, streak: 402, upgrade: 403, back3: 404 };
+const IDS = { rested: 401, streak: 402, safe: 403, back3: 404, training: 405 };
 const st8 = (h) => { try { window.stats8?.h(h); } catch { /* ingen statistik */ } };
 
 function read() { try { return { asked: false, token: '', days: [], ...JSON.parse(localStorage.getItem(KEY) || '{}') }; } catch { return { asked: false, token: '', days: [] }; } }
@@ -34,22 +34,22 @@ function allowed(ms) {
   return d.getTime();
 }
 const at = (daysAhead, h, m = 0) => { const d = new Date(); d.setDate(d.getDate() + daysAhead); d.setHours(h, m, 0, 0); return d.getTime(); };
-const MON = ['januari', 'februari', 'mars', 'april', 'maj', 'juni', 'juli', 'augusti', 'september', 'oktober', 'november', 'december'];
-const usualHour = () => Math.min(20, Math.max(9, new Date().getHours()));
 
 // alla notiser som borde ligga i kö just nu: [{ id, prio, t, body }]
 export function plan(save, now = Date.now()) {
   const out = [];
   if (!save) return out;
   const ss = streak(now);
-  if (ss.today && ss.n >= 2) out.push({ id: IDS.streak, prio: 0, t: at(1, 18, 30), body: t('Håll sviten vid liv: {0} dagar i rad. Öppna fabriken i kväll!', ss.n) });
-  const ready = (save.projects || []).filter((p) => p.stage === 'ready').length;
-  // dag 2 och framåt pekar notisen på morgondagens beställning (rapporten 17 dec, s2)
-  const tom = at(1, usualHour()), ord = save.stats?.released ? makeOrder(save, dk(tom)) : null;
-  out.push({ id: IDS.tomorrow, prio: 1, t: tom, body: ready ? t('En ny leksak är klar att lansera. Barnen väntar!') : ord ? t('Dagens beställning: {0} vill ha {1}. Bonusen väntar i fabriken!', t(ord.chain), orderShort(ord)) : t('Fabriken öppnar! {0} {1} väntar på nya leksaker.', MON[save.month || 0], save.year || '') });
-  if ((save.month || 0) >= 9) out.push({ id: IDS.upgrade, prio: 2, t: now + 20 * H, body: t('Julhandeln närmar sig. Vem gör årets julklapp?') });
-  out.push({ id: IDS.back3, prio: 3, t: at(3, 17), body: t('Dagens belöning väntar i fabriken!') });
-  for (const n of out) { n.t = allowed(n.t); n.title = 'Toy Tycoon'; }
+  // laget är utvilat: nästa match väntar
+  const r = restedAt(save, now);
+  if (r > now + 5 * 60000) out.push({ id: IDS.rested, prio: 0, t: r, body: t('Laget är utvilat – matchdag! {k} väntar på avspark.', 'The team is rested – match day! {k} is waiting for kick-off.', { k: save.club?.name || '' }) });
+  if (save.training) out.push({ id: IDS.training, prio: 1, t: save.training.until, body: t('Träningen är klar. Kom och se vilka som blev bättre!', 'Training is done. Come and see who improved!') });
+  // kassaskåpet blir fullt
+  const ph = incomePerHour(save);
+  if (ph > 0) { const left = (ph * OFFLINE_CAP_H - (save.pending || 0)) / ph; if (left > 0.3) out.push({ id: IDS.safe, prio: 2, t: now + left * H, body: t('Kassaskåpet är fullt! Hämta pengarna innan det slutar fyllas på.', 'The safe is full! Collect the money before it stops filling up.') }); }
+  if (ss.today && ss.n >= 2) out.push({ id: IDS.streak, prio: 1, t: at(1, 18, 30), body: t('{n} dagar i rad! Dagens gåva väntar på klubben.', '{n} days in a row! Today\'s gift is waiting at the club.', { n: ss.n }) });
+  out.push({ id: IDS.back3, prio: 3, t: at(3, 17), body: t('Supportrarna undrar var du är. Dagens gåva väntar!', 'The fans are wondering where you are. Today\'s gift is waiting!') });
+  for (const n of out) { n.t = allowed(n.t); n.title = 'Pixel FC'; }
   const perDay = new Map(), keep = [];
   for (const n of out.sort((a, b) => a.prio - b.prio)) { const d = new Date(n.t).toDateString(), c = perDay.get(d) || 0; if (c < 2) { perDay.set(d, c + 1); keep.push(n); } }
   return keep.filter((n) => n.t > now && n.t < now + 14 * DAY).sort((a, b) => a.t - b.t);
@@ -113,7 +113,7 @@ export function startNotify(G) {
     if (N.asked) registerPush();
   }
   if (!ln && !pn) return;
-  document.addEventListener('visibilitychange', () => { if (document.hidden) schedule(G.save); else { clearLocal(); tellServer(); } });
+  document.addEventListener('visibilitychange', () => { if (document.hidden) schedule(G.S); else { clearLocal(); tellServer(); } });
   clearLocal();
   tellServer();
 }
