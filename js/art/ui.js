@@ -16,14 +16,15 @@ const STJARNA = [[2, 8, 8], [3, 7, 8], [4, 7, 9], [5, 6, 9], [6, 2, 13], [7, 3, 
 const tri = (M, x, y, n, id, v) => { for(let j = -n + 1; j < n; j++) for(let i = 0; i < n - Math.abs(j); i++) M.px(v ? x - i : x + i, y + j, id); };   // liggande trekant, spets åt höger (eller vänster)
 
 const IK = {
-  // bollmyntet: klubbens valuta, ett guldmynt präglat som en fotboll (mittfemhörning och sömmar)
-  mynt(M){ const g = M.mat(GU); M.ellips(8, 8, 6, 6, g); for(let a = 0; a < 360; a += 10){ const x = Math.round(8 + 4.6 * Math.cos(a * Math.PI / 180)), y = Math.round(8 + 4.6 * Math.sin(a * Math.PI / 180)); M.px(x, y, g, x + y > 16 ? 2 : 0); }
-    sp(M, [[6, 7, 9], [7, 6, 10], [8, 6, 10], [9, 7, 9]], g, 3); for(const [x, y] of [[8, 5], [8, 4], [5, 7], [4, 6], [11, 7], [12, 6], [6, 10], [5, 11], [10, 10], [11, 11]]) M.px(x, y, g, 3);
-    M.px(7, 7, g, 2); M.px(4, 4, g, 0); M.px(5, 3, g, 0); },
-  // klubbväskan: kassaskåpet, en sportbag som fylls med bollmynt
-  kassa(M){ const b = M.mat(BL), v = M.mat(VI), g = M.mat(GU), m = M.mat(MO); M.rect(5, 3, 6, 1, m); M.rect(4, 4, 1, 3, m); M.rect(11, 4, 1, 3, m);
-    M.rect(1, 7, 14, 7, b); M.rect(2, 6, 12, 1, b); M.rect(1, 13, 14, 1, b, 2); M.rect(1, 9, 14, 1, v, 1); M.rect(7, 7, 2, 7, v, 1); M.px(2, 7, b, 0); M.px(3, 7, b, 0);
-    M.ellips(11, 6, 2, 2, g); M.px(11, 6, g, 3); M.px(10, 5, g, 0); M.ellips(4, 5, 2, 2, g); M.px(4, 5, g, 3); M.px(3, 4, g, 0); },
+  // bollmyntet: klubbens valuta, ett guldmynt med en liten fotboll i mitten
+  mynt(M){ const g = M.mat(GU), v = M.mat(VI), b = M.mat(BRUN); M.ellips(8, 8, 6, 6, g);
+    for(let a = 0; a < 360; a += 8){ const x = Math.round(8 + 5 * Math.cos(a * Math.PI / 180)), y = Math.round(8 + 5 * Math.sin(a * Math.PI / 180)); M.px(x, y, g, x + y > 16 ? 3 : 2); }
+    M.ellips(8, 8, 3, 3, v); sp(M, [[7, 7, 9], [8, 7, 9]], b); M.px(8, 6, b); M.px(5, 8, b); M.px(11, 8, b); M.px(6, 10, b); M.px(10, 10, b); M.px(6, 6, v, 0);
+    M.px(4, 4, g, 0); M.px(5, 3, g, 0); M.px(3, 5, g, 0); },
+  // klubbväskan: kassaskåpet, en sportbag med ett bollmynt på sidan
+  kassa(M){ const bl = M.mat(BL), v = M.mat(VI), g = M.mat(GU), m = M.mat(MO); M.rect(5, 3, 6, 1, m); M.rect(4, 4, 1, 3, m); M.rect(11, 4, 1, 3, m);
+    M.rect(1, 7, 14, 7, bl); M.rect(2, 6, 12, 1, bl); M.rect(1, 13, 14, 1, bl, 2); M.rect(1, 8, 14, 1, v, 1); M.px(2, 7, bl, 0); M.px(3, 7, bl, 0); M.rect(14, 9, 1, 4, bl, 2);
+    M.ellips(8, 11, 2, 2, g); M.px(9, 12, g, 2); M.px(10, 11, g, 2); M.px(9, 13, g, 2); M.px(7, 10, g, 0); M.px(8, 10, g, 0); },
   boll(M){ const v = M.mat(VI), b = M.mat(BRUN); M.ellips(8, 8, 6, 6, v); sp(M, [[7, 7, 9], [8, 6, 10], [9, 7, 9], [6, 8, 8], [10, 8, 8]], b); sp(M, [[2, 7, 9], [3, 8, 8], [6, 2, 3], [7, 2, 2], [6, 13, 14], [7, 14, 14], [12, 4, 5], [13, 5, 6], [12, 11, 12], [13, 10, 11]], b);
     for(const [x, y] of [[8, 4], [8, 5], [5, 7], [4, 6], [11, 7], [12, 6], [6, 10], [5, 11], [10, 10], [11, 11]]) M.px(x, y, v, 2); },
   pokal(M){ const g = M.mat(GU), t = M.mat(TR); M.rect(4, 2, 8, 5, g); M.rect(5, 7, 6, 1, g); M.rect(6, 8, 4, 1, g); M.rect(7, 9, 2, 2, g, 2); M.rect(5, 11, 6, 1, g); M.rect(4, 12, 8, 2, t);
