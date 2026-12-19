@@ -1,6 +1,6 @@
 {
-  "version": "0.1.1",
-  "title": "Fotbollsljud: visselpipa, spark, jubel och publik",
-  "zip": "app-paket/pixelfc-0.1.1.zip",
-  "sha256": "953ea8a86b2f9fa99c968b93f42d8808b41049fcf1c57a6a3a5654d9e7947b59"
+  "version": "0.2.0",
+  "title": "Länder och landslag, egen dräkt, spelarkort, fel plats, seriesystemet",
+  "zip": "app-paket/pixelfc-0.2.0.zip",
+  "sha256": "f768b75af8f0691fc5fcf78a736f7dae04a1fdea2e4aa1b07c44c1a2b9d83481"
 }
