@@ -5,6 +5,7 @@
 - **TestFlight:** bygget är VALID och står som IN_BETA_TESTING. Carl har det INSTALLED.
 - **Självuppdatering 0.1.1** (commit a6b6583) är ute på GitHub Pages med fotbollsljuden. Kontrollsumman är verifierad.
 - **Självuppdatering 0.2.0** (commit 75a64e3, Carls önskemål 19 dec kväll) är ute: 17 länder med namn och flaggor, landslaget kallar, avdrag och varning för fel plats, spelarkort med namnbyte, egen dräkt och 144 märken, träningsresultat, seriesystemet som stege, mätare till utvilat, bollmynt. Se BESLUT.md.
+- **Självuppdatering 0.2.1** gav klubbskärmen en träningsslinga som bakgrundsljud. **0.2.2** (commit 949cfe0, 20 dec) gav matchen dribblingar med gul ring, tacklingsval, frisparkar med mur och skott, straffar, gula och röda kort (utvisning, avstängning), skador med automatiskt byte, domare på planen och fler inkast i lägre serier. Publiken och effekterna är riktiga CC0-inspelningar (CREDITS.md). Provverktyget för matchbilder: `node tools/match-bilder.mjs`.
 - Inga jobb pågår: ingen byggkö, inget på grafikkortet, ingen vakt eller loop i den här sessionen.
 
 ## Klart
@@ -29,7 +30,7 @@
 
 ## Öppna frågor
 - Balansen sent i spelet: kassan växer sig mycket stor efter flera säsonger. Den kan behöva fler saker att lägga pengar på, eller dyrare byggnader. Inte bråttom.
-- `js/config.js` VERSION är 0.2.1. Nästa självuppdatering måste vara 0.2.2 eller högre.
+- `js/config.js` VERSION är 0.2.2. Nästa självuppdatering måste vara 0.2.3 eller högre.
 - Lagnamnen är fortfarande engelska fantasinamn i alla länder. Lagnamn per land är en möjlig nästa utbyggnad.
 
 ## Bevis
