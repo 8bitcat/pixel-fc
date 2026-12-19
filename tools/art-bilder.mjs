@@ -39,7 +39,8 @@ if(!vill.length || vill.includes('appikon')){
   const data = await page.evaluate(() => window.PFA && PFA.appikon ? PFA.appikon().toDataURL('image/png') : null);
   if(data){ fs.writeFileSync(path.join(UT, 'appikon-1024.png'), Buffer.from(data.split(',')[1], 'base64')); n++; }
 }
-await browser.close();
 console.log(n + ' bilder i ' + UT);
-if(fel.length){ console.log('FEL (' + fel.length + '):\n' + fel.join('\n')); process.exit(1); }
-console.log('inga fel');
+console.log(fel.length ? 'FEL (' + fel.length + '):\n' + fel.join('\n') : 'inga fel');
+// stängningen kan hänga när datorn är hårt belastad: vänta högst 5 s och avsluta ändå
+await Promise.race([browser.close().catch(() => {}), new Promise(r => setTimeout(r, 5000))]);
+process.exit(fel.length ? 1 : 0);

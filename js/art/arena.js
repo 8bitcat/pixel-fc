@@ -1,0 +1,566 @@
+/* arena.js – Pixel FC: klubbens område på startskärmen i Drömgården-stilen (snett uppifrån, framsidorna synliga).
+   Varje byggnad ritas i två lager: marken (skugga, grus, gräs – utan kontur) och föremålen (med sel-out-kontur).
+   Canvasen har alltid rutans fulla mått (se KONTRAKT.md), med byggnaden stående på nederkanten.
+   window.PFA: kartplan(niva), byggnad(typ, niva), platser(typ, niva), publik(n, seed, frame, kit), mark(w, h, seed),
+   stig(w, h), natur(typ, seed), RUTA (måtten per byggnadstyp). */
+(function(){
+'use strict';
+const A = window.ARK, PAL = A.PAL, mix = A.mix, mul = A.mul, hash = A.hash, rng = A.rng, PFA = window.PFA = window.PFA || {}, U = PFA._, memo = U.memo, lager = U.lager, ramp = U.ramp;
+const CREAM = 0xfff8ec, SK = 0x1e1a14, K = PAL.kontur, G0 = PAL.gras[1];
+const LJ = mix(G0, PAL.gras[0], 0.32), MK = mix(G0, PAL.gras[2], 0.42);
+
+// ---------- ramper (ljus → mörk, fem toner) ----------
+const R = {
+  tra: PAL.tra,
+  mork: [0xb07a48, 0x8a5632, 0x6c4028, 0x4e2c1e, 0x341c16],
+  puts: [0xfff4dc, 0xf6e6c0, 0xe6cfa0, 0xcaa878, 0x9c7a50],
+  vit: [0xfff8ec, 0xf0e4cc, 0xd8c8ac, 0xb8a488, 0x8c7860],
+  rod: [0xe8705a, 0xcc4a3e, 0xa83636, 0x842a30, 0x5c1e28],
+  tegel: [0xf08a64, 0xd8604a, 0xb4443a, 0x8a3030, 0x5e2228],
+  skiffer: [0x9cbccc, 0x7498ae, 0x557690, 0x3c566e, 0x2a3c50],
+  sten: [0xe8dcc4, 0xcdbb9e, 0xae9a80, 0x857464, 0x5c4e48],
+  gra: [0xd0ccc4, 0xa8a4a0, 0x848088, 0x605c68, 0x403c4c],
+  gron: [0x9cc86a, 0x74a852, 0x548840, 0x3c6a36, 0x2a4c2c],
+  halm: [0xfae08c, 0xe8c060, 0xc89a44, 0xa07430, 0x744e24],
+  bla: [0xa8d0f0, 0x6ca0d8, 0x4878b8, 0x325890, 0x223c68],
+  jarn: [0xc8ccd8, 0x8c94a8, 0x5c6478, 0x3c4254, 0x262a38],
+  asfalt: [0x8c8480, 0x746c6a, 0x5e5658, 0x4a4248, 0x3a3238],
+  glas: [0xd8f4ff, 0x9cd8f0, 0x5ca8d8, 0x3878b0],
+  lyse: [0xfff4b0, 0xffd868, 0xf0a840, 0xc87830]
+};
+const KLUBB = R.gron;          // klubbens färg i flaggor, markiser och skyltar (grönt och gräddvitt)
+
+// ---------- små hjälpare ----------
+const mork = (P, x, y, w, h, al = 0.22) => { for(let j = 0; j < h; j++) for(let i = 0; i < w; i++) if(P.get(x + i, y + j) >= 0) P.px(x + i, y + j, K, al); };
+const skuggrad = (G, x, y, w, h = 2, al = 0.24) => { for(let j = 0; j < h; j++) for(let i = 0; i < w; i++) G.px(x + i + (j ? 1 : 0), y + j, SK, al); };
+const bjalke = (P, x, y, w, h, r) => { P.rect(x, y, w, h, r[1]); P.rect(x, y, w, 1, r[0]); if(h > 1) P.rect(x, y + h - 1, w, 1, r[2]); };
+const stolpe = (P, x, y, w, h, r) => { P.rect(x, y, w, h, r[1]); P.rect(x, y, 1, h, r[0]); if(w > 1) P.rect(x + w - 1, y, 1, h, r[2]); };
+function vagg(P, x, y, w, h, typ, r, s = 0){
+  for(let j = 0; j < h; j++) for(let i = 0; i < w; i++){ let c;
+    if(typ === 'ligg'){ const k = j & 3; c = k === 0 ? r[0] : k === 3 ? r[2] : r[1]; if(k !== 3 && (i + (j >> 2) * 7 + s * 3) % 19 === 0) c = r[2]; }
+    else if(typ === 'sta'){ const k = i & 3; c = k === 0 ? r[0] : k === 3 ? r[2] : r[1]; if(k !== 3 && (j + (i >> 2) * 5 + s) % 13 === 0 && hash(i >> 2, j, s) < 0.5) c = r[2]; }
+    else if(typ === 'puts'){ const t = hash(x + i, y + j, s); c = t < 0.04 ? r[2] : t > 0.965 ? r[0] : r[1]; }
+    else { const rad = (j / 3) | 0, k = j % 3, ii = (i + (rad & 1) * 3) % 6, t = hash(((i + (rad & 1) * 3) / 6) | 0, rad, s), b = t < 0.28 ? r[2] : t < 0.85 ? r[1] : r[0];
+      c = (k === 2 || ii === 5) ? r[3] : k === 0 ? mix(b, r[0], 0.5) : b; }
+    P.px(x + i, y + j, c); }
+  if(typ !== 'sta' && typ !== 'tegel'){ for(let j = 0; j < h; j++){ P.px(x, y + j, P.get(x, y + j), 1); P.px(x + w - 1, y + j, K, 0.14); } }
+}
+// takfall sett framifrån: rader av pannor, ins = hur mycket sidorna drar in sig mot nocken
+function tak(P, x, y, w, h, r, ins = 0, s = 0){
+  for(let j = 0; j < h; j++){ const a = Math.round((h - 1 - j) * ins / Math.max(1, h - 1));
+    for(let i = a; i < w - a; i++){ const k = j % 3, q = (i + ((j / 3) | 0) * 2 + s) % 5;
+      let c = j === h - 1 ? r[4] : k === 2 ? r[3] : q === 0 ? r[2] : k === 0 ? r[0] : r[1];
+      if(i > w * 0.72 && j < h - 1) c = mix(c, r[4], 0.2);
+      P.px(x + i, y + j, c); } }
+  P.rect(x + ins, y - 1, w - 2 * ins, 1, r[0]); for(let i = x + ins + 2; i < x + w - ins; i += 6) P.px(i, y - 1, r[2]);
+}
+// gavel framifrån: trekantig vägg med takkanter (vindskivor)
+function gavel(P, x, w, y, gh, typ, r, tr){
+  const cx = x + w / 2;
+  for(let j = 0; j < gh; j++){ const half = Math.round((j + 1) * (w / 2) / gh), x0 = Math.round(cx - half), x1 = Math.round(cx + half) - 1;
+    for(let i = x0; i <= x1; i++){ let c = typ === 'sta' ? [r[0], r[1], r[1], r[2]][(i - x) & 3] : typ === 'ligg' ? [r[0], r[1], r[1], r[2]][j & 3] : r[1]; P.px(i, y - gh + j, c); }
+    P.px(x0 - 2, y - gh + j, tr[1]); P.px(x0 - 1, y - gh + j, tr[0]); P.px(x0, y - gh + j, tr[2]);
+    P.px(x1, y - gh + j, tr[2]); P.px(x1 + 1, y - gh + j, tr[3]); P.px(x1 + 2, y - gh + j, tr[4]);
+    if(j > 0){ P.px(x0 + 1, y - gh + j, K, 0.25); } }
+  P.rect(Math.round(cx) - 1, y - gh - 1, 2, 1, tr[0]);
+}
+function fonster(P, x, y, w, h, o = {}){
+  const t = o.karm || R.vit, gl = o.lyse ? R.lyse : R.glas;
+  P.rect(x, y, w, h, t[1]); P.rect(x, y, w, 1, t[0]); P.rect(x, y, 1, h, t[0]); P.rect(x + w - 1, y + 1, 1, h - 1, t[2]);
+  for(let j = 0; j < h - 2; j++) for(let i = 0; i < w - 2; i++) P.px(x + 1 + i, y + 1 + j, i + j < (w + h) * 0.22 ? gl[0] : i + j < (w + h) * 0.48 ? gl[1] : gl[2]);
+  if(w >= 7 && o.sprojs !== false) P.rect(x + (w >> 1), y + 1, 1, h - 2, t[1]);
+  if(h >= 8 && o.sprojs !== false) P.rect(x + 1, y + (h >> 1), w - 2, 1, t[1]);
+  P.rect(x - 1, y + h, w + 2, 1, t[2]);
+  if(o.lada){ P.rect(x - 1, y + h, w + 2, 2, R.mork[1]); P.rect(x - 1, y + h + 1, w + 2, 1, R.mork[3]); for(let i = 0; i < w + 2; i++) P.px(x - 1 + i, y + h - 1, i % 2 ? [0xff7a8a, 0xffd24f, CREAM][(i >> 1) % 3] : R.gron[2]); }
+  if(o.luckor){ const L = o.luckor; for(const lx of [x - 2, x + w]){ P.rect(lx, y, 2, h, L[1]); P.rect(lx, y, 1, h, L[0]); for(let j = 1; j < h; j += 2) P.px(lx + 1, y + j, L[3]); } }
+}
+function dorr(P, x, y, w, h, r, o = {}){
+  P.rect(x - 1, y - 1, w + 2, h + 1, (o.karm || R.mork)[3]); P.rect(x, y, w, h, r[1]); P.rect(x, y, 1, h, r[0]); P.rect(x + w - 1, y, 1, h, r[2]); P.rect(x, y, w, 1, r[0]);
+  if(o.dubbel) P.rect(x + (w >> 1), y, 1, h, r[3]);
+  if(o.ruta){ P.rect(x + 1, y + 1, w - 2, Math.min(3, h - 4), o.lyse ? R.lyse[1] : R.glas[1]); P.px(x + 1, y + 1, o.lyse ? R.lyse[0] : R.glas[0]); }
+  else for(let j = 2; j < h - 1; j += 4) P.rect(x + 1, y + j, w - 2, 1, r[2]);
+  P.px(x + w - 2, y + (h >> 1) + 1, PAL.gul[1]);
+}
+// randig markis med flikar i nederkanten
+function markis(P, x, y, w, h, c1, c2){
+  for(let i = 0; i < w; i++){ const r = ((i / 3) | 0) & 1 ? c2 : c1;
+    for(let j = 0; j < h; j++) P.px(x + i, y + j, j === 0 ? r[0] : j >= h - 2 ? r[2] : r[1]);
+    if(i % 3 !== 2) P.px(x + i, y + h, r[2]); }
+  mork(P, x + 1, y + h + 1, w - 2, 1, 0.26);
+}
+function flagga(P, x, y, len, c, c2){
+  P.rect(x, y, 1, len, R.gra[1]); P.px(x, y - 1, PAL.gul[1]);
+  P.rect(x + 1, y, 5, 3, c[1]); P.rect(x + 1, y, 5, 1, c[0]); P.px(x + 5, y + 2, c[3]); P.px(x + 5, y, -1);
+  if(c2 != null){ P.px(x + 2, y + 1, c2); P.px(x + 3, y + 1, c2); }
+}
+function buske(P, x, y, blom){ P.rect(x + 1, y, 4, 1, R.gron[0]); P.rect(x, y + 1, 6, 2, R.gron[2]); P.rect(x + 1, y + 1, 2, 1, R.gron[1]); P.rect(x + 3, y + 2, 3, 1, R.gron[3]); if(blom != null){ P.px(x + 1, y + 1, blom); P.px(x + 4, y, blom); } }
+function tunna(P, x, y){ P.rect(x, y, 4, 5, R.tra[2]); P.rect(x, y, 1, 5, R.tra[1]); P.rect(x + 3, y, 1, 5, R.tra[3]); P.rect(x, y + 1, 4, 1, R.gra[2]); P.rect(x, y + 3, 4, 1, R.gra[2]); }
+function trojaLiten(P, x, y, c, c2){ P.px(x, y, c[1]); P.px(x + 1, y, c[1]); P.px(x + 3, y, c[1]); P.px(x + 4, y, c[1]); P.rect(x, y + 1, 5, 1, c[1]); P.rect(x + 1, y + 2, 3, 3, c[1]); P.px(x + 1, y + 1, c[0]); P.px(x + 3, y + 4, c[2]); if(c2 != null) P.rect(x + 2, y + 1, 1, 4, c2); }
+function bollLiten(P, x, y){ P.rect(x, y, 3, 3, PAL.vitt[0]); P.px(x + 1, y + 1, 0x5e3a20); P.px(x + 2, y + 2, PAL.vitt[2]); P.px(x, y, -1); P.px(x + 2, y, PAL.vitt[1]); P.px(x, y, PAL.vitt[0]); }
+function kon(P, x, y){ const o = [0xffb060, 0xf08030, 0xc85a20]; P.px(x + 1, y, o[0]); P.rect(x + 1, y + 1, 2, 1, o[1]); P.px(x + 1, y + 1, o[0]); P.rect(x, y + 2, 4, 1, CREAM); P.rect(x, y + 3, 4, 1, o[1]); P.px(x + 3, y + 3, o[2]); P.rect(x - 1, y + 4, 6, 1, o[2]); P.px(x - 1, y + 4, o[1]); }
+function litetMal(P, x, y, w, h){ for(let j = 1; j < h; j++) for(let i = 1; i < w - 1; i++) if((i + j) % 2 === 0) P.px(x + i, y + j, PAL.vitt[1]); else P.px(x + i, y + j, mix(PAL.vitt[2], R.gron[3], 0.5));
+  P.rect(x, y, w, 1, CREAM); P.rect(x, y, 1, h, CREAM); P.rect(x + w - 1, y, 1, h, PAL.vitt[1]); }
+function rok(P, x, y){ P.px(x, y, CREAM, 0.7); P.px(x + 1, y - 1, CREAM, 0.7); P.px(x + 1, y - 2, CREAM, 0.55); P.px(x + 2, y - 3, CREAM, 0.45); P.px(x + 2, y - 4, CREAM, 0.3); }
+function skorsten(P, x, y, h){ stolpe(P, x, y, 4, h, R.sten); P.rect(x - 1, y, 6, 1, R.sten[3]); P.rect(x - 1, y - 1, 6, 1, R.sten[1]); }
+function lykta(P, x, y){ P.rect(x, y, 3, 1, R.jarn[3]); P.rect(x, y + 1, 3, 3, R.lyse[1]); P.px(x, y + 1, R.lyse[0]); P.rect(x, y + 4, 3, 1, R.jarn[3]); }
+
+// en tom tomt: trampad jord och en skylt med hammare
+function tomt(G, O, w, h){
+  const cx = w >> 1, by = h - 3, rx = Math.min(cx - 2, 15);
+  for(let y = -3; y <= 3; y++) for(let x = -rx; x <= rx; x++){ const d = (x * x) / (rx * rx) + (y * y) / 9 + (hash(cx + x, y, 5) - 0.5) * 0.4; if(d < 1) G.px(cx + x, by + y - 1, d < 0.5 ? mix(PAL.jord[1], G0, 0.25) : mix(PAL.jord[1], G0, 0.6)); }
+  G.skugga(cx, by, 4, 1, 0.26);
+  stolpe(O, cx - 1, by - 9, 2, 10, R.tra.slice(1));
+  const bx = cx - 5, y0 = by - 17; O.rect(bx, y0, 10, 8, PAL.papper[1]); O.rect(bx, y0, 10, 1, PAL.papper[0]); O.rect(bx, y0 + 7, 10, 1, PAL.papper[3]); O.rect(bx + 9, y0 + 1, 1, 7, PAL.papper[2]);
+  // hammaren
+  O.linje(bx + 3, y0 + 6, bx + 6, y0 + 3, R.tra[3]); O.rect(bx + 5, y0 + 1, 3, 2, R.gra[2]); O.px(bx + 4, y0 + 2, R.gra[2]); O.px(bx + 7, y0 + 3, R.gra[3]); O.px(bx + 5, y0 + 1, R.gra[0]);
+  if(w >= 30){ for(const px of [cx - rx, cx + rx - 1]){ O.rect(px, by - 3, 1, 4, R.tra[1]); O.px(px, by - 4, PAL.rod[1]); } }
+}
+
+// ---------- läktare ----------
+// en rad på läktaren sedd framifrån: sittyta (3 rader) och sättsteg (2 rader)
+function rad(P, x, y, w, r, stolar){
+  P.rect(x, y, w, 1, r[0]); P.rect(x, y + 1, w, 2, r[1]); P.rect(x, y + 3, w, 1, r[2]); P.rect(x, y + 4, w, 1, r[3]);
+  for(let i = 5; i < w; i += 11) P.px(x + i, y + 3, r[3]);
+  if(stolar) for(let i = 1; i < w - 2; i += 3){ P.px(x + i, y + 1, stolar[1]); P.px(x + i + 1, y + 1, stolar[2]); P.px(x + i, y, stolar[0]); P.px(x + i + 1, y, stolar[0]); }
+}
+const LANG = { // nivå → rader [{x, y, w}] bakifrån och framåt (y = radens överkant)
+  1: [{ x: 6, y: 28, w: 40 }, { x: 55, y: 28, w: 40 }, { x: 104, y: 28, w: 40 }],
+  2: [{ x: 12, y: 28, w: 126 }, { x: 12, y: 33, w: 126 }],
+  3: [{ x: 3, y: 23, w: 144 }, { x: 3, y: 28, w: 144 }, { x: 3, y: 33, w: 144 }],
+  4: [{ x: 8, y: 23, w: 134 }, { x: 8, y: 28, w: 134 }, { x: 8, y: 33, w: 134 }],
+  5: [{ x: 6, y: 18, w: 138 }, { x: 6, y: 23, w: 138 }, { x: 6, y: 28, w: 138 }, { x: 6, y: 33, w: 138 }]
+};
+function lang(G, O, n){
+  const T = LANG[n], by = 38;
+  if(n === 1){ for(const t of T){ skuggrad(G, t.x + 1, by, t.w, 2);
+      bjalke(O, t.x, t.y - 6, t.w, 3, R.tra); bjalke(O, t.x, t.y, t.w, 3, R.tra);
+      for(const px of [t.x + 2, t.x + (t.w >> 1) - 1, t.x + t.w - 4]){ stolpe(O, px, t.y - 3, 2, 3, R.mork); stolpe(O, px, t.y + 3, 2, by - t.y - 3, R.mork); } }
+    return; }
+  const x0 = T[0].x, w = T[0].w; skuggrad(G, x0 + 1, by, w + 1, 2);
+  const tr = n === 5 ? R.sten : R.tra;
+  if(n === 2){ vagg(O, x0, 18, w, 10, 'ligg', R.mork); mork(O, x0, 18, w, 3, 0.3);
+    T.forEach(t => rad(O, t.x, t.y, t.w, tr));
+    vagg(O, x0 - 3, 10, w + 6, 7, 'sta', R.tra, 3); O.rect(x0 - 3, 10, w + 6, 1, R.tra[0]); O.rect(x0 - 3, 17, w + 6, 1, R.mork[4]);
+    for(const px of [x0, x0 + (w >> 1) - 1, x0 + w - 2]) stolpe(O, px, 18, 2, 20, R.mork);
+  } else if(n === 3){ vagg(O, x0, 13, w, 10, 'ligg', R.mork); mork(O, x0, 13, w, 3, 0.3);
+    T.forEach(t => rad(O, t.x, t.y, t.w, tr));
+    vagg(O, x0 - 2, 4, w + 4, 8, 'sta', R.tra, 1); O.rect(x0 - 2, 4, w + 4, 1, R.tra[0]); O.rect(x0 - 2, 12, w + 4, 1, R.mork[4]);
+    for(let i = 0; i < 4; i++) stolpe(O, x0 + Math.round(i * (w - 2) / 3), 13, 2, 25, R.mork);
+    bjalke(O, x0, 36, w, 2, R.mork);
+  } else if(n === 4){ vagg(O, x0, 13, w, 10, 'puts', R.puts); mork(O, x0, 13, w, 3, 0.26);
+    for(let i = 12; i < w - 8; i += 22) fonster(O, x0 + i, 15, 7, 6, { sprojs: false });
+    T.forEach(t => rad(O, t.x, t.y, t.w, tr));
+    vagg(O, x0 - 6, 12, 6, 26, 'tegel', R.tegel); vagg(O, x0 + w, 12, 6, 26, 'tegel', R.tegel, 2);
+    tak(O, 0, 3, 150, 10, R.tegel, 3);
+    for(let i = 1; i < 3; i++) stolpe(O, x0 + Math.round(i * w / 3), 13, 2, 25, R.vit);
+    bjalke(O, x0, 36, w, 2, R.sten.slice(1));
+  } else { vagg(O, x0, 10, w, 8, 'puts', R.gra); mork(O, x0, 10, w, 3, 0.3);
+    for(let i = 8; i < w - 10; i += 14) fonster(O, x0 + i, 12, 9, 5, { lyse: true, sprojs: false, karm: R.gra });
+    T.forEach((t, i) => rad(O, t.x, t.y, t.w, tr, i % 2 ? KLUBB.slice(1) : R.vit));
+    vagg(O, 0, 8, 6, 30, 'tegel', R.tegel); vagg(O, 144, 8, 6, 30, 'tegel', R.tegel, 2);
+    tak(O, 0, 5, 150, 5, R.skiffer, 2); O.rect(0, 10, 150, 2, R.vit[0]); O.rect(0, 11, 150, 1, R.vit[2]); for(let i = 10; i < 150; i += 20) O.rect(i, 10, 2, 2, KLUBB[1]);
+    for(let i = 1; i < 4; i++) stolpe(O, 6 + Math.round(i * 138 / 4), 12, 2, 6, R.vit);
+    for(const fx of [18, 72, 126]) flagga(O, fx, 1, 4, fx === 72 ? R.vit : KLUBB, fx === 72 ? KLUBB[1] : CREAM);
+    bjalke(O, x0, 36, w, 2, R.sten.slice(1));
+    for(const sx of [40, 75, 110]){ O.rect(sx, 18, 3, 18, R.sten[2]); for(let y = 19; y < 36; y += 2) O.rect(sx, y, 3, 1, R.sten[0]); }       // trappor
+  }
+}
+// kortsidan (ritad för vänster gavel): raderna är stående remsor som stiger bort från planen
+const KORT = { 1: { n: 2, bw: 8, r: null }, 2: { n: 2, bw: 6 }, 3: { n: 3, bw: 6 }, 4: { n: 3, bw: 6 }, 5: { n: 4, bw: 6 } };
+function kortRemsa(n, k){ const c = KORT[n], x = 30 - c.bw * (k + 1), topp = (n === 5 ? 14 : n === 4 ? 14 : 10) - 0, bot = 92; return { x, w: c.bw, y0: topp - k * 3 + 6, y1: bot - k * 3 - 4, lyft: k * 3 }; }
+function kort(G, O, n){
+  const c = KORT[n];
+  for(let k = c.n - 1; k >= 0; k--){ const s = kortRemsa(n, k), h = s.y1 - s.y0 + 1;
+    if(k === 0) skuggrad(G, 12, 91, 19, 2);
+    if(n === 1){ // jordvall: gräs ovanpå, jord i slänten
+      for(let j = 0; j < h; j++) for(let i = 0; i < s.w; i++){ const t = hash(s.x + i, s.y0 + j, 9); O.px(s.x + i, s.y0 + j, i === 0 ? PAL.gras[0] : t < 0.14 ? mix(PAL.jord[1], PAL.gras[2], 0.35) : t > 0.9 ? PAL.gras[1] : PAL.gras[2]); }
+      for(let j = 0; j < s.lyft + 5; j++) for(let i = 0; i < s.w; i++) O.px(s.x + i, s.y1 + 1 + j, hash(s.x + i, j, 4) < 0.2 ? PAL.jord[3] : j === 0 ? PAL.jord[1] : PAL.jord[2]);
+      for(let j = 0; j < h; j += 1) O.px(s.x + s.w - 1, s.y0 + j, PAL.jord[2]);
+    } else { const r = n === 5 ? R.sten : R.tra;
+      O.rect(s.x, s.y0, s.w, h, r[1]); O.rect(s.x, s.y0, 1, h, r[0]); O.rect(s.x + s.w - 2, s.y0, 1, h, r[2]); O.rect(s.x + s.w - 1, s.y0, 1, h, r[3]); O.rect(s.x, s.y0, s.w - 1, 1, r[0]);
+      for(let j = 6; j < h; j += n === 5 ? 9 : 7) O.rect(s.x + 1, s.y0 + j, s.w - 3, 1, r[2]);
+      if(n === 5) for(let j = 2; j < h - 2; j += 3){ const st = k % 2 ? KLUBB.slice(1) : R.vit; O.rect(s.x + 1, s.y0 + j, 2, 2, st[1]); O.px(s.x + 1, s.y0 + j, st[0]); }
+      // gaveln mot kameran: plank eller sten under remsan
+      const gr = n === 5 ? R.sten : R.mork; for(let j = 0; j < s.lyft + 4; j++){ O.rect(s.x, s.y1 + 1 + j, s.w, 1, j === 0 ? gr[3] : (j & 3) === 1 ? gr[1] : gr[2]); }
+    } }
+  const b = kortRemsa(n, c.n - 1);
+  if(n === 3){ for(let y = b.y0; y < b.y1; y += 12) stolpe(O, b.x - 2, y - 4, 2, 6, R.mork); O.rect(b.x - 2, b.y0 - 3, 1, b.y1 - b.y0, R.tra[1]); }
+  if(n >= 4){ const tr = n === 5 ? R.skiffer : R.tegel, tw = n === 5 ? 16 : 13, ty = b.y0 - 10, th = b.y1 - b.y0 + 1;
+    for(let j = 0; j < th; j++) for(let i = 0; i < tw; i++){ const k = i % 4, q = (j + ((i / 4) | 0) * 3) % 6; O.px(1 + i, ty + j, k === 3 ? tr[3] : q === 0 ? tr[2] : k === 0 ? tr[0] : tr[1]); }
+    O.rect(1, ty, tw, 1, tr[0]); O.rect(1 + tw, ty, 1, th, n === 5 ? R.vit[0] : tr[4]); O.rect(1, ty + th, tw + 1, 2, n === 5 ? R.vit[1] : R.mork[2]); O.rect(1, ty + th + 1, tw + 1, 1, n === 5 ? R.vit[3] : R.mork[4]);
+    for(const px of [2, tw - 2]) stolpe(O, px, ty + th + 2, 2, 9, n === 5 ? R.vit : R.mork);
+    if(n === 5){ flagga(O, 4, ty - 5, 5, KLUBB, CREAM); flagga(O, 4, ty + 40, 5, R.vit, KLUBB[1]); } }
+}
+
+// ---------- kiosk ----------
+function kiosk(G, O, n){
+  const by = 37;
+  if(n === 1){ G.skugga(20, by, 12, 2, 0.26);
+    O.rect(19, 9, 1, 16, R.gra[2]);                                                         // parasollets stång
+    for(let j = 0; j < 5; j++){ const hw = [5, 9, 11, 12, 12][j]; for(let i = -hw; i < hw; i++){ const r = (((i + 12) / 4) | 0) & 1 ? R.vit : R.rod; O.px(20 + i, 5 + j, j === 0 ? r[0] : j === 4 ? r[2] : r[1]); } }
+    O.rect(10, 22, 18, 9, R.rod[1]); O.rect(10, 22, 18, 1, R.rod[0]); O.rect(10, 26, 18, 2, R.vit[0]); O.rect(27, 23, 1, 8, R.rod[3]); O.rect(10, 30, 18, 1, R.rod[3]);
+    O.rect(9, 21, 20, 1, R.tra[0]); O.rect(28, 23, 5, 1, R.gra[2]); O.px(32, 24, R.gra[3]);  // disk och handtag
+    for(const cx of [14, 24]){ O.ellips(cx, 33, 3, 3, R.jarn[3]); O.ellips(cx, 33, 1, 1, R.gra[0]); }
+    O.rect(13, 19, 4, 2, 0xc8643c); O.px(13, 19, 0xf0a070); O.rect(21, 19, 4, 2, PAL.gul[1]); rok(O, 15, 17);
+    return; }
+  if(n === 2){ skuggrad(G, 9, by, 24, 2);
+    vagg(O, 8, 16, 24, 21, 'sta', R.tra); O.rect(11, 20, 18, 8, R.mork[4]); O.rect(11, 20, 18, 1, K); O.rect(10, 28, 20, 2, R.tra[0]); O.rect(10, 29, 20, 1, R.mork[1]);
+    O.rect(13, 24, 3, 4, R.rod[1]); O.rect(18, 25, 4, 3, PAL.gul[1]); O.rect(24, 23, 3, 5, R.vit[0]); O.px(24, 23, R.rod[1]);       // flaskor och bröd på disken
+    bjalke(O, 6, 12, 28, 4, R.mork); O.rect(6, 12, 28, 1, R.tra[1]);
+    O.rect(15, 6, 10, 6, PAL.papper[1]); O.rect(15, 6, 10, 1, PAL.papper[0]); O.rect(17, 8, 6, 2, 0xc8643c); O.rect(17, 8, 6, 1, 0xf0a070); O.px(16, 9, PAL.gul[1]); O.px(23, 9, PAL.gul[1]);   // korvskylten
+    tunna(O, 3, 32); return; }
+  if(n === 3){ skuggrad(G, 5, by, 31, 2);
+    vagg(O, 4, 15, 32, 22, 'puts', R.puts); O.rect(4, 35, 32, 2, R.sten[2]); O.rect(4, 35, 32, 1, R.sten[1]);
+    O.rect(8, 21, 18, 8, R.mork[4]); O.rect(7, 29, 20, 2, R.tra[0]); O.rect(7, 30, 20, 1, R.mork[1]); O.rect(10, 25, 3, 4, R.rod[1]); O.rect(15, 26, 4, 3, PAL.gul[1]); O.rect(21, 24, 3, 5, R.vit[0]);
+    dorr(O, 29, 24, 5, 11, R.bla, {}); bjalke(O, 2, 9, 36, 5, R.mork); O.rect(2, 9, 36, 1, R.tra[1]);
+    markis(O, 5, 14, 24, 5, R.rod, R.vit);
+    O.rect(13, 3, 12, 6, PAL.papper[1]); O.rect(13, 3, 12, 1, PAL.papper[0]); O.rect(15, 5, 6, 2, 0xc8643c); O.rect(15, 5, 6, 1, 0xf0a070); O.rect(22, 4, 2, 4, R.vit[0]); O.px(22, 4, R.bla[1]);
+    return; }
+  if(n === 4){ skuggrad(G, 4, by, 35, 2);
+    vagg(O, 3, 16, 34, 21, 'puts', R.puts); O.rect(3, 35, 34, 2, R.sten[2]); O.rect(3, 35, 34, 1, R.sten[1]);
+    skorsten(O, 28, 2, 6); rok(O, 30, 0); tak(O, 1, 6, 38, 10, R.tegel, 3); mork(O, 3, 16, 34, 1, 0.3);
+    fonster(O, 7, 23, 15, 9, { lyse: true, lada: true }); markis(O, 5, 18, 19, 4, KLUBB, R.vit);
+    dorr(O, 27, 22, 7, 13, R.bla, { ruta: true }); lykta(O, 24, 20);
+    // kaffekoppen över dörren
+    O.rect(29, 17, 3, 3, R.vit[0]); O.px(32, 18, R.vit[0]); O.px(30, 16, R.vit[2]);
+    return; }
+  skuggrad(G, 2, by, 38, 2);
+  vagg(O, 1, 10, 38, 27, 'tegel', R.tegel); O.rect(1, 35, 38, 2, R.sten[2]); O.rect(1, 35, 38, 1, R.sten[0]); O.rect(1, 22, 38, 1, R.sten[1]);
+  skorsten(O, 6, 0, 4); tak(O, 0, 3, 40, 7, R.skiffer, 3); mork(O, 1, 10, 38, 1, 0.3);
+  for(const x of [4, 16, 28]) fonster(O, x, 12, 8, 7, { lyse: true, lada: true });
+  markis(O, 2, 22, 36, 4, R.rod, R.vit);
+  fonster(O, 3, 28, 11, 7, { lyse: true }); fonster(O, 26, 28, 11, 7, { lyse: true }); dorr(O, 16, 26, 8, 11, R.mork, { ruta: true, lyse: true, dubbel: true });
+  // skylten: gaffel och kniv på rund bricka
+  O.ellips(20, 6, 4, 3, PAL.papper[0]); O.rect(18, 4, 1, 5, R.gra[3]); O.rect(21, 4, 1, 5, R.gra[3]); O.px(17, 4, R.gra[3]); O.px(19, 4, R.gra[3]); O.px(22, 5, R.gra[3]);
+}
+
+// ---------- klubbhus ----------
+function klubbhus(G, O, n){
+  const by = 53;
+  if(n === 1){ skuggrad(G, 20, by, 27, 2);
+    vagg(O, 19, 33, 26, 20, 'sta', R.tra); bjalke(O, 16, 28, 32, 5, R.mork); O.rect(16, 28, 32, 1, R.tra[1]); mork(O, 19, 33, 26, 1, 0.3);
+    dorr(O, 23, 39, 7, 14, R.mork, {}); fonster(O, 34, 38, 7, 6, {}); tunna(O, 46, 48); bollLiten(O, 14, 50); return; }
+  if(n === 2){ skuggrad(G, 13, by, 41, 2);
+    vagg(O, 12, 36, 40, 17, 'sta', R.rod); O.rect(12, 51, 40, 2, R.sten[2]); O.rect(12, 51, 40, 1, R.sten[1]); O.rect(12, 36, 1, 15, R.vit[0]); O.rect(51, 36, 1, 15, R.vit[2]);
+    skorsten(O, 40, 18, 8); rok(O, 42, 16); tak(O, 9, 24, 46, 12, R.gra, 4); mork(O, 12, 36, 40, 1, 0.3);
+    dorr(O, 28, 40, 7, 11, R.vit, { karm: R.vit }); fonster(O, 16, 40, 8, 7, { lada: true }); fonster(O, 40, 40, 8, 7, { lada: true }); buske(O, 6, 49, 0xff7a8a); return; }
+  if(n === 3 || n === 4){ skuggrad(G, 6, by, 55, 2);
+    vagg(O, 5, 31, 54, 22, 'ligg', R.tra); O.rect(5, 51, 54, 2, R.sten[2]); O.rect(5, 51, 54, 1, R.sten[1]);
+    skorsten(O, 46, 10, 8); rok(O, 48, 8); tak(O, 2, 16, 60, 15, R.tegel, 5); mork(O, 5, 31, 54, 1, 0.3);
+    fonster(O, 10, 37, 10, 8, { lyse: true, lada: true, luckor: KLUBB }); fonster(O, 44, 37, 10, 8, { lyse: true, lada: true, luckor: KLUBB });
+    dorr(O, 27, 37, 10, 14, R.mork, { dubbel: true, ruta: true });
+    // klubbmärket över dörren
+    O.rect(30, 26, 5, 4, KLUBB[1]); O.rect(31, 30, 3, 1, KLUBB[2]); O.px(32, 31, KLUBB[3]); O.px(32, 28, CREAM); O.px(31, 27, CREAM); O.px(33, 27, CREAM); O.rect(30, 26, 5, 1, KLUBB[0]);
+    if(n === 4){ // kupa på taket, veranda med stolpar, räcke och trappsteg
+      O.rect(12, 19, 9, 7, R.puts[1]); fonster(O, 14, 20, 5, 5, { lyse: true, sprojs: false }); O.rect(11, 18, 11, 1, R.tegel[0]); O.rect(11, 19, 11, 1, R.tegel[3]);
+      tak(O, 16, 31, 32, 5, R.tegel, 2, 2); for(const px of [18, 30, 44]) stolpe(O, px + (px === 30 ? -8 : 0), 36, 2, 15, R.vit);
+      stolpe(O, 40, 36, 2, 15, R.vit);
+      for(const [a, b] of [[18, 22], [40, 46]]){ O.rect(a, 45, b - a, 1, R.vit[0]); for(let x = a + 1; x < b; x += 2) O.rect(x, 46, 1, 5, R.vit[1]); }
+      O.rect(24, 51, 16, 2, R.sten[0]); O.rect(24, 52, 16, 1, R.sten[2]); lykta(O, 39, 38); buske(O, 0, 49, 0xffd24f); buske(O, 58, 49, 0xff7a8a);
+    } else { bjalke(O, 9, 49, 12, 2, R.mork); stolpe(O, 10, 51, 1, 2, R.mork); stolpe(O, 19, 51, 1, 2, R.mork); buske(O, 58, 49, 0xffd24f); }
+    return; }
+  skuggrad(G, 3, by, 61, 2);
+  vagg(O, 2, 24, 60, 29, 'tegel', R.tegel); O.rect(2, 51, 60, 2, R.sten[2]); O.rect(2, 51, 60, 1, R.sten[0]); O.rect(2, 37, 60, 1, R.sten[1]);
+  for(let y = 24; y < 51; y += 4){ O.rect(2, y, 3, 2, R.sten[0]); O.rect(59, y, 3, 2, R.sten[1]); }                                     // hörnstenar
+  skorsten(O, 8, 6, 8); skorsten(O, 50, 6, 8); rok(O, 52, 4);
+  tak(O, 0, 12, 64, 12, R.skiffer, 5); mork(O, 2, 24, 60, 1, 0.3);
+  // mittgavel med klubbmärke
+  O.rect(24, 16, 16, 8, R.tegel[1]); gavel(O, 22, 20, 16, 9, 'puts', R.tegel, R.vit); O.ellips(31.5, 14, 3, 3, R.vit[0]); O.ellips(31.5, 14, 2, 2, KLUBB[1]); O.px(31, 13, CREAM); O.px(32, 14, CREAM);
+  flagga(O, 31, 1, 7, KLUBB, CREAM);
+  for(const x of [6, 17, 39, 50]) fonster(O, x, 27, 8, 8, { lyse: x !== 17, lada: true });
+  fonster(O, 28, 27, 8, 8, { lyse: true });
+  fonster(O, 6, 40, 10, 9, { lyse: true, luckor: KLUBB }); fonster(O, 48, 40, 10, 9, { lyse: true, luckor: KLUBB });
+  dorr(O, 26, 39, 12, 12, R.mork, { dubbel: true, ruta: true, lyse: true }); O.rect(24, 37, 16, 2, R.vit[0]); O.rect(24, 38, 16, 1, R.vit[2]); stolpe(O, 24, 39, 2, 12, R.vit); stolpe(O, 38, 39, 2, 12, R.vit);
+  O.rect(22, 51, 20, 2, R.sten[0]); O.rect(22, 52, 20, 1, R.sten[2]); lykta(O, 20, 41); lykta(O, 42, 41); buske(O, 17, 49, 0xff7a8a); buske(O, 43, 49, 0xffd24f);
+}
+
+// ---------- träningsplan ----------
+function gronYta(G, x, y, w, h, n){ for(let j = 0; j < h; j++) for(let i = 0; i < w; i++){ const horn = (i === 0 || i === w - 1) && (j === 0 || j === h - 1); if(horn) continue;
+  let c = n >= 3 ? ((((i / 8) | 0) & 1) ? MK : LJ) : LJ; const t = hash(x + i, y + j, 3); if(t < 0.03) c = mix(c, PAL.gras[0], 0.4); else if(t > 0.97) c = mix(c, PAL.gras[3], 0.3); G.px(x + i, y + j, c); } }
+function traning(G, O, n){
+  if(n === 5){ const by = 45; skuggrad(G, 3, by, 61, 2);
+    vagg(O, 2, 22, 60, 24, 'puts', R.puts); O.rect(2, 44, 60, 2, R.sten[2]); O.rect(2, 44, 60, 1, R.sten[1]);
+    // välvt tak i skiffer
+    for(let i = 0; i < 64; i++){ const t = (i - 31.5) / 32, top = Math.round(4 + t * t * 14); for(let y = top; y < 23; y++){ const k = (y - top), q = (i + ((y / 3) | 0) * 2) % 5; O.px(i, y, y === 22 ? R.skiffer[4] : k === 0 ? R.skiffer[0] : y % 3 === 2 ? R.skiffer[3] : q === 0 ? R.skiffer[2] : R.skiffer[1]); } }
+    mork(O, 2, 23, 60, 1, 0.3);
+    // den öppna porten: konstgräs, linjer och lampor där inne
+    O.rect(12, 26, 40, 18, R.mork[4]); for(let j = 0; j < 12; j++) for(let i = 0; i < 38; i++) O.px(13 + i, 32 + j, (((i / 6) | 0) & 1) ? MK : LJ);
+    O.rect(13, 27, 38, 5, 0x3a4a44); for(const lx of [18, 31, 44]){ O.rect(lx, 27, 3, 1, R.lyse[0]); O.px(lx + 1, 28, R.lyse[1], 0.6); }
+    O.rect(13, 37, 38, 1, CREAM); O.rect(31, 32, 1, 12, CREAM); litetMal(O, 15, 33, 8, 5); kon(O, 38, 38); kon(O, 45, 35); bollLiten(O, 27, 40);
+    stolpe(O, 10, 25, 2, 19, R.vit); stolpe(O, 52, 25, 2, 19, R.vit); O.rect(10, 24, 44, 2, R.vit[0]); O.rect(10, 25, 44, 1, R.vit[2]);
+    fonster(O, 4, 30, 5, 6, { sprojs: false }); fonster(O, 55, 30, 5, 6, { sprojs: false }); flagga(O, 31, 0, 5, KLUBB, CREAM);
+    return; }
+  gronYta(G, 4, 14, 56, 30, n);
+  const linje = (x, y, w, h) => { for(let i = 0; i < w; i++) for(let j = 0; j < h; j++) G.px(x + i, y + j, n < 3 ? mix(CREAM, LJ, 0.25) : CREAM); };
+  if(n >= 2){ linje(8, 17, 48, 1); linje(8, 40, 48, 1); linje(8, 17, 1, 24); linje(55, 17, 1, 24); linje(31, 17, 1, 24); }
+  if(n >= 3){ for(let a = 0; a < 360; a += 6) G.px(Math.round(31.5 + 7 * Math.cos(a * Math.PI / 180)), Math.round(28.5 + 5 * Math.sin(a * Math.PI / 180)), CREAM); }
+  const sk = (x, y, r = 3) => G.skugga(x, y, r, 1, 0.24);
+  if(n === 1){ kon(O, 16, 24); sk(18, 29); kon(O, 42, 32); sk(44, 37); bollLiten(O, 30, 30); sk(31, 33, 2); return; }
+  if(n >= 3){ // stängsel bakom och på sidorna
+    for(let i = 3; i < 61; i++) for(let j = 5; j < 13; j++) if((i + j) % 2 === 0) O.px(i, j, R.gra[1], 0.75);
+    O.rect(3, 4, 58, 1, R.gra[0]); O.rect(3, 13, 58, 1, R.gra[3]); for(let x = 3; x <= 60; x += 19) stolpe(O, x, 3, 2, 12, R.gra.slice(1));
+    for(const x of [2, 61]){ O.rect(x, 14, 1, 30, R.gra[2]); for(let y = 16; y < 44; y += 9) O.rect(x - (x === 2 ? 0 : 1), y, 2, 3, R.gra[1]); } }
+  litetMal(O, 25, n >= 3 ? 14 : 12, 14, 7); sk(32, n >= 3 ? 21 : 19, 7);
+  for(const [x, y] of [[12, 24], [20, 32], [12, 36], [44, 22], [50, 30]]){ kon(O, x, y); sk(x + 2, y + 5); }
+  bollLiten(O, 34, 27); sk(35, 30, 2);
+  if(n === 4){ // bollkanon, dockor och stege
+    O.rect(40, 33, 8, 5, R.bla[2]); O.rect(40, 33, 8, 1, R.bla[0]); O.rect(46, 31, 5, 3, R.jarn[2]); O.px(50, 31, R.jarn[4]); O.ellips(42, 39, 1, 1, R.jarn[4]); O.ellips(47, 39, 1, 1, R.jarn[4]); sk(44, 41, 5);
+    for(const x of [9, 15, 21]){ O.rect(x, 26 - (x === 15 ? 1 : 0), 3, 3, R.rod[1]); O.rect(x - 1, 29 - (x === 15 ? 1 : 0), 5, 6, R.rod[1]); O.rect(x - 1, 29 - (x === 15 ? 1 : 0), 1, 6, R.rod[0]); O.rect(x + 1, 35 - (x === 15 ? 1 : 0), 1, 3, R.gra[3]); sk(x + 1, 38, 3); }
+    for(let i = 0; i < 6; i++){ G.rect(24 + i * 3, 36, 1, 4, PAL.gul[1]); } G.rect(24, 36, 16, 1, PAL.gul[0]); G.rect(24, 39, 16, 1, PAL.gul[2]);
+  }
+}
+
+// ---------- akademi ----------
+function minplan(G, O, y){ for(let j = 0; j < 9; j++) for(let i = 0; i < 44; i++){ if((i === 0 || i === 43) && (j === 0 || j === 8)) continue; G.px(2 + i, y + j, (((i / 6) | 0) & 1) ? MK : LJ); }
+  for(let i = 1; i < 43; i++){ G.px(2 + i, y + 1, CREAM); G.px(2 + i, y + 7, CREAM); } for(let j = 1; j < 8; j++){ G.px(3, y + j, CREAM); G.px(44, y + j, CREAM); G.px(23, y + j, CREAM); }
+  litetMal(O, 4, y + 1, 3, 6); kon(O, 30, y + 2); bollLiten(O, 18, y + 4); }
+function akademi(G, O, n){
+  const by = 45;
+  if(n === 1){ G.skugga(24, by, 14, 2, 0.26);
+    for(let j = 0; j < 20; j++){ const hw = Math.round(2 + j * 0.62); for(let i = -hw; i <= hw; i++){ const r = (((i + 20) / 3) | 0) & 1 ? R.rod : R.vit; O.px(24 + i, 25 + j, i === -hw ? r[0] : i > hw * 0.5 ? r[2] : r[1]); } }
+    for(let j = 0; j < 11; j++){ const hw = Math.round(j * 0.35); O.rect(24 - hw, 34 + j, hw * 2 + 1, 1, R.mork[4]); }
+    O.rect(24, 17, 1, 8, R.tra[2]); O.rect(25, 17, 4, 3, KLUBB[1]); O.rect(25, 17, 4, 1, KLUBB[0]); O.px(28, 19, -1);
+    O.linje(11, 44, 8, 45, R.tra[3]); O.linje(37, 44, 40, 45, R.tra[3]); kon(O, 4, 39); bollLiten(O, 39, 39); return; }
+  if(n === 2){ skuggrad(G, 11, by, 29, 2);
+    vagg(O, 10, 27, 28, 19, 'sta', R.tra); bjalke(O, 7, 22, 34, 5, R.mork); O.rect(7, 22, 34, 1, R.tra[1]); mork(O, 10, 27, 28, 1, 0.3);
+    dorr(O, 29, 33, 6, 13, R.mork, {});
+    // taktiktavlan
+    O.rect(12, 30, 14, 10, R.tra[0]); O.rect(13, 31, 12, 8, 0x3c6a56); O.px(15, 33, CREAM); O.px(17, 35, CREAM); O.px(22, 33, PAL.gul[1]); O.px(21, 36, PAL.gul[1]); O.linje(18, 33, 20, 34, CREAM); O.rect(13, 38, 12, 1, 0x2a4c40);
+    kon(O, 3, 40); kon(O, 42, 40); bollLiten(O, 22, 43); return; }
+  if(n === 3 || n === 4){ const dy = n === 4 ? -11 : 0, b = by + dy; skuggrad(G, 7, b, 35, 2);
+    vagg(O, 6, 28 + dy, 36, 18, 'sta', R.rod); O.rect(6, 44 + dy, 36, 2, R.sten[2]); O.rect(6, 44 + dy, 36, 1, R.sten[1]); O.rect(6, 28 + dy, 1, 16, R.vit[0]); O.rect(41, 28 + dy, 1, 16, R.vit[2]);
+    tak(O, 3, 17 + dy, 42, 11, R.gra, 4); mork(O, 6, 28 + dy, 36, 1, 0.3);
+    // klocktornet
+    O.rect(21, 11 + dy, 6, 7, R.vit[1]); O.rect(21, 11 + dy, 1, 7, R.vit[0]); O.rect(23, 13 + dy, 2, 3, PAL.gul[1]); O.px(23, 13 + dy, PAL.gul[0]); O.rect(20, 9 + dy, 8, 2, R.gra[2]); O.rect(22, 8 + dy, 4, 1, R.gra[1]); O.px(23, 7 + dy, PAL.gul[1]);
+    dorr(O, 20, 34 + dy, 8, 10, R.vit, { karm: R.vit, dubbel: true }); fonster(O, 9, 32 + dy, 8, 8, { lada: n === 3 }); fonster(O, 31, 32 + dy, 8, 8, { lada: n === 3 });
+    if(n === 4) minplan(G, O, 37); else { kon(O, 1, 41); bollLiten(O, 44, 43); }
+    return; }
+  skuggrad(G, 3, 35, 45, 2);
+  vagg(O, 2, 13, 44, 22, 'tegel', R.sten); O.rect(2, 33, 44, 2, R.sten[3]); O.rect(2, 33, 44, 1, R.sten[2]); O.rect(2, 23, 44, 1, R.sten[0]);
+  tak(O, 0, 5, 48, 8, R.skiffer, 3); mork(O, 2, 13, 44, 1, 0.3);
+  for(const x of [5, 14, 27, 36]) fonster(O, x, 15, 7, 7, { lyse: true });
+  fonster(O, 5, 26, 9, 6, { lyse: true }); fonster(O, 34, 26, 9, 6, { lyse: true });
+  dorr(O, 19, 25, 10, 9, R.bla, { dubbel: true, ruta: true }); O.rect(17, 23, 14, 2, R.vit[0]); O.rect(17, 24, 14, 1, R.vit[2]);
+  O.ellips(23.5, 18, 2, 2, KLUBB[1]); O.px(23, 17, CREAM); O.px(24, 18, CREAM);
+  flagga(O, 8, 0, 5, KLUBB, CREAM); flagga(O, 36, 0, 5, R.vit, KLUBB[1]);
+  minplan(G, O, 37);
+}
+
+// ---------- strålkastare ----------
+function ljus(G, O, n){
+  const by = 45; G.skugga(6, by + 1, n >= 4 ? 4 : 3, 1, 0.26);
+  const lampa = (x, y) => { O.rect(x, y, 2, 2, R.lyse[1]); O.px(x, y, R.lyse[0]); };
+  if(n === 1){ stolpe(O, 5, 28, 2, 18, R.tra.slice(1)); O.rect(4, 20, 4, 1, R.jarn[3]); O.rect(5, 19, 2, 1, R.jarn[2]); O.rect(4, 21, 4, 5, R.lyse[1]); O.rect(4, 21, 1, 5, R.lyse[0]); O.px(7, 25, R.lyse[2]); O.rect(4, 26, 4, 2, R.jarn[3]); return; }
+  if(n === 2){ stolpe(O, 5, 19, 2, 27, R.tra.slice(1)); O.rect(2, 19, 8, 2, R.mork[2]); O.rect(2, 19, 8, 1, R.mork[0]); O.rect(3, 13, 6, 6, R.jarn[2]); O.rect(3, 13, 6, 1, R.jarn[0]); O.rect(4, 14, 4, 4, R.lyse[1]); O.rect(4, 14, 2, 2, R.lyse[0]); O.rect(4, 44, 4, 2, R.tra[3]); return; }
+  const mast = (y0, gles) => { for(let y = y0; y <= by; y++){ const bred = gles && y > by - 10 ? 1 : 0; O.px(4 - bred, y, R.jarn[1]); O.px(7 + bred, y, R.jarn[3]); if(gles){ const k = (y - y0) % 4; O.px(4 + (k < 2 ? 1 : 2), y, R.jarn[2]); if(k === 3) O.rect(5, y, 2, 1, R.jarn[2]); } else O.rect(5, y, 2, 1, R.jarn[2]); }
+    O.rect(3, by - 1, 6, 2, R.sten[2]); O.rect(3, by - 1, 6, 1, R.sten[0]); };
+  if(n === 3){ mast(16, false); O.rect(2, 9, 8, 7, R.jarn[3]); O.rect(2, 9, 8, 1, R.jarn[1]); lampa(3, 11); lampa(7, 11); O.px(2, 16, R.jarn[4]); return; }
+  if(n === 4){ mast(14, true); O.rect(1, 4, 10, 10, R.jarn[3]); O.rect(1, 4, 10, 1, R.jarn[1]); for(const y of [6, 10]){ lampa(3, y); lampa(7, y); } return; }
+  mast(14, true); O.rect(1, 1, 10, 13, R.jarn[3]); O.rect(1, 1, 10, 1, R.jarn[1]); for(const y of [3, 6, 9]){ lampa(3, y); lampa(7, y); } O.rect(1, 12, 10, 2, R.jarn[4]); O.px(0, 5, R.lyse[0], 0.8); O.px(11, 5, R.lyse[0], 0.8); O.px(0, 9, R.lyse[0], 0.6); O.px(11, 9, R.lyse[0], 0.6);
+}
+
+// ---------- parkering ----------
+function bil(O, G, x, y, r){ G.skugga(x + 7, y + 8, 7, 1, 0.28);
+  O.rect(x, y + 3, 14, 4, r[1]); O.rect(x, y + 3, 14, 1, r[0]); O.rect(x, y + 6, 14, 1, r[2]); O.rect(x + 3, y, 8, 3, r[1]); O.rect(x + 3, y, 8, 1, r[0]);
+  O.rect(x + 4, y + 1, 3, 2, R.glas[1]); O.rect(x + 8, y + 1, 2, 2, R.glas[2]); O.px(x + 4, y + 1, R.glas[0]); O.px(x + 13, y + 4, R.lyse[0]); O.px(x, y + 4, R.rod[1]);
+  for(const hx of [x + 3, x + 10]){ O.ellips(hx, y + 7, 1, 1, R.jarn[4]); O.px(hx, y + 7, R.gra[1]); } }
+function buss(O, G, x, y){ G.skugga(x + 15, y + 13, 15, 1, 0.28);
+  O.rect(x, y, 30, 11, R.vit[0]); O.rect(x, y, 30, 1, CREAM); O.rect(x, y + 6, 30, 3, KLUBB[1]); O.rect(x, y + 6, 30, 1, KLUBB[0]); O.rect(x, y + 9, 30, 2, R.vit[2]); O.rect(x + 29, y + 1, 1, 10, R.vit[2]);
+  for(let i = 2; i < 24; i += 5){ O.rect(x + i, y + 2, 4, 3, R.glas[1]); O.px(x + i, y + 2, R.glas[0]); } O.rect(x + 25, y + 2, 4, 6, R.glas[2]); O.px(x + 25, y + 2, R.glas[0]); O.px(x + 29, y + 9, R.lyse[0]);
+  O.px(x + 12, y + 7, CREAM); O.px(x + 13, y + 7, CREAM);
+  for(const hx of [x + 6, x + 23]){ O.ellips(hx, y + 11, 2, 2, R.jarn[4]); O.px(hx, y + 11, R.gra[1]); } }
+function cykel(O, x, y, c){ for(const hx of [x + 2, x + 8]){ O.ellips(hx, y + 4, 2, 2, R.jarn[4]); O.ellips(hx, y + 4, 1, 1, -1); O.px(hx, y + 4, R.gra[1]); }
+  O.linje(x + 2, y + 4, x + 5, y + 1, c); O.linje(x + 5, y + 1, x + 8, y + 4, c); O.linje(x + 5, y + 4, x + 5, y + 1, c); O.rect(x + 4, y, 3, 1, R.mork[3]); O.rect(x + 8, y, 2, 1, R.jarn[3]); O.px(x + 8, y + 1, c); }
+function parkering(G, O, n){
+  const asf = n >= 3;
+  for(let j = 0; j < 30; j++) for(let i = 0; i < 60; i++){ const horn = (i < 2 && (j < 2 - i || j > 27 + i)) || (i > 57 && (j < i - 57 || j > 86 - i)); if(horn) continue;
+    const t = hash(i, j, 21); let c;
+    if(asf){ c = t < 0.04 ? R.asfalt[0] : t > 0.96 ? R.asfalt[2] : R.asfalt[1]; if(j === 0 || i === 0) c = R.sten[1]; if(j === 29 || i === 59) c = R.sten[3]; }
+    else { const b = mix(PAL.sand[1], PAL.jord[0], 0.45); c = t < 0.07 ? PAL.sand[0] : t > 0.93 ? PAL.jord[1] : b; if(j === 0 || i === 0 || j === 29 || i === 59) c = hash(i, j, 22) < 0.7 ? PAL.jord[2] : mix(b, G0, 0.5); }
+    G.px(2 + i, 8 + j, c); }
+  if(!asf){ for(const y of [20, 27]) for(let i = 6; i < 54; i++) if(hash(i, y, 5) > 0.25) G.px(2 + i, y + (i > 30 ? 1 : 0), PAL.jord[1]); }
+  else { for(let i = 5; i < 58; i += 9){ G.rect(2 + i, 10, 1, 10, CREAM); G.rect(2 + i, 27, 1, 10, CREAM); } }
+  if(n === 1){ stolpe(O, 5, 4, 2, 8, R.tra.slice(1)); O.rect(2, 2, 8, 4, PAL.papper[1]); O.rect(2, 2, 8, 1, PAL.papper[0]); O.ellips(5.5, 3.5, 1, 1, R.mork[3]);
+    O.rect(52, 30, 4, 2, R.sten[1]); O.px(52, 30, R.sten[0]); O.rect(53, 32, 3, 1, R.sten[3]); return; }
+  if(n === 2){ O.rect(8, 16, 22, 1, R.gra[1]); for(let x = 8; x <= 30; x += 5) O.rect(x, 16, 1, 5, R.gra[2]); G.skugga(19, 22, 12, 1, 0.22);
+    cykel(O, 9, 14, R.rod[1]); cykel(O, 20, 15, R.bla[1]); cykel(O, 40, 26, KLUBB[1]); G.skugga(45, 33, 5, 1, 0.22);
+    stolpe(O, 56, 2, 2, 8, R.tra.slice(1)); O.rect(53, 0, 8, 4, PAL.papper[1]); O.rect(53, 0, 8, 1, PAL.papper[0]); return; }
+  // skylt och lykta
+  stolpe(O, 59, 3, 1, 9, R.gra.slice(1)); O.rect(57, 0, 5, 5, R.bla[2]); O.rect(57, 0, 5, 1, R.bla[0]); O.rect(59, 1, 1, 3, CREAM); O.px(60, 1, CREAM); O.px(60, 2, CREAM);
+  if(n === 3){ bil(O, G, 9, 12, R.rod); return; }
+  if(n === 4){ bil(O, G, 8, 11, R.rod); bil(O, G, 26, 11, R.bla); bil(O, G, 17, 28, R.halm); bil(O, G, 44, 28, R.vit); return; }
+  buss(O, G, 6, 8); bil(O, G, 44, 11, R.rod); bil(O, G, 8, 28, R.bla); bil(O, G, 26, 28, R.halm); bil(O, G, 44, 28, R.gra);
+  stolpe(O, 3, 0, 1, 10, R.jarn.slice(1)); O.rect(2, 0, 4, 2, R.jarn[3]); O.rect(3, 2, 2, 1, R.lyse[0]);
+}
+
+// ---------- fanshop ----------
+function halsduk(P, x, y, h, c){ for(let j = 0; j < h; j++){ P.px(x, y + j, (j & 1) ? CREAM : c[1]); P.px(x + 1, y + j, (j & 1) ? R.vit[2] : c[2]); } P.px(x, y + h, c[3]); }
+function butik(G, O, n){
+  const by = 37;
+  if(n === 1){ G.skugga(20, by, 13, 2, 0.26);
+    bjalke(O, 8, 25, 24, 3, R.tra); stolpe(O, 10, 28, 2, 9, R.mork); stolpe(O, 28, 28, 2, 9, R.mork); O.linje(12, 30, 27, 35, R.mork[2]);
+    for(let i = 0; i < 4; i++) halsduk(O, 12 + i * 4, 26, 6, i % 2 ? R.vit : KLUBB.slice(0));
+    trojaLiten(O, 22, 20, KLUBB.slice(1), CREAM); O.rect(11, 22, 5, 3, KLUBB[2]); O.rect(11, 22, 5, 1, KLUBB[1]); O.px(16, 24, KLUBB[3]);
+    O.rect(33, 12, 1, 25, R.tra[2]); O.rect(34, 12, 5, 3, KLUBB[1]); O.rect(34, 12, 5, 1, KLUBB[0]); O.px(38, 14, -1); O.px(36, 13, CREAM); return; }
+  if(n === 2){ skuggrad(G, 7, by, 27, 2);
+    stolpe(O, 6, 14, 2, 23, R.mork); stolpe(O, 32, 14, 2, 23, R.mork); O.rect(8, 17, 24, 1, R.mork[1]);
+    trojaLiten(O, 10, 18, KLUBB.slice(1), CREAM); trojaLiten(O, 17, 18, R.vit, KLUBB[1]); trojaLiten(O, 24, 18, R.rod.slice(1));
+    vagg(O, 6, 28, 28, 9, 'sta', R.tra); O.rect(5, 26, 30, 2, R.tra[0]); O.rect(5, 27, 30, 1, R.mork[1]);
+    for(let i = 0; i < 5; i++) halsduk(O, 9 + i * 5, 28, 5, i % 2 ? R.vit : KLUBB.slice(0));
+    markis(O, 3, 8, 34, 6, KLUBB.slice(1), R.vit); O.rect(3, 7, 34, 1, R.mork[1]); return; }
+  if(n === 3){ skuggrad(G, 7, by, 29, 2);
+    vagg(O, 6, 17, 28, 20, 'ligg', R.tra); O.rect(6, 35, 28, 2, R.sten[2]); O.rect(6, 35, 28, 1, R.sten[1]);
+    tak(O, 3, 8, 34, 9, R.mork, 3); mork(O, 6, 17, 28, 1, 0.3);
+    O.rect(9, 21, 13, 11, R.vit[1]); O.rect(9, 21, 13, 1, R.vit[0]); O.rect(10, 22, 11, 9, 0x5a4a4e); trojaLiten(O, 11, 24, KLUBB.slice(1), CREAM); halsduk(O, 18, 23, 6, KLUBB.slice(0)); O.rect(8, 32, 15, 1, R.vit[2]);
+    dorr(O, 25, 22, 6, 13, R.mork, { ruta: true });
+    for(let i = 0; i < 7; i++){ O.px(8 + i * 4, 18 + (i % 2), i % 2 ? CREAM : KLUBB[1]); O.px(9 + i * 4, 19 - (i % 2 ? 0 : 1) + 1, i % 2 ? KLUBB[1] : CREAM); }
+    return; }
+  if(n === 4){ skuggrad(G, 4, by, 35, 2);
+    vagg(O, 3, 15, 34, 22, 'puts', R.puts); O.rect(3, 35, 34, 2, R.sten[2]); O.rect(3, 35, 34, 1, R.sten[1]);
+    tak(O, 1, 5, 38, 10, R.tegel, 3); mork(O, 3, 15, 34, 1, 0.3);
+    O.rect(15, 1, 10, 8, PAL.papper[1]); O.rect(15, 1, 10, 1, PAL.papper[0]); O.rect(15, 8, 10, 1, PAL.papper[3]); O.ellips(19.5, 4.5, 2, 2, CREAM); O.px(19, 4, 0x5e3a20); O.px(21, 5, 0x5e3a20); O.px(18, 6, 0x5e3a20);
+    O.rect(5, 22, 20, 11, R.vit[1]); O.rect(5, 22, 20, 1, R.vit[0]); O.rect(6, 23, 18, 9, 0x5a4a4e); trojaLiten(O, 7, 25, KLUBB.slice(1), CREAM); trojaLiten(O, 14, 25, R.vit, KLUBB[1]); halsduk(O, 21, 24, 6, KLUBB.slice(0)); O.rect(4, 33, 22, 1, R.vit[2]);
+    markis(O, 4, 17, 22, 4, KLUBB.slice(1), R.vit); dorr(O, 28, 22, 7, 13, KLUBB.slice(1), { ruta: true, lyse: true }); lykta(O, 28, 16);
+    return; }
+  skuggrad(G, 2, by, 38, 2);
+  vagg(O, 1, 10, 38, 27, 'tegel', R.tegel); O.rect(1, 35, 38, 2, R.sten[2]); O.rect(1, 35, 38, 1, R.sten[0]); O.rect(1, 21, 38, 2, R.vit[0]); O.rect(1, 22, 38, 1, R.vit[2]);
+  tak(O, 0, 4, 40, 6, R.skiffer, 2); mork(O, 1, 10, 38, 1, 0.3);
+  for(const x of [4, 28]) fonster(O, x, 12, 8, 7, { lyse: true, lada: true });
+  O.ellips(19.5, 15, 4, 4, R.vit[0]); O.ellips(19.5, 15, 3, 3, CREAM); O.px(19, 15, 0x5e3a20); O.px(20, 15, 0x5e3a20); O.px(18, 13, 0x5e3a20); O.px(22, 14, 0x5e3a20); O.px(21, 17, 0x5e3a20); O.px(17, 16, 0x5e3a20);
+  markis(O, 2, 23, 36, 3, KLUBB.slice(1), R.vit);
+  for(const x of [3, 26]){ O.rect(x, 27, 11, 8, R.vit[1]); O.rect(x, 27, 11, 1, R.vit[0]); O.rect(x + 1, 28, 9, 6, 0x5a4a4e); }
+  trojaLiten(O, 5, 29, KLUBB.slice(1), CREAM); halsduk(O, 11, 28, 5, R.vit); trojaLiten(O, 28, 29, R.vit, KLUBB[1]); halsduk(O, 34, 28, 5, KLUBB.slice(0));
+  dorr(O, 16, 26, 8, 11, KLUBB.slice(1), { ruta: true, lyse: true, dubbel: true }); flagga(O, 34, 0, 5, KLUBB, CREAM);
+}
+
+const RUTA = { lang: [150, 40], kort: [32, 96], kiosk: [40, 40], klubbhus: [64, 56], traning: [64, 48], akademi: [48, 48], ljus: [12, 48], parkering: [64, 40], butik: [40, 40] };
+const RITA = { lang, kort, kiosk, klubbhus, traning, akademi, ljus, parkering, butik };
+PFA.RUTA = RUTA;
+PFA.byggnad = (typ, niva = 0) => { if(!RUTA[typ]) typ = 'kiosk'; niva = Math.max(0, Math.min(5, niva | 0)); return memo('bygg|' + typ + '|' + niva, () => {
+  const [w, h] = RUTA[typ], G = A.Pix(w, h), O = A.Pix(w, h);
+  if(niva === 0) tomt(G, O, w, h); else RITA[typ](G, O, niva);
+  O.kontur(); return lager(w, h, G.canvas(), O.canvas()); }); };
+// var publiken får plats: [{x, y, w}] i byggnadens canvas, bakifrån och framåt. y = åskådarnas nederkant (rita publik på y − 8).
+PFA.platser = (typ, niva = 0) => { niva = Math.max(0, Math.min(5, niva | 0));
+  if(typ === 'lang' && LANG[niva]) return LANG[niva].map(t => ({ x: t.x + 1, y: t.y + (niva === 1 ? 1 : 3), w: Math.floor((t.w - 2) / 6) * 6 }));
+  if(typ === 'kort' && KORT[niva]){ const ut = [], c = KORT[niva];
+    for(let k = c.n - 1; k >= 0; k--){ const s = kortRemsa(niva, k); if(niva >= 4 && s.x < (niva === 5 ? 16 : 13)) continue; for(let y = s.y0 + 9; y <= s.y1; y += 7) ut.push({ x: s.x + (c.bw > 6 ? 1 : 0), y, w: 6 }); }
+    return ut.sort((a, b) => a.y - b.y); }
+  return []; };
+
+// ---------- publik: n åskådare på rad, 6 × 8 var ----------
+const HAR = [0x3c3242, 0x5a3820, 0x8e5e36, 0xf2c860, 0xe8822e, 0xcfccd4], TROJ = [0xc23e3a, 0x3d6cb8, 0xf6d050, 0xfff8ec, 0x7a4ca8, 0xe8604c, 0x5a90dc, 0x8a603a, 0x4e5a74, 0xf592b8, 0x35c2a8];
+PFA.publik = (n = 8, seed = 0, frame = 0, kit) => { n = Math.max(1, n | 0); frame = (frame | 0) & 1; const kf = kit ? (kit.shirt & 0xffffff) + ',' + ((kit.shirt2 == null ? kit.shirt : kit.shirt2) & 0xffffff) : '-';
+  return memo('pub|' + n + '|' + (seed | 0) + '|' + frame + '|' + kf, () => { const P = A.Pix(n * 6, 8), r = rng((seed | 0) * 131 + 7);
+    for(let k = 0; k < n; k++){ const x = k * 6, hud = PAL.hud[(r() * 5) | 0], har = HAR[(r() * 6) | 0], fan = kit && r() < 0.42, tr = ramp(fan ? kit.shirt : TROJ[(r() * TROJ.length) | 0]),
+        halsd = fan && r() < 0.5, mossa = r() < 0.18, jubel = frame === 1 && r() < 0.85, liten = r() < 0.25, dy = (jubel ? -1 : 0) + (liten ? 1 : 0);
+      P.rect(x + 1, 1 + dy, 4, 3, hud[1]); P.rect(x + 1, 2 + dy, 1, 2, hud[0]); P.px(x + 4, 3 + dy, hud[2]);
+      P.rect(x + 1, 1 + dy, 4, 1, mossa ? tr[1] : har); if(!mossa && r() < 0.5){ P.px(x + 1, 2 + dy, har); P.px(x + 4, 2 + dy, har); } if(mossa) P.px(x + 2, 1 + dy, tr[0]);
+      P.rect(x + 1, 4 + dy, 4, 8, tr[1]); P.rect(x + 1, 4 + dy, 1, 8, tr[0]); P.rect(x + 4, 4 + dy, 1, 8, tr[2]);
+      if(halsd) P.rect(x + 1, 4 + dy, 4, 1, ramp(kit.shirt2 == null ? CREAM : kit.shirt2)[1]);
+      if(jubel){ P.px(x, 2 + dy, hud[1]); P.px(x, 3 + dy, tr[1]); P.px(x + 5, 2 + dy, hud[1]); P.px(x + 5, 3 + dy, tr[2]); }
+      else { P.px(x, 5 + dy, tr[2], 1); P.px(x + 5, 5 + dy, tr[2]); P.px(x, 5 + dy, -1); P.px(x + 5, 5 + dy, -1); } }
+    P.kontur(); return P.canvas(); }); };
+
+// ---------- mark och stig ----------
+function grasPx(x, y, s){
+  const cx = x >> 2, cy = y >> 2, h = hash(cx, cy, s), ox = (hash(cx, cy, s + 1) * 4) | 0, oy = (hash(cx, cy, s + 2) * 4) | 0, lx = (x & 3) - ox, ly = (y & 3) - oy;
+  const GL = mix(G0, PAL.gras[0], 0.35), GD = mix(G0, PAL.gras[2], 0.4);
+  // fläckar
+  const fx = x >> 4, fy = y >> 4, px = 3 + ((hash(fx, fy, s + 5) * 10) | 0), py = 3 + ((hash(fx, fy, s + 6) * 10) | 0), ddx = (x & 15) - px, ddy = (y & 15) - py;
+  let c = hash(fx, fy, s + 9) < 0.55 && Math.abs(ddx) + Math.abs(ddy) * 1.6 < 2.4 + hash(x, y, s + 7) ? mix(G0, hash(fx, fy, s + 8) < 0.5 ? PAL.gul[1] : PAL.gras[2], 0.22) : G0;
+  const k = hash(cx, cy, s + 3) < 0.42 ? (h * 8) | 0 : 9;
+  if(lx === 0 && ly === 0) c = k < 3 ? GL : k < 5 ? GD : k === 5 ? PAL.gras[0] : c;
+  else if(lx === 0 && ly === 1 && k < 2) c = mix(G0, PAL.gras[2], 0.5);
+  else if(lx === 1 && ly === -1 && (k === 2 || k === 6)) c = PAL.gras[0];
+  else if(lx === 1 && ly === 0 && k === 4) c = GD;
+  // en tuva och en blomma per 16-ruta
+  const tx = 3 + ((hash(fx, fy, s + 11) * 9) | 0), ty = 5 + ((hash(fx, fy, s + 12) * 8) | 0), ux = (x & 15) - tx, uy = (y & 15) - ty;
+  if(hash(fx, fy, s + 13) < 0.7){ if((ux === -1 && uy === 0) || (ux === 0 && uy === -1) || (ux === 1 && uy === 0)) c = PAL.gras[0]; else if(ux === 0 && uy === 0) c = PAL.gras[2]; else if(ux === 0 && uy === 1) c = PAL.gras[3]; else if(ux === -2 && uy === 1) c = GL; }
+  const bx = 2 + ((hash(fx, fy, s + 15) * 12) | 0), bly = 2 + ((hash(fx, fy, s + 16) * 12) | 0), bh = hash(fx, fy, s + 17);
+  if(bh < 0.3 && (x & 15) === bx){ if((y & 15) === bly) c = bh < 0.1 ? PAL.gul[0] : bh < 0.2 ? CREAM : 0xffb0a0; else if((y & 15) === bly + 1) c = PAL.gras[2]; }
+  return c;
+}
+PFA.mark = (w = 64, h = 64, seed = 0) => memo('mark|' + w + '|' + h + '|' + seed, () => { const P = A.Pix(w, h), s = (seed | 0) * 100; for(let y = 0; y < h; y++) for(let x = 0; x < w; x++) P.px(x, y, grasPx(x, y, s)); return P.canvas(); });
+PFA.stig = (w = 64, h = 16) => memo('stig|' + w + '|' + h, () => { const P = A.Pix(w, h), b = mix(PAL.sand[1], PAL.jord[0], 0.45), lig = w >= h;
+  for(let y = 0; y < h; y++) for(let x = 0; x < w; x++){ const t = hash(x, y, 41), e = lig ? Math.min(y, h - 1 - y) : Math.min(x, w - 1 - x), l = lig ? x : y;
+    let c = t < 0.06 ? PAL.sand[0] : t > 0.94 ? PAL.jord[1] : b;
+    if((hash(x >> 1, y >> 1, 43) < 0.05)) c = mix(PAL.sten[1], b, 0.4);
+    if(e === 0) c = hash(l >> 1, lig ? (y ? 1 : 0) : (x ? 1 : 0), 44) < 0.3 ? mix(PAL.jord[2], G0, 0.5) : PAL.jord[2]; else if(e === 1) c = hash(l, 3, 45) < 0.5 ? PAL.jord[1] : c;
+    P.px(x, y, c); }
+  return P.canvas(); });
+
+// ---------- natur ----------
+const LOV = [[0xc4e878, 0x9cd45c, 0x74b848, 0x529a3c, 0x3a7a34, 0x2a5c30], [0xb0dc70, 0x86c04a, 0x67a63e, 0x4c8a36, 0x386c2e, 0x285228], [0xe4ec80, 0xc0d85c, 0x98be48, 0x709e3c, 0x4e7c34, 0x365c2c]];
+function krona(P, mitt, bak, klumpar, L, seed){
+  const [mx, my, mrx, mry] = bak;
+  for(let y = my - mry; y <= my + mry; y++) for(let x = mx - mrx; x <= mx + mrx; x++){ const nx = (x - mx) / mrx, ny = (y - my) / mry; if(nx * nx + ny * ny <= 1 - hash(x, y, seed) * 0.3) P.px(x, y, L[4]); }
+  for(const [cx, cy, r] of klumpar) for(let y = cy - r - 1; y <= cy + r + 1; y++) for(let x = cx - r - 1; x <= cx + r + 1; x++){ const nx = (x - cx) / r, ny = (y - cy) / r;
+    if(nx * nx + ny * ny > 1 + (hash(x, y, seed + 1) - 0.6) * 0.36) continue;
+    const t = nx * 0.5 + ny * 0.72 + ((x - mitt[0]) / mrx) * 0.3 + ((y - mitt[1]) / mry) * 0.42 + (hash(x >> 1, y >> 1, seed + 2) - 0.5) * 0.16;
+    P.px(x, y, L[t < -0.62 ? 0 : t < -0.28 ? 1 : t < 0.12 ? 2 : t < 0.5 ? 3 : t < 0.86 ? 4 : 5]); }
+}
+function stam(P, cx, y0, y1, hw){ const T = PAL.tra;
+  for(let y = y0; y <= y1; y++){ let l = cx - hw, r = cx + hw - 1; if(y >= y1 - 1){ l--; r++; }
+    for(let x = l; x <= r; x++){ const u = (x - l) / Math.max(1, r - l); let c = u < 0.18 ? T[1] : u < 0.45 ? T[0] : u < 0.72 ? T[2] : T[3]; if(u > 0.2 && (y * 2 + x * 3) % 7 === 0) c = T[3]; if(y < y0 + 3) c = mul(c, 0.72); P.px(x, y, c); } } }
+function ko(G, O, seed){ const sv = seed % 2 === 1, B = sv ? [0xfff8ec, 0xf0e4cc, 0xd0c0a8] : [0xe8b070, 0xc88a4c, 0xa06a38], F = sv ? [0x5a4e5c, 0x3c3242, 0x2a2230] : [0xfff8ec, 0xf0e4cc, 0xd8c8ac], ROSA = [0xffc0c0, 0xf09aa0, 0xc87880];
+  G.skugga(13, 19, 11, 1, 0.26);
+  // kropp
+  O.rect(3, 5, 18, 9, B[1]); O.rect(4, 4, 16, 1, B[0]); O.rect(3, 5, 18, 1, B[0]); O.rect(3, 6, 1, 6, B[0]); O.rect(4, 13, 16, 1, B[2]); O.rect(20, 7, 1, 7, B[2]); O.rect(5, 14, 14, 1, B[2]);
+  for(const [x, y, w, h] of [[6, 5, 5, 4], [7, 9, 3, 2], [14, 8, 4, 4], [15, 12, 2, 2], [17, 4, 3, 2]]){ O.rect(x, y, w, h, F[1]); O.px(x, y, F[0]); }
+  // ben
+  for(const x of [4, 8, 15, 18]){ const bak = x === 8 || x === 15; O.rect(x, 14, 2, 5, bak ? B[2] : B[1]); if(!bak) O.px(x, 14, B[0]); O.rect(x, 18, 2, 1, 0x4a3a38); }
+  O.rect(10, 14, 3, 2, ROSA[1]); O.px(10, 14, ROSA[0]); O.px(11, 16, ROSA[2]);            // juver
+  O.rect(2, 5, 1, 6, B[2]); O.px(1, 10, B[2]); O.rect(1, 11, 1, 3, sv ? F[1] : 0x8e5e36);  // svans
+  // hals och huvud nere i gräset
+  O.rect(20, 7, 3, 5, B[1]); O.rect(21, 10, 4, 4, B[1]); O.rect(20, 7, 3, 1, B[0]);
+  O.rect(22, 12, 5, 6, B[1]); O.rect(22, 12, 5, 1, B[0]); O.rect(26, 13, 1, 5, B[2]); O.rect(23, 16, 4, 3, ROSA[1]); O.px(23, 16, ROSA[0]); O.px(26, 18, ROSA[2]); O.px(24, 17, ROSA[2]);
+  O.px(24, 14, 0x2a1a26); O.px(21, 11, sv ? F[1] : B[2]); O.px(21, 12, sv ? F[1] : B[2]); O.px(26, 11, PAL.vitt[1]); O.px(22, 11, PAL.vitt[1]);
+  if(sv){ O.rect(22, 12, 2, 2, F[1]); }
+  // grästuva i munnen
+  O.px(27, 19, PAL.gras[0]); O.px(25, 19, PAL.gras[2]);
+}
+PFA.natur = (typ = 'trad', seed = 0) => { seed = seed | 0; return memo('nat|' + typ + '|' + seed, () => {
+  if(typ === 'buske'){ const G = A.Pix(16, 14), O = A.Pix(16, 14), L = LOV[seed % 3]; G.skugga(8, 12, 6, 1, 0.26);
+    krona(O, [8, 7], [8, 7, 6, 4], [[5, 7, 3], [10, 6, 3], [8, 8, 3]], L, seed + 3);
+    const bl = [0xff7a8a, 0xffd24f, CREAM, 0xe8604c][seed % 4]; for(const [x, y] of [[4, 6], [9, 4], [11, 8], [7, 9]]) if(O.get(x, y) >= 0) O.px(x, y, bl);
+    O.kontur(); return lager(16, 14, G.canvas(), O.canvas()); }
+  if(typ === 'staket'){ const G = A.Pix(16, 12), O = A.Pix(16, 12), T = PAL.tra; for(let x = 0; x < 16; x++) G.px(x, 11, SK, 0.2);
+    for(const y of [4, 7]){ O.rect(0, y, 16, 2, T[1]); O.rect(0, y, 16, 1, T[0]); if((seed + y) % 3 === 0) O.px(11, y + 1, T[3]); }
+    O.rect(6, 2, 3, 9, T[1]); O.rect(6, 2, 1, 9, T[0]); O.rect(8, 2, 1, 9, T[3]); O.rect(6, 1, 3, 1, T[0]); O.px(7, 5, T[3]); O.px(7, 8, T[3]);
+    O.kontur(); return lager(16, 12, G.canvas(), O.canvas()); }
+  if(typ === 'ko'){ const G = A.Pix(29, 21), O = A.Pix(29, 21); ko(G, O, seed); O.kontur(); return lager(29, 21, G.canvas(), O.canvas()); }
+  const G = A.Pix(32, 40), O = A.Pix(32, 40), L = LOV[seed % 3]; G.skugga(16, 38, 10, 1, 0.28);
+  stam(O, 16, 25, 37, 2 + (seed % 2));
+  krona(O, [16, 14], [16, 14, 13, 12], [[16, 7, 6], [10, 10, 5], [22, 10, 5], [7, 16, 4], [25, 16, 4], [13, 15, 5], [19, 16, 5], [10, 21, 4], [22, 21, 4], [16, 22, 4]], L, seed * 13 + 1);
+  O.linje(14, 28, 11, 24, PAL.tra[3]); O.linje(17, 28, 20, 24, PAL.tra[4]);
+  O.kontur(); return lager(32, 40, G.canvas(), O.canvas()); }); };
+
+// ---------- planen på startskärmen: 150 × 96, liggande ----------
+PFA.kartplan = (niva = 0) => { niva = Math.max(0, Math.min(4, niva | 0)); return memo('kartplan|' + niva, () => {
+  const n = niva, W = 150, H = 96, G = A.Pix(W, H), O = A.Pix(W, H), x0 = 5, x1 = 144, y0 = 4, y1 = 91, in2 = (x, y) => x >= x0 && x <= x1 && y >= y0 && y <= y1;
+  for(let y = 0; y < H; y++) for(let x = 0; x < W; x++){ const horn = (x < 2 || x > W - 3) && (y < 2 || y > H - 3) && (Math.min(x, W - 1 - x) + Math.min(y, H - 1 - y) < 2); if(horn) continue;
+    let c; if(!in2(x, y)) c = n === 0 ? mix(G0, PAL.gras[2], 0.12) : n === 4 ? mix(G0, PAL.gras[2], 0.55) : mix(G0, PAL.gras[2], 0.3);
+    else { const band = Math.floor((x - x0) / 8.75) & 1, kol = Math.floor((y - y0) / 11) & 1; c = n < 2 ? G0 : n === 2 ? (band ? MK : LJ) : n === 3 ? (band ^ kol ? MK : LJ) : (kol ? mix(band ? MK : LJ, PAL.gras[2], 0.14) : (band ? MK : LJ)); }
+    const t = hash(x, y, 61 + n), f = [0.04, 0.025, 0.012, 0.012, 0.006][n]; if(t < f) c = mix(c, PAL.gras[0], 0.4); else if(t > 1 - f) c = mix(c, PAL.gras[3], 0.3);
+    G.px(x, y, c); }
+  if(n === 0){ const fl = (cx, cy, rx, ry, s) => { for(let y = -ry; y <= ry; y++) for(let x = -rx; x <= rx; x++){ const d = (x * x) / (rx * rx) + (y * y) / (ry * ry) + (hash(cx + x, cy + y, s) - 0.5) * 0.6; if(d < 1) G.px(cx + x, cy + y, d < 0.5 ? mix(PAL.jord[1], G0, 0.15) : mix(PAL.jord[1], G0, 0.55)); } };
+    fl(12, 47, 6, 10, 1); fl(137, 47, 6, 10, 2); fl(75, 47, 5, 4, 3); fl(40, 22, 4, 2, 4); fl(100, 70, 5, 3, 5); fl(58, 76, 3, 2, 6); fl(112, 26, 3, 2, 7);
+    for(let i = 0; i < 26; i++){ const x = 6 + ((hash(i, 1, 8) * 138) | 0), y = 6 + ((hash(i, 2, 8) * 84) | 0); G.px(x - 1, y, PAL.gras[0]); G.px(x, y - 1, PAL.gras[0]); G.px(x, y, PAL.gras[2]); G.px(x + 1, y, mix(G0, PAL.gras[0], 0.5)); } }
+  const L = (x, y) => { const h = hash(x, y, 71); if(n === 0){ if(h < 0.22) return; G.px(x, y, mix(CREAM, G.get(x, y), h < 0.5 ? 0.38 : 0.12)); } else if(n === 1){ if(h < 0.05) return; G.px(x, y, mix(CREAM, G.get(x, y), 0.08)); } else G.px(x, y, CREAM); };
+  const hl = (a, b, y) => { for(let x = a; x <= b; x++) L(x, y); }, vl = (x, a, b) => { for(let y = a; y <= b; y++) L(x, y); };
+  hl(x0, x1, y0); hl(x0, x1, y1); vl(x0, y0, y1); vl(x1, y0, y1); vl(74, y0, y1); if(n >= 2) vl(75, y0, y1);
+  const set = new Set(); for(let a = 0; a < 360; a += 1){ const x = Math.round(74.5 + 12 * Math.cos(a * Math.PI / 180)), y = Math.round(47.5 + 12 * Math.sin(a * Math.PI / 180)), k = x + ',' + y; if(!set.has(k)){ set.add(k); L(x, y); } }
+  for(const v of [true, false]){ const s = v ? 1 : -1, gx = v ? x0 : x1;
+    hl(Math.min(gx, gx + s * 22), Math.max(gx, gx + s * 22), 21); hl(Math.min(gx, gx + s * 22), Math.max(gx, gx + s * 22), 74); vl(gx + s * 22, 21, 74);
+    hl(Math.min(gx, gx + s * 7), Math.max(gx, gx + s * 7), 36); hl(Math.min(gx, gx + s * 7), Math.max(gx, gx + s * 7), 59); vl(gx + s * 7, 36, 59);
+    L(gx + s * 15, 47); L(gx + s * 15, 48);
+    for(let a = -52; a <= 52; a += 2){ const x = Math.round(gx + s * 15 + s * 12 * Math.cos(a * Math.PI / 180)), y = Math.round(47.5 + 12 * Math.sin(a * Math.PI / 180)); if(s * (x - gx) > 22) L(x, y); }
+    // målet: stolpar, ribba och nät bakom linjen
+    const S = n === 0 ? [PAL.tra[0], PAL.tra[1], PAL.tra[3]] : [CREAM, PAL.vitt[1], PAL.vitt[2]], mx = v ? x0 - 4 : x1 + 1;
+    for(let y = 42; y <= 53; y++) for(let x = 0; x < 4; x++) O.px(mx + x, y, (x + y) % 2 ? mix(S[1], G0, 0.25) : mix(S[2], PAL.gras[3], 0.45));
+    O.rect(mx, 41, 4, 1, S[0]); O.rect(mx, 54, 4, 1, S[1]); O.rect(v ? mx : mx + 3, 41, 1, 14, S[1]); O.rect(v ? mx + 3 : mx, 41, 1, 14, S[0]);
+    G.skugga(mx + 2, 56, 3, 1, 0.22); }
+  for(const [cx, cy] of [[x0, y0], [x1, y0], [x0, y1], [x1, y1]]){ const dx = cx === x0 ? 1 : -1, dy = cy === y0 ? 1 : -1; L(cx + dx * 2, cy + dy); L(cx + dx, cy + dy * 2); }
+  O.kontur(); return lager(W, H, G.canvas(), O.canvas()); }); };
+})();
