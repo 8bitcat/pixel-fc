@@ -95,7 +95,13 @@ try {
       const mal = await page.waitForFunction(() => window.__pfc.G.match?.M?.state === 'goal', null, { timeout: 90000, polling: 50 }).then(() => true, () => false);
       if (mal) { await vila(700); await page.evaluate(() => { window.__pfc.G.match.V.speed = 0; }); await bild(); }
       await page.evaluate(() => { window.__pfc.G.match.V.speed = 1; });
-      await page.click('#m-slut', { force: true }); await page.waitForSelector('#rapport-ok', { timeout: 60000 });
+      // till slut: stäng halvtidsrutan om den kommer, tills rapporten syns
+      for (let i = 0; i < 40 && !(await page.$('#rapport-ok')); i++) {
+        if (await page.$('#ark.oppen .stang')) await page.click('#ark.oppen .stang', { force: true }).catch(() => {});
+        else if (await page.$('#m-slut')) await page.click('#m-slut', { force: true }).catch(() => {});
+        await vila(1000);
+      }
+      await page.waitForSelector('#rapport-ok', { timeout: 5000 });
       await bild();                                                  // 3. matchrapporten
       await page.click('#rapport-ok', { force: true }); await vila(600); await stang();
       await bild();                                                  // 4. klubben och arenan
