@@ -7,7 +7,7 @@ export const DIVS = [
   { id: 'riksettan', name: 'Riksettan', lvl: 64, ticket: 14, prize: 4200, promo: 60000 },
   { id: 'regionen', name: 'Regionen', lvl: 53, ticket: 9, prize: 1800, promo: 25000 },
   { id: 'distriktet', name: 'Distriktet', lvl: 43, ticket: 6, prize: 800, promo: 9000 },
-  { id: 'byserien', name: 'Byserien', lvl: 33, ticket: 4, prize: 350, promo: 3500 },
+  { id: 'byserien', name: 'Byserien', lvl: 28, ticket: 4, prize: 350, promo: 3500 },
 ];
 export const TEAMS_PER_DIV = 8;
 export const ROUNDS = (TEAMS_PER_DIV - 1) * 2;   // dubbelmöte = 14 omgångar

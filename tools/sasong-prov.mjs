@@ -5,7 +5,7 @@ import * as G from '../js/game/sim.js';
 import { MY_KITS } from '../js/game/data.js';
 
 const SEASONS = +process.argv[2] || 6, LAZY = process.argv.includes('--lat');
-const S = G.newGame({ seed: 12345, name: 'Prov FC', kit: MY_KITS[0] });
+const S = G.newGame({ seed: +(process.env.SEED || 12345), name: 'Prov FC', kit: MY_KITS[0] });
 let now = Date.now();
 const out = [];
 for (let s = 0; s < SEASONS; s++) {

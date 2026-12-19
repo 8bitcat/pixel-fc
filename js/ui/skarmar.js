@@ -146,7 +146,18 @@ export function mountClub(G) {
       kassaskap: () => collect(G), klubb: () => openTabell(G) })[k]?.();
   };
   refresh(G);
+  fitLabels(root);
   music('meny');
+}
+// långa etiketter på de runda knapparna (t.ex. «More games», tyskans «Weitere Spiele») krymps tills de ryms
+function fitLabels(root) {
+  requestAnimationFrame(() => {
+    for (const s of root.querySelectorAll('.rund span')) {
+      s.style.fontSize = '';
+      const max = s.parentElement.clientWidth + 6;
+      for (let f = 11; f > 7 && s.scrollWidth > max; f -= 0.5) s.style.fontSize = f + 'px';
+    }
+  });
 }
 function playPressed(G) {
   const nm = G0.nextMatch(G.S);
