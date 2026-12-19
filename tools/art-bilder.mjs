@@ -15,7 +15,7 @@ async function playwright(){
   catch(e){ for(const p of ['C:/GamesProjects/toy-tycoon/node_modules/playwright/index.mjs', 'D:/GamesProjects/toy-tycoon/node_modules/playwright/index.mjs']) if(fs.existsSync(p)) return await import(pathToFileURL(p).href); throw e; }
 }
 const { chromium } = await playwright();
-async function starta(){ try{ return await chromium.launch({ channel: 'msedge' }); } catch(e){ return await chromium.launch(); } }
+async function starta(){ const args = ['--disable-gpu']; try{ return await chromium.launch({ channel: 'msedge', args }); } catch(e){ return await chromium.launch({ args }); } }
 
 fs.mkdirSync(UT, { recursive: true });
 const browser = await starta();
@@ -32,8 +32,12 @@ const ids = await page.$$eval('section', s => s.map(x => x.id));
 let n = 0;
 for(const id of ids){
   if(vill.length && !vill.some(v => id.startsWith(v))) continue;
-  await page.locator('#' + id).screenshot({ path: path.join(UT, id + '.png') }); n++;
+  // visa bara den här sektionen, så att sidan hålls liten (en mycket hög sida kan få skärmbilden att hänga)
+  await page.evaluate(v => { for(const s of document.querySelectorAll('section')) s.style.display = s.id === v ? '' : 'none'; window.scrollTo(0, 0); }, id);
+  try{ await page.locator('#' + id).screenshot({ path: path.join(UT, id + '.png'), timeout: 25000 }); n++; console.log('  ' + id); }
+  catch(e){ fel.push('skärmbild ' + id + ': ' + e.message.split('\n')[0]); }
 }
+await page.evaluate(() => { for(const s of document.querySelectorAll('section')) s.style.display = ''; });
 // appikonen i full storlek, som PNG utan genomskinlighet
 if(!vill.length || vill.includes('appikon')){
   const data = await page.evaluate(() => window.PFA && PFA.appikon ? PFA.appikon().toDataURL('image/png') : null);

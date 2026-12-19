@@ -369,7 +369,7 @@ function buss(O, G, x, y){ G.skugga(x + 15, y + 13, 15, 1, 0.28);
   for(let i = 2; i < 24; i += 5){ O.rect(x + i, y + 2, 4, 3, R.glas[1]); O.px(x + i, y + 2, R.glas[0]); } O.rect(x + 25, y + 2, 4, 6, R.glas[2]); O.px(x + 25, y + 2, R.glas[0]); O.px(x + 29, y + 9, R.lyse[0]);
   O.px(x + 12, y + 7, CREAM); O.px(x + 13, y + 7, CREAM);
   for(const hx of [x + 6, x + 23]){ O.ellips(hx, y + 11, 2, 2, R.jarn[4]); O.px(hx, y + 11, R.gra[1]); } }
-function cykel(O, x, y, c){ for(const hx of [x + 2, x + 8]){ O.ellips(hx, y + 4, 2, 2, R.jarn[4]); O.ellips(hx, y + 4, 1, 1, -1); O.px(hx, y + 4, R.gra[1]); }
+function cykel(O, x, y, c){ for(const hx of [x + 2, x + 8]){ O.ellips(hx, y + 4, 2, 2, R.jarn[3]); for(const [dx, dy] of [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]]) O.d[(y + 4 + dy) * O.w + hx + dx] = -1; O.px(hx, y + 4, R.gra[1]); }
   O.linje(x + 2, y + 4, x + 5, y + 1, c); O.linje(x + 5, y + 1, x + 8, y + 4, c); O.linje(x + 5, y + 4, x + 5, y + 1, c); O.rect(x + 4, y, 3, 1, R.mork[3]); O.rect(x + 8, y, 2, 1, R.jarn[3]); O.px(x + 8, y + 1, c); }
 function parkering(G, O, n){
   const asf = n >= 3;

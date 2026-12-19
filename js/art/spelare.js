@@ -251,9 +251,7 @@ PFA.spelare = (kit, look, anim = 'idle', dir = 0, frame = 0, keeper = false) => 
 
 const DOMKIT = { shirt: 0x3c3242, shirt2: 0xf6d050, shorts: 0x3c3242, socks: 0x3c3242, pattern: 'domare' }, DOMLOOK = { skin: 2, hair: 1, hairCol: 0, beard: 0 };
 PFA.domare = (anim = 'idle', dir = 0, frame = 0) => { if(!ANIM[anim] || anim === 'shout' || anim === 'dive') anim = 'idle'; const n = ANIM[anim]; frame = ((frame | 0) % n + n) % n;
-  return memo('dom|' + anim + '|' + (dir | 0) + '|' + frame, () => { const c = figur({ kit: DOMKIT, look: DOMLOOK, anim, dir, frame }), g = c.getContext('2d');
-    // gula strumpkanter (ritas efteråt, bara när han står eller springer rakt)
-    return c; }); };
+  return memo('dom|' + anim + '|' + (dir | 0) + '|' + frame, () => figur({ kit: DOMKIT, look: DOMLOOK, anim, dir, frame })); };
 const TRKIT = { shirt: 0x3d6cb8, shirt2: 0xfff8ec, shorts: 0x4e5a74, socks: 0x4e5a74, pattern: 'jacka' }, TRLOOK = { skin: 0, hair: 0, hairCol: 5, beard: 1 };
 PFA.tranare = (anim = 'idle', frame = 0) => { if(anim !== 'cheer' && anim !== 'shout') anim = 'idle'; const n = ANIM[anim]; frame = ((frame | 0) % n + n) % n;
   return memo('tr|' + anim + '|' + frame, () => figur({ kit: TRKIT, look: TRLOOK, anim, dir: 0, frame, tranare: true, keps: 0xc23e3a })); };
