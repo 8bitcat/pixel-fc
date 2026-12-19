@@ -1,4 +1,4 @@
-// Statisk server för Toy Tycoon: node tools/serve.mjs [port]  (standard 8974 – aldrig 8792)
+// Statisk server för Pixel FC: node tools/serve.mjs [port]  (standard 8974 – aldrig 8792)
 import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -25,5 +25,5 @@ export function startServer(port = PORT) {
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  startServer().then(() => console.log(`Toy Tycoon: http://127.0.0.1:${PORT}/`));
+  startServer().then(() => console.log(`Pixel FC: http://127.0.0.1:${PORT}/`));
 }

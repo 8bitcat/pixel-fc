@@ -33,7 +33,7 @@ try {
       const page = await br.newPage({ viewport: { width: e.vp[0], height: e.vp[1] }, deviceScaleFactor: e.dpr, isMobile: true, hasTouch: true, locale: lang === 'en' ? 'en-US' : 'sv-SE' });
       const errs = [];
       page.on('pageerror', (x) => errs.push(x.message));
-      await page.addInitScript((l) => { try { localStorage.clear(); localStorage.setItem('toytycoon.lang', l); } catch { /* */ } }, lang);
+      await page.addInitScript((l) => { try { localStorage.clear(); localStorage.setItem('pixelfc.lang', l); } catch { /* */ } }, lang);
       await page.route('https://stats.8bitcat.io/**', (r) => r.fulfill({ status: 204, body: '' }));
       await page.goto(`http://127.0.0.1:${PORT}/index.html`);
       await page.waitForFunction(() => window.__st?.scene === 'start');

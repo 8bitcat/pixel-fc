@@ -1,6 +1,6 @@
 {
-  "appId": "io.eightbitcat.toytycoon",
-  "appName": "Toy Tycoon",
+  "appId": "io.eightbitcat.pixelfc",
+  "appName": "Pixel FC",
   "webDir": "www",
   "backgroundColor": "#100e15",
   "ios": {

@@ -1,16 +1,16 @@
-# Toy Tycoon – servern: tar emot telefonernas pushkoder och skickar «leksaksföretaget väntar»-push till den som
+# Pixel FC – servern: tar emot telefonernas pushkoder och skickar «klubben väntar»-push till den som
 # inte öppnat spelet på länge (Durable Object-larm varje timme). Gratisnivån: Worker + en SQLite-Durable Object + ett larm (ingen cron).
 # Driftsätt: bash tools/server-deploy.sh  (första gången med --secrets). Kontraktet står överst i src/index.js.
 # Hemligheter: APNS_KEY = Apples .p8 (teamnyckeln LSUKCX663J), TEST_NYCKEL = nyckeln för /test/*.
-name = "toytycoon"
+name = "pixelfc"
 main = "src/index.js"
 compatibility_date = "2026-09-01"
 workers_dev = true
-routes = [{ pattern = "toytycoon.8bitcat.io", custom_domain = true }]
+routes = [{ pattern = "pixelfc.8bitcat.io", custom_domain = true }]
 
 [vars]
 TEAM_ID = "GYTVJ3CTBJ"
-TOPIC = "io.eightbitcat.toytycoon"
+TOPIC = "io.eightbitcat.pixelfc"
 APNS_KEY_ID = "LSUKCX663J"
 
 # Ingen cron: kontots fem gratis cron-triggers är slut. Hubben väcker sig själv med ett Durable Object-larm varje timme.

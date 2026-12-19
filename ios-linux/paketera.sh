@@ -1,14 +1,14 @@
 #!/usr/bin/env bash
 # Gör xtools .app till en App Store-ipa: asset-katalog (accord i stället för actool), Info.plist-nycklar som Xcode
 # sätter (DT*), App Store-profil, entitlements och signering med distributionscertifikatet (rcodesign).
-#   bash ios-linux/paketera.sh <signmapp med cert.der + profil.mobileprovision> <privat nyckel (PEM)> [toytycoon]
-# Skriver ~/xt/ut/<APPNAMN>.ipa (variant.sh; ToyTycoon). Nyckeln läses bara av rcodesign,
+#   bash ios-linux/paketera.sh <signmapp med cert.der + profil.mobileprovision> <privat nyckel (PEM)> [pixelfc]
+# Skriver ~/xt/ut/<APPNAMN>.ipa (variant.sh; PixelFC). Nyckeln läses bara av rcodesign,
 # skrivs aldrig ut eller kopieras. accord och rcodesign ligger i ~/bin (PATH via env.sh).
 set -euo pipefail
 SIGN=${1:?signmapp}
 NYCKEL=${2:?nyckel}
 HAR=$(cd "$(dirname "$0")" && pwd)
-. "$HAR/variant.sh" "${3:-toytycoon}"
+. "$HAR/variant.sh" "${3:-pixelfc}"
 REPO=$(cd "$HAR/.." && pwd)
 PROJ="${PROJ:-$HOME/xt/$APPNAMN}"
 UT="${UTMAPP:-$HOME/xt/ut-$APPNAMN}"  # en utmapp per app (två byggen samtidigt)

@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 # Bygger en iOS-app hemma utan Mac – hela kedjan från spelkoden till ett VALID bygge i TestFlight.
 # Körs i WSL Ubuntu, från repot:
-#   bash ios-linux/bygg.sh [toytycoon] [version] [--utan-uppladdning] [--bygge <nr>] [--hoppa-over-windows]
-#   t.ex.  bash ios-linux/bygg.sh                                   Toy Tycoon, version ur app/package.json, laddas upp
-#          bash ios-linux/bygg.sh toytycoon 1.0 --utan-uppladdning stannar vid den signerade ipa:n
+#   bash ios-linux/bygg.sh [pixelfc] [version] [--utan-uppladdning] [--bygge <nr>] [--hoppa-over-windows]
+#   t.ex.  bash ios-linux/bygg.sh                                   Pixel FC, version ur app/package.json, laddas upp
+#          bash ios-linux/bygg.sh pixelfc 1.0 --utan-uppladdning stannar vid den signerade ipa:n
 #   Utan version: app/package.json appVersion. --bygge tvingar byggnumret,
 #   --hoppa-over-windows återanvänder app/ios/App/App från förra körningen.
 # Från Windows (PowerShell):  wsl.exe -d Ubuntu -- bash /mnt/d/GamesProjects/toy-tycoon/ios-linux/bygg.sh
@@ -49,9 +49,9 @@ while [ $# -gt 0 ]; do
   esac
   shift
 done
-[ -n "$VARIANT" ] || VARIANT=toytycoon
+[ -n "$VARIANT" ] || VARIANT=pixelfc
 # ett första argument som ser ut som en version är versionen (bygg.sh 1.0)
-if [[ "$VARIANT" =~ ^[0-9] ]]; then VERSION=$VARIANT; VARIANT=toytycoon; fi
+if [[ "$VARIANT" =~ ^[0-9] ]]; then VERSION=$VARIANT; VARIANT=pixelfc; fi
 if [ -z "$VERSION" ]; then
   VERSION=$(python3 -c "import json,sys; p=json.load(open(sys.argv[1],encoding='utf-8')); print((p.get('appVersions') or {}).get(sys.argv[2]) or p['appVersion'])" \
     "$REPO/app/package.json" "$VARIANT") || { echo "STOPP: ingen version given och ingen i app/package.json"; exit 1; }

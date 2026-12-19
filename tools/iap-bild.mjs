@@ -15,7 +15,7 @@ const srv = await startServer(PORT);
 const browser = await chromium.launch();
 try {
   const page = await browser.newPage({ viewport: { width: 736, height: 414 }, deviceScaleFactor: 3, isMobile: true, hasTouch: true, locale: 'en-US' });
-  await page.addInitScript(() => { try { localStorage.clear(); localStorage.setItem('toytycoon.lang', 'en'); } catch { /* */ } });
+  await page.addInitScript(() => { try { localStorage.clear(); localStorage.setItem('pixelfc.lang', 'en'); } catch { /* */ } });
   await page.route('https://stats.8bitcat.io/**', (r) => r.fulfill({ status: 204, body: '' }));
   await page.goto(`http://127.0.0.1:${PORT}/index.html?testkop=1`);
   await page.waitForFunction(() => window.__st?.scene === 'start');
