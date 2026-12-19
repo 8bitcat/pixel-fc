@@ -6,7 +6,7 @@ import { icon, crest, portraitUrl, iconUrl } from './gfx.js';
 import * as G0 from '../game/sim.js';
 import { DIVS, FORMATION_IDS, MY_KITS, MY_NAMES, ovr, value, wage, slots, fullName, shortName } from '../game/data.js';
 import { minute as matchMinute, playAll, substitute, DUR } from '../game/match.js';
-import { play, music, setMuted, isMuted, setMusicOff, isMusicOff } from '../sound.js';
+import { play, loop, music, setMuted, isMuted, setMusicOff, isMusicOff } from '../sound.js';
 import { PRODUCTS, ORDER, owns } from '../kop.js';
 import { buy, restore, priceText, canBuy, sold } from '../shop.js';
 import { giftReady, preview, claim, CARDS, streakNow, gv } from '../gavor.js';
@@ -524,6 +524,9 @@ export function mountMatch(G) {
     }
   };
   music(null);
+  // avspark, och publiken låter mer ju fler platser arenan har (100 platser = svagt sorl, 3 000+ = full arena)
+  play('whistle');
+  loop('publik', Math.min(1, 0.35 + G0.capacity(G.S) / 4000));
   lastWord.t = 0;
 }
 function tacticsSheet(G, half) {
@@ -564,12 +567,12 @@ export function matchEvent(G, e) {
   const myName = G.S.club.name, opp = M.meta.oppName;
   let txt = null, big = false;
   switch (e.type) {
-    case 'goal': txt = e.own ? t('Självmål! {lag} gör mål', 'Own goal! {lag} score', { lag: mine ? myName : opp }) : t('MÅL! {n}', 'GOAL! {n}', { n: e.name || (mine ? myName : opp) }); big = true; play(mine ? 'star' : 'fel'); if (mine) G.st8('mal'); break;
-    case 'shot': if (e.outcome === 'miss') { txt = t('{n} skjuter utanför', '{n} shoots wide', { n: e.name }); play('tap'); } break;
-    case 'save': txt = t('{n} räddar!', '{n} saves!', { n: e.name }); play('open'); break;
+    case 'goal': txt = e.own ? t('Självmål! {lag} gör mål', 'Own goal! {lag} score', { lag: mine ? myName : opp }) : t('MÅL! {n}', 'GOAL! {n}', { n: e.name || (mine ? myName : opp) }); big = true; play(mine ? 'cheer' : 'ooh'); if (mine) G.st8('mal'); break;
+    case 'shot': play('kick'); if (e.outcome === 'miss') { txt = t('{n} skjuter utanför', '{n} shoots wide', { n: e.name }); play('ooh', { delay: 0.4 }); } break;
+    case 'save': txt = t('{n} räddar!', '{n} saves!', { n: e.name }); play('ooh'); break;
     case 'corner': txt = t('Hörna till {lag}', 'Corner to {lag}', { lag: mine ? myName : opp }); break;
-    case 'half': txt = t('Halvtid', 'Half-time'); break;
-    case 'end': txt = t('Slutsignal!', 'Full time!'); play('bell'); break;
+    case 'half': txt = t('Halvtid', 'Half-time'); play('whistle'); break;
+    case 'end': txt = t('Slutsignal!', 'Full time!'); play('fulltime'); break;
     case 'sub': txt = t('Byte: {a} ut, {b} in', 'Sub: {a} off, {b} on', { a: e.name, b: e.inName }); (M.subbed = M.subbed || []).push(e.pid); break;
     case 'tackle': if (Math.random() < 0.25) txt = t('Bra brytning av {n}', 'Great tackle by {n}', { n: e.name }); break;
     default: break;
@@ -580,7 +583,7 @@ export function matchEvent(G, e) {
   const el = $('#kommentar'); if (!el) return;
   el.textContent = txt; el.className = big ? 'mal' : '';
 }
-export function matchFinal(G) { G.endMatch(); }
+export function matchFinal(G) { loop('publik', 0); G.endMatch(); }
 
 // ---------- matchrapporten ----------
 export function matchReport(G, R) {

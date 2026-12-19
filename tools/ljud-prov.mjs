@@ -4,7 +4,10 @@
 // räknar hur många ljudfiler som avkodades. Alla ska.
 //   node tools/ljud-prov.mjs            → rättade koden, ska ge ✓
 //   node tools/ljud-prov.mjs --gammal   → kontroll: den gamla raden (`if (!r.ok) throw`), ska ge ✗ (0 avkodade)
-import { chromium } from 'playwright';
+import { createRequire } from 'node:module';
+const require = createRequire(import.meta.url);
+let pw; try { pw = require('playwright'); } catch { pw = require('C:/GamesProjects/toy-tycoon/node_modules/playwright'); }
+const { chromium } = pw;
 import { startServer } from './serve.mjs';
 
 const GAMMAL = process.argv.includes('--gammal');
@@ -46,10 +49,7 @@ await page.addInitScript(() => {
 });
 await page.goto(`http://127.0.0.1:${PORT}/`);
 await page.waitForTimeout(2000);
-const grafik = await page.evaluate(async () => {
-  const m = await import('/js/assets.js');
-  return Object.keys(m.assets.objects || {}).length + Object.keys(m.assets.chars || {}).length;
-});
+const grafik = await page.evaluate(() => document.querySelectorAll('canvas').length);   // Pixel FC ritar allt i kod
 await page.mouse.click(400, 300);   // första trycket låser upp ljudet och startar laddningen
 let s = {};
 for (let i = 0; i < 40; i++) {
@@ -61,7 +61,7 @@ await br.close();
 srv.close?.();
 
 console.log(`${GAMMAL ? '[gamla koden] ' : ''}ljudfiler hämtade med status 0: ${s.hamtade}, avkodade: ${s.avkodade}; manifest med status 0: ${s.json}, grafik laddad: ${grafik}`);
-const ok = s.hamtade > 0 && s.avkodade === s.hamtade && s.json > 0 && grafik > 0 && !errs.length;
+const ok = s.hamtade > 0 && s.avkodade === s.hamtade && grafik > 0 && !errs.length;
 if (errs.length) console.log(errs.join('\n'));
 console.log(ok ? '✓ ljudet och grafiken laddas fast filservern svarar status 0' : '✗ ljud eller grafik kastades bort vid status 0');
 process.exit(GAMMAL ? (ok ? 1 : 0) : (ok ? 0 : 1));

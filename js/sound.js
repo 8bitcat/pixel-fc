@@ -29,9 +29,15 @@ const SFX = {
   report: { f: 'betyg', v: 0.55, j: 0 },          // julhandelns rapport (trumvirvel)
   star: { f: 'stjarna', v: 0.55, j: 0 },          // en stjärna i banan (jubel)
   gift: { f: 'gava', v: 0.55, j: 0 },             // dagens belöning
-  fanfare: { f: 'niva', v: 0.55, j: 0 },          // ny fabrik upplåst
+  fanfare: { f: 'niva', v: 0.55, j: 0 },          // uppflyttning
+  // matchen (Stable Audio lokalt, ai-ljud/pixelfc_sfx.py, 19 dec)
+  whistle: { f: 'vissla', v: 0.5, j: 0.03 },       // avspark och halvtid
+  fulltime: { f: 'vissla_slut', v: 0.55, j: 0 },   // slutsignal
+  kick: { f: 'spark', v: 0.45, j: 0.08 },          // skott
+  cheer: { f: 'jubel', v: 0.6, j: 0.02 },          // vårt mål
+  ooh: { f: 'ooh', v: 0.45, j: 0.04 },             // nära, räddning, deras mål
 };
-const LOOPS = {};
+const LOOPS = { publik: { f: 'publik', v: 0.3 } };   // publiken under matchen
 const MUSIC = { dag: { f: 'dag', v: 0.3 }, meny: { f: 'meny', v: 0.32 } };
 
 // ---------- laddning ----------
