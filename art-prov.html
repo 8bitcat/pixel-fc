@@ -1,0 +1,182 @@
+<!doctype html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pixel FC – grafikprov</title>
+<style>
+  html, body { margin: 0; background: #fff4dc; color: #56321e; font: 13px/1.3 "Trebuchet MS", system-ui, sans-serif; }
+  section { display: inline-block; vertical-align: top; margin: 0 0 14px 0; background: #67a63e; min-width: 600px; }
+  section.ui { background: #4c8a36; }
+  section.ljus { background: #fff4dc; }
+  h2 { margin: 0; padding: 8px 12px; font-size: 15px; background: #7c4a2a; color: #fff4dc; border-bottom: 3px solid #fff4dc; }
+  .rad { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px 12px; padding: 10px 12px 4px; }
+  .cell { display: flex; flex-direction: column; align-items: center; gap: 2px; }
+  .cell span, .txt { font-size: 11px; color: #fff8ec; }
+  section.ljus .cell span, section.ljus .txt { color: #56321e; }
+  .txt { padding: 0 12px 8px; }
+  canvas { image-rendering: pixelated; display: block; }
+</style>
+</head>
+<body>
+<script src="js/art/kit.js"></script>
+<script src="js/art/spelare.js"></script>
+<script src="js/art/plan.js"></script>
+<script src="js/art/arena.js"></script>
+<script src="js/art/ui.js"></script>
+<script>
+(function(){
+  const fel = [];
+  window.addEventListener('error', e => fel.push(e.message));
+  // förstorar en canvas med heltal, utan utjämning
+  function stor(c, s = 2){ const o = document.createElement('canvas'); o.width = c.width * s; o.height = c.height * s; const g = o.getContext('2d'); g.imageSmoothingEnabled = false; g.drawImage(c, 0, 0, o.width, o.height); return o; }
+  function sektion(id, rubrik, klass){ const s = document.createElement('section'); s.id = id; if(klass) s.className = klass; const h = document.createElement('h2'); h.textContent = rubrik; s.appendChild(h); document.body.appendChild(s); document.body.appendChild(document.createElement('br')); return s; }
+  function rad(s, text){ const r = document.createElement('div'); r.className = 'rad'; s.appendChild(r); if(text){ const t = document.createElement('div'); t.className = 'txt'; t.textContent = text; s.appendChild(t); } return r; }
+  function visa(r, f, namn, s = 2){ try{ const c = f(); if(!c) throw new Error('ingen canvas'); const d = document.createElement('div'); d.className = 'cell'; d.appendChild(stor(c, s)); if(namn){ const t = document.createElement('span'); t.textContent = namn; d.appendChild(t); } r.appendChild(d); return c; }
+    catch(e){ fel.push((namn || '?') + ': ' + e.message); const d = document.createElement('div'); d.className = 'cell'; d.innerHTML = '<span style="color:#ffd0c0">FEL ' + (namn || '') + '</span>'; r.appendChild(d); } }
+  // en figur på gräs med markskugga, som i spelet
+  function medSkugga(c, w = 10){ const o = document.createElement('canvas'); o.width = c.width; o.height = c.height + 1; const g = o.getContext('2d'); const sk = PFA.skugga(w); g.drawImage(sk, Math.round(8 - w / 2), 21 - sk.height + 1); g.drawImage(c, 0, 0); return o; }
+  const P = window.PFA || {};
+  const KIT = [
+    { shirt: 0x67a63e, shirt2: 0xfff8ec, shorts: 0xfff8ec, socks: 0x67a63e, pattern: 'stripes' },
+    { shirt: 0xc23e3a, shirt2: 0xf6d050, shorts: 0x284a88, socks: 0xc23e3a, pattern: 'plain' },
+    { shirt: 0x3d6cb8, shirt2: 0xfff8ec, shorts: 0x3d6cb8, socks: 0xfff8ec, pattern: 'hoops' },
+    { shirt: 0xf6d050, shirt2: 0x3c3242, shorts: 0x3c3242, socks: 0xf6d050, pattern: 'halves' },
+    { shirt: 0xfff8ec, shirt2: 0xc23e3a, shorts: 0xc23e3a, socks: 0xfff8ec, pattern: 'sash' }
+  ];
+  const KEEPER = { shirt: 0xf6a04a, shirt2: 0x3c3242, shorts: 0x3c3242, socks: 0xf6a04a, pattern: 'plain' };
+  const LOOK = [{ skin: 0, hair: 0, hairCol: 3, beard: 0 }, { skin: 3, hair: 7, hairCol: 0, beard: 0 }, { skin: 2, hair: 4, hairCol: 4, beard: 1 }];
+  const DIR = ['ner', 'upp', 'vänster', 'höger'];
+  const AN = { idle: 2, run: 4, kick: 3, cheer: 4, sad: 2, fall: 2 };
+
+  // ---------- spelare ----------
+  if(P.spelare){
+    for(let k = 0; k < 2; k++){
+      const s = sektion('spelare-' + (k + 1), 'Spelare (js/art/spelare.js) – dräkt ' + (k + 1) + ': alla animationer × riktningar × rutor, 16 × 22 bildpunkter');
+      for(const an in AN){ const r = rad(s, an + ' – ' + AN[an] + ' rutor · ner, upp, vänster, höger');
+        for(let d = 0; d < 4; d++) for(let f = 0; f < AN[an]; f++) visa(r, () => medSkugga(P.spelare(KIT[k], LOOK[(k + d) % 3], an, d, f)), f === 0 ? DIR[d] : ''); }
+    }
+    const s = sektion('spelare-3', 'Utseenden, dräkter, keeper, domare, tränare, boll');
+    let r = rad(s, 'åtta frisyrer × fem hudtoner × sex hårfärger (idle framifrån), med och utan skägg');
+    for(let h = 0; h < 8; h++) visa(r, () => medSkugga(P.spelare(KIT[h % 5], { skin: h % 5, hair: h, hairCol: h % 6, beard: h % 3 === 2 ? 1 : 0 }, 'idle', 0, 0)), ['kort', 'snagg', 'lockigt', 'tofs', 'långt', 'mittbena', 'flint', 'afro'][h]);
+    for(let h = 0; h < 8; h++) visa(r, () => medSkugga(P.spelare(KIT[(h + 2) % 5], { skin: (h + 2) % 5, hair: h, hairCol: (h + 3) % 6, beard: 0 }, 'idle', 3, 0)));
+    for(let h = 0; h < 8; h++) visa(r, () => medSkugga(P.spelare(KIT[(h + 1) % 5], { skin: (h + 4) % 5, hair: h, hairCol: (h + 1) % 6, beard: 0 }, 'idle', 1, 0)));
+    r = rad(s, 'fem mönster: stripes, plain, hoops, halves, sash – fram, bak, sida, spring');
+    for(let k = 0; k < 5; k++){ for(let d = 0; d < 4; d++) visa(r, () => medSkugga(P.spelare(KIT[k], LOOK[k % 3], 'idle', d, 0)), d === 0 ? KIT[k].pattern : ''); visa(r, () => medSkugga(P.spelare(KIT[k], LOOK[k % 3], 'run', 3, 0))); }
+    r = rad(s, 'tredje utseendet: spring höger (4 rutor) och vänster, spark höger');
+    for(let f = 0; f < 4; f++) visa(r, () => medSkugga(P.spelare(KIT[4], LOOK[2], 'run', 3, f)));
+    for(let f = 0; f < 4; f++) visa(r, () => medSkugga(P.spelare(KIT[2], LOOK[1], 'run', 2, f)));
+    for(let f = 0; f < 3; f++) visa(r, () => medSkugga(P.spelare(KIT[3], LOOK[0], 'kick', 3, f)));
+    r = rad(s, 'keeper: idle i 4 riktningar, spring, kasta sig höger och vänster (3 rutor)');
+    for(let d = 0; d < 4; d++) visa(r, () => medSkugga(P.spelare(KEEPER, LOOK[0], 'idle', d, 0, true)));
+    for(let f = 0; f < 4; f++) visa(r, () => medSkugga(P.spelare(KEEPER, LOOK[0], 'run', 3, f, true)));
+    for(let f = 0; f < 3; f++) visa(r, () => medSkugga(P.spelare(KEEPER, LOOK[0], 'dive', 3, f, true)), f ? '' : 'dive →');
+    for(let f = 0; f < 3; f++) visa(r, () => medSkugga(P.spelare(KEEPER, LOOK[1], 'dive', 2, f, true)), f ? '' : 'dive ←');
+    r = rad(s, 'domare: idle i 4 riktningar, spring höger · tränare: idle, cheer, shout');
+    for(let d = 0; d < 4; d++) visa(r, () => medSkugga(P.domare('idle', d, 0)));
+    for(let f = 0; f < 4; f++) visa(r, () => medSkugga(P.domare('run', 3, f)));
+    for(let f = 0; f < 2; f++) visa(r, () => medSkugga(P.tranare('idle', f)), f ? '' : 'tränare');
+    for(let f = 0; f < 4; f++) visa(r, () => medSkugga(P.tranare('cheer', f)));
+    for(let f = 0; f < 2; f++) visa(r, () => medSkugga(P.tranare('shout', f)));
+    r = rad(s, 'boll (4 rutor, ×2 och ×4), skugga 8/12/16, hörnflagga (2 rutor)');
+    for(let f = 0; f < 4; f++) visa(r, () => P.boll(f));
+    for(let f = 0; f < 4; f++) visa(r, () => P.boll(f), '', 4);
+    for(const w of [8, 12, 16]) visa(r, () => P.skugga(w));
+    if(P.hornflagga) for(let f = 0; f < 2; f++) visa(r, () => P.hornflagga(f));
+    if(P.hornflagga) for(let f = 0; f < 2; f++) visa(r, () => P.hornflagga(f), '', 4);
+    r = rad(s, 'porträtt 16 × 16 (×2 och ×4): åtta frisyrer, fem dräkter');
+    for(let h = 0; h < 8; h++) visa(r, () => P.portratt(KIT[h % 5], { skin: h % 5, hair: h, hairCol: h % 6, beard: h % 3 === 2 ? 1 : 0 }));
+    for(let h = 0; h < 8; h++) visa(r, () => P.portratt(KIT[(h + 1) % 5], { skin: (h + 3) % 5, hair: h, hairCol: (h + 2) % 6, beard: h === 0 ? 1 : 0 }), '', 4);
+    // spring i stor skala för att granska rutorna
+    r = rad(s, 'spring ×6 (höger och ner) – för att granska benen');
+    for(let f = 0; f < 4; f++) visa(r, () => P.spelare(KIT[0], LOOK[0], 'run', 3, f), '', 6);
+    for(let f = 0; f < 4; f++) visa(r, () => P.spelare(KIT[0], LOOK[0], 'run', 0, f), '', 6);
+    visa(r, () => P.spelare(KIT[1], LOOK[1], 'idle', 0, 0), '', 6); visa(r, () => P.spelare(KIT[1], LOOK[1], 'idle', 3, 0), '', 6); visa(r, () => P.spelare(KIT[1], LOOK[1], 'idle', 1, 0), '', 6);
+  }
+
+  // ---------- planen ----------
+  if(P.plan){
+    for(let n = 0; n < 5; n++){ const s = sektion('plan-' + n, 'Matchplanen (js/art/plan.js) – nivå ' + n + ', 360 × 560 bildpunkter, med målramar, hörnflaggor och spelare ovanpå'); s.style.minWidth = '0';
+      const r = rad(s);
+      visa(r, () => { const c = document.createElement('canvas'); c.width = 360; c.height = 560; const g = c.getContext('2d'); g.drawImage(P.plan(n), 0, 0);
+        const sk = P.skugga(10), lag = (kit, look, x, y, an, d, f, kp) => { g.drawImage(sk, x - 5, y - 2); g.drawImage(P.spelare(kit, look, an, d, f, kp), x - 8, y - 20); };
+        lag(KEEPER, LOOK[0], 180, 30, 'idle', 0, 0, true); lag(KIT[0], LOOK[0], 120, 150, 'run', 3, 0); lag(KIT[0], LOOK[1], 240, 200, 'run', 0, 1); lag(KIT[0], LOOK[2], 180, 270, 'kick', 3, 1);
+        lag(KIT[1], LOOK[1], 200, 300, 'run', 2, 2); lag(KIT[1], LOOK[0], 100, 380, 'idle', 1, 0); lag(KIT[1], LOOK[2], 260, 420, 'run', 1, 3); lag(KEEPER, LOOK[1], 170, 536, 'idle', 1, 0, true);
+        g.drawImage(P.domare('run', 3, 1), 150 - 8, 240 - 20); g.drawImage(P.boll(0), 190, 262);
+        const mu = P.malram(true, n), mn = P.malram(false, n); g.drawImage(mu, P.MAL.upp.x, P.MAL.upp.y); g.drawImage(mn, P.MAL.ner.x, P.MAL.ner.y);
+        const hf = P.hornflagga(0); for(const [x, y] of [[10, 17], [349, 17], [10, 541], [349, 541]]) g.drawImage(hf, x - 1, y - 10);
+        return c; }, '', n === 0 || n === 4 ? 2 : 1);
+    }
+    const s = sektion('plan-delar', 'Plandelar: målramar (uppe/nere, nivå 0 och 4), hörnflagga, reklamskyltar');
+    let r = rad(s);
+    for(const n of [0, 4]){ visa(r, () => P.malram(true, n), 'malram(true, ' + n + ')', 4); visa(r, () => P.malram(false, n), 'malram(false, ' + n + ')', 4); }
+    r = rad(s, 'reklam(i, 48) i = 0..5 och reklam(i, 96)');
+    for(let i = 0; i < 6; i++) visa(r, () => P.reklam(i, 48), '' + i, 2);
+    for(let i = 0; i < 6; i++) visa(r, () => P.reklam(i, 96), '', 2);
+    for(let i = 0; i < 3; i++) visa(r, () => P.reklam(i, 48), '', 4);
+  }
+
+  // ---------- arenan ----------
+  if(P.byggnad){
+    const TYP = ['lang', 'kort', 'kiosk', 'klubbhus', 'traning', 'akademi', 'ljus', 'parkering', 'butik'];
+    for(const t of TYP){ const s = sektion('arena-' + t, 'Arenan (js/art/arena.js) – byggnad «' + t + '», nivå 0–5');
+      const r = rad(s); for(let n = 0; n <= 5; n++) visa(r, () => P.byggnad(t, n), 'nivå ' + n, t === 'lang' ? 2 : 2); }
+    let s = sektion('arena-natur', 'Kartplan nivå 0–4, mark, stig, natur, publik');
+    let r = rad(s); for(let n = 0; n < 5; n++) visa(r, () => P.kartplan(n), 'kartplan ' + n);
+    r = rad(s); visa(r, () => P.mark(160, 64, 1), 'mark(160, 64, 1)'); visa(r, () => P.stig(96, 16), 'stig(96, 16)'); visa(r, () => P.stig(16, 64), 'stig(16, 64)');
+    r = rad(s); for(let i = 0; i < 3; i++) visa(r, () => P.natur('trad', i), 'träd ' + i); for(let i = 0; i < 2; i++) visa(r, () => P.natur('buske', i), 'buske'); visa(r, () => { const c = document.createElement('canvas'); c.width = 64; c.height = 12; const g = c.getContext('2d'); for(let i = 0; i < 4; i++) g.drawImage(P.natur('staket', i), i * 16, 0); return c; }, 'staket × 4'); visa(r, () => P.natur('ko', 0), 'ko'); visa(r, () => P.natur('ko', 1), 'ko');
+    r = rad(s, 'publik(12, seed, ruta, dräkt): ruta 0 och 1 (jubel), ×2 och ×4');
+    for(let f = 0; f < 2; f++) visa(r, () => P.publik(12, 3, f, KIT[0])); for(let f = 0; f < 2; f++) visa(r, () => P.publik(12, 8, f, KIT[1])); for(let f = 0; f < 2; f++) visa(r, () => P.publik(8, 5, f, KIT[0]), '', 4);
+    // hela startskärmen i liten skala: så här sitter delarna ihop
+    s = sektion('arena-scen', 'Startskärmen – provuppställning på nivå 1, 3 och 5 (planen i mitten, byggnaderna runt om, publik på läktarna)');
+    r = rad(s);
+    for(const n of [1, 3, 5]) visa(r, () => { const W = 320, H = 300, c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d');
+      g.drawImage(P.mark(W, H, 7), 0, 0); const px = 85, py = 110, pn = Math.min(4, n - 1 + (n > 3 ? 0 : 0));
+      g.drawImage(P.stig(W, 12), 0, 262);
+      g.drawImage(P.byggnad('lang', n), px, py - 42);
+      const kort = P.byggnad('kort', n); g.drawImage(kort, px - 34, py); g.save(); g.translate(px + 150 + 34, py); g.scale(-1, 1); g.drawImage(kort, 0, 0); g.restore();
+      g.drawImage(P.kartplan(Math.min(4, n - 1)), px, py);
+      if(P.platser){ let i = 0; for(const q of P.platser('lang', n)){ const k = Math.floor(q.w / 6); if(k > 0) g.drawImage(P.publik(k, 11 + i++, 0, KIT[0]), px + q.x, py - 42 + q.y - 8); }
+        for(const q of P.platser('kort', n)){ const k = Math.floor(q.w / 6); if(k > 0){ g.drawImage(P.publik(k, 31 + i++, 0, KIT[0]), px - 34 + q.x, py + q.y - 8); g.drawImage(P.publik(k, 61 + i, 0, KIT[1]), px + 150 + 34 - q.x - q.w, py + q.y - 8); } } }
+      for(const [x, y] of [[px - 30, py - 50], [px + 168, py - 50], [px - 30, py + 60], [px + 168, py + 60]]) g.drawImage(P.byggnad('ljus', n), x, y);
+      g.drawImage(P.byggnad('klubbhus', n), 4, 4); g.drawImage(P.byggnad('kiosk', n), 250, 14); g.drawImage(P.byggnad('butik', n), 276, 60);
+      g.drawImage(P.byggnad('traning', n), 8, 212); g.drawImage(P.byggnad('akademi', n), 86, 212); g.drawImage(P.byggnad('parkering', n), 240, 216);
+      g.drawImage(P.natur('trad', 1), 150, 208); g.drawImage(P.natur('trad', 2), 196, 214); g.drawImage(P.natur('buske', 0), 136, 240); for(let i = 0; i < 6; i++) g.drawImage(P.natur('staket', i), 224 + i * 16, 284);
+      if(n === 1) g.drawImage(P.natur('ko', 0), 180, 262);
+      return c; }, 'nivå ' + n);
+  }
+
+  // ---------- UI ----------
+  if(P.ikon){
+    const NAMN = ['mynt', 'boll', 'pokal', 'sko', 'visselpipa', 'troja', 'stjarna', 'las', 'gava', 'butik', 'kugghjul', 'kalender', 'kon', 'hammare', 'tabell', 'spela', 'paus', 'snabb', 'pil_upp', 'pil_ner', 'hjarta', 'blixt', 'skold', 'svard', 'vag', 'fler', 'dela', 'notis', 'ljud', 'musik', 'sprak', 'guld', 'scout', 'akademi', 'tranare', 'kassa', 'kiosk', 'klubbhus', 'tribun', 'ljus', 'parkering', 'fanshop', 'stopp'];
+    let s = sektion('ui-ikoner', 'UI (js/art/ui.js) – alla ikoner 16 × 16 med sel-out, ×2 (som i spelet) och ×4', 'ui');
+    let r = rad(s); for(const n of NAMN) visa(r, () => P.ikon(n), n);
+    r = rad(s); for(const n of NAMN) visa(r, () => P.ikon(n), '', 4);
+    s = sektion('ui-ikoner-ljus', 'Ikonerna på pergament', 'ljus'); r = rad(s); for(const n of NAMN) visa(r, () => P.ikon(n), n, 3);
+    s = sektion('ui-delar', 'Paneler, knappar, flikar, band, resultattavla, emblem, konfetti', 'ui');
+    r = rad(s, 'panel() och panelMork() 24 × 24 – och 9-delade till 96 × 64 (8 bp kant)');
+    const nio = (c, k, w, h) => { const o = document.createElement('canvas'); o.width = w; o.height = h; const g = o.getContext('2d'), W = c.width, H = c.height;
+      const xs = [[0, k, 0, k], [k, W - 2 * k, k, w - 2 * k], [W - k, k, w - k, k]], ys = [[0, k, 0, k], [k, H - 2 * k, k, h - 2 * k], [H - k, k, h - k, k]];
+      g.imageSmoothingEnabled = false; for(const [sx, sw, dx, dw] of xs) for(const [sy, sh, dy, dh] of ys) g.drawImage(c, sx, sy, sw, sh, dx, dy, dw, dh); return o; };
+    visa(r, () => P.panel(), 'panel', 4); visa(r, () => P.panelMork(), 'panelMork', 4); visa(r, () => nio(P.panel(), 8, 96, 64), '9-delad'); visa(r, () => nio(P.panelMork(), 8, 96, 64), '9-delad');
+    r = rad(s, 'knapp(färg, tryckt) 24 × 16 – uppe och nedtryckt, och 9-delad till 80 × 20 (6 bp kant)');
+    for(const f of ['gron', 'gul', 'rod', 'bla', 'tra']){ visa(r, () => P.knapp(f, false), f, 4); visa(r, () => P.knapp(f, true), '', 4); }
+    r = rad(s); for(const f of ['gron', 'gul', 'rod', 'bla', 'tra']){ visa(r, () => nio(P.knapp(f, false), 6, 80, 20)); visa(r, () => nio(P.knapp(f, true), 6, 80, 20)); }
+    r = rad(s, 'flik(aktiv), band(w), tavla(w, h) med siffror och kolon');
+    visa(r, () => P.flik(true), 'aktiv', 4); visa(r, () => P.flik(false), 'vilande', 4); visa(r, () => P.band(80), 'band(80)'); visa(r, () => P.band(140), 'band(140)');
+    visa(r, () => { const c = document.createElement('canvas'); c.width = 64; c.height = 20; const g = c.getContext('2d'); g.drawImage(P.tavla(64, 20), 0, 0); g.drawImage(P.siffra(2), 18, 6); g.drawImage(P.kolon(), 29, 6); g.drawImage(P.siffra(1), 39, 6); g.drawImage(P.emblem(KIT[0], 0, 1), 0, 2, 16, 16); return c; }, 'tavla(64, 20)', 4);
+    r = rad(s); for(let n = 0; n < 10; n++) visa(r, () => P.siffra(n), '', 4); visa(r, () => P.kolon(), '', 4);
+    r = rad(s, 'emblem(dräkt, form 0–2, seed) – sköld, rund, diamant × symbolerna');
+    for(let i = 0; i < 18; i++) visa(r, () => P.emblem(KIT[i % 5], i % 3, i), '', 2);
+    for(let i = 0; i < 6; i++) visa(r, () => P.emblem(KIT[i % 5], i % 3, i), '', 4);
+    r = rad(s, 'konfetti(ruta) 4 × 4'); for(let i = 0; i < 12; i++) visa(r, () => P.konfetti(i), '', 4);
+    s = sektion('ui-appikon', 'Appikonen – ritad i 128 × 128 bildpunkter (appikon() ger 1024 × 1024)', 'ui');
+    r = rad(s); visa(r, () => { const big = P.appikon(), c = document.createElement('canvas'); c.width = 512; c.height = 512; const g = c.getContext('2d'); g.imageSmoothingEnabled = false; g.drawImage(big, 0, 0, 512, 512); c.dataset.kalla = big.width + 'x' + big.height; return c; }, '1024 × 1024 visad i 512', 1);
+  }
+
+  window.ARTFEL = fel; window.ARTKLAR = true;
+  if(fel.length){ const d = document.createElement('pre'); d.id = 'fel'; d.style.cssText = 'color:#8c2636;padding:12px'; d.textContent = 'FEL:\n' + fel.join('\n'); document.body.prepend(d); }
+})();
+</script>
+</body>
+</html>
