@@ -333,7 +333,7 @@ export function applyMatch(S, M) {
   const [gf, ga] = R.score;
   const win = gf > ga, draw = gf === ga;
   const D = DIVS[S.div];
-  const report = { type: nm.type, opp: nm.opp, oppName: nm.oppName, home: nm.home, score: [gf, ga], win, draw, money: {}, events: R.events, stats: R.stats, ratings: R.ratings.filter((x) => x.team === 0), round: S.round, season: S.season };
+  const report = { type: nm.type, opp: nm.opp, oppName: nm.oppName, home: nm.home, score: [gf, ga], win, draw, money: {}, events: R.events, stats: R.stats, an: R.an, ratings: R.ratings.filter((x) => x.team === 0), round: S.round, season: S.season };
   // pengar
   let ticket = 0, kiosk = 0;
   if (nm.home) {

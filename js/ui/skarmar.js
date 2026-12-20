@@ -695,9 +695,10 @@ export function mountMatch(G) {
   const home = meta.home;
   root.innerHTML = `
   <div id="mhud">
-    <div class="tavla"><span class="lagn h">${esc(home ? G.S.club.name : meta.oppName)}</span><span class="res" id="m-res">0–0</span><span class="lagn">${esc(home ? meta.oppName : G.S.club.name)}</span><span class="min" id="m-min">1'</span></div>
-    <div id="kommentar">${meta.type === 'cup' ? t('Cupmatch!', 'Cup match!') + ' ' : ''}${t('Avspark!', 'Kick-off!')}</div>
+    <div class="tavla"><span class="lagn">${esc(home ? G.S.club.name : meta.oppName)}</span><span class="res" id="m-res0">0</span><span class="min" id="m-min">1'</span>
+      <span class="lagn b">${esc(home ? meta.oppName : G.S.club.name)}</span><span class="res" id="m-res1">0</span></div>
   </div>
+  <div id="kommentar">${meta.type === 'cup' ? t('Cupmatch!', 'Cup match!') + ' ' : ''}${t('Avspark!', 'Kick-off!')}</div>
   <div id="mbott">
     <button class="knapp" id="m-taktik" data-m="taktik">${icon('visselpipa', 1)} ${t('Taktik', 'Tactics')}</button>
     <button class="knapp" id="m-fart" data-m="fart">${icon('snabb', 1)} <span>×1</span></button>
@@ -762,7 +763,7 @@ export function matchTick(G) {
   const { M } = G.match;
   const meta = M.meta, home = meta.home;
   const s = home ? M.score : [M.score[1], M.score[0]];
-  const r = $('#m-res'); if (r) r.textContent = `${s[0]}–${s[1]}`;
+  const r0 = $('#m-res0'), r1 = $('#m-res1'); if (r0) { r0.textContent = s[0]; r1.textContent = s[1]; }
   const m = $('#m-min'); if (m) m.textContent = (M.state === 'half' ? t('HT', 'HT') : M.done ? t('Slut', 'FT') : matchMinute(M) + "'");
   if (M.pauseHalf && !G.match.halfShown) { G.match.halfShown = true; play('bell'); tacticsSheet(G, true); }
 }
@@ -808,13 +809,18 @@ export function matchReport(G, R) {
   const goals = R.events.filter((e) => e.type === 'goal');
   const mvp = R.ratings.slice().sort((a, b) => b.rating - a.rating)[0];
   const mvpP = S.squad.find((p) => p.id === mvp?.id);
+  let tab = 'res';
   sheet(res, R.win ? 'pokal' : R.draw ? 'vag' : 'boll', (acts) => {
     acts.ok = () => closeSheet();
+    acts.tab = (el) => { tab = el.dataset.t; play('click'); rerender(); };
     const money = R.money;
-    return `<p class="mitt stor">${esc(R.home ? S.club.name : R.oppName)} ${sc[0]}–${sc[1]} ${esc(R.home ? R.oppName : S.club.name)}</p>
+    const tabs = `<div class="flikar"><button id="rt-res" class="${tab === 'res' ? 'akt' : ''}" data-act="tab" data-t="res">${t('Resultat', 'Result')}</button><button id="rt-analys" class="${tab === 'analys' ? 'akt' : ''}" data-act="tab" data-t="analys">${t('Matchanalys', 'Match analysis')}</button></div>`;
+    const ok = `<p><button class="knapp gron" id="rapport-ok" data-act="ok" style="width:100%;min-height:52px">${t('Fortsätt', 'Continue')}</button></p>`;
+    if (tab === 'analys') return tabs + matchAnalysis(S, R) + ok;
+    return tabs + `<p class="mitt stor">${esc(R.home ? S.club.name : R.oppName)} ${sc[0]}–${sc[1]} ${esc(R.home ? R.oppName : S.club.name)}</p>
       <div class="mal-lista">${goals.map((e) => `<div class="rad" style="padding:3px 4px">${icon('boll', 1)} <span class="txt">${e.min}' ${esc(e.name || '')}</span><small>${e.team === 0 ? esc(S.club.name) : esc(R.oppName)}</small></div>`).join('') || `<p class="tom">${t('Inga mål', 'No goals')}</p>`}</div>
       <p class="liten mitt">${t('Skott {a}–{b} · bollinnehav {p} %', 'Shots {a}–{b} · possession {p}%', { a: R.stats[0].shots, b: R.stats[1].shots, p: R.stats[0].possPct })}</p>
-      <p class="liten mitt">${t('Frisparkar {a}–{b}', 'Fouls {a}–{b}', { a: R.stats[0].fouls, b: R.stats[1].fouls })} · ${KORT('y')} ${R.stats[0].yellows}–${R.stats[1].yellows} · ${KORT('r')} ${R.stats[0].reds}–${R.stats[1].reds} · ${t('Dribblingar {a}–{b}', 'Dribbles {a}–{b}', { a: R.stats[0].dribbles, b: R.stats[1].dribbles })}</p>
+      <p class="liten mitt">${t('Frisparkar {a}–{b}', 'Fouls {a}–{b}', { a: R.stats[0].fouls, b: R.stats[1].fouls })} · ${KORT('y')} ${R.stats[0].yellows}–${R.stats[1].yellows} · ${KORT('r')} ${R.stats[0].reds}–${R.stats[1].reds}</p>
       ${(R.cards || []).map((c) => { const p = S.squad.find((q) => q.id === c.id); if (!p) return ''; return `<div class="rad" style="padding:3px 4px">${KORT(c.r ? 'r' : 'y')}<span class="txt">${esc(shortName(p))}${c.r ? `<small class="fel">${t('Rött kort: avstängd nästa match', 'Red card: suspended for the next match')}</small>` : c.five ? `<small class="fel">${t('Femte gula: avstängd nästa match', 'Fifth yellow: suspended for the next match')}</small>` : ''}</span></div>`; }).join('')}
       ${(R.injured || []).map((x) => { const p = S.squad.find((q) => q.id === x.id); if (!p) return ''; return `<div class="rad" style="padding:3px 4px">${SKADA}<span class="txt">${esc(shortName(p))}<small class="fel">${x.games === 1 ? t('Skadad: borta 1 match', 'Injured: out for 1 match') : t('Skadad: borta {n} matcher', 'Injured: out for {n} matches', { n: x.games })}</small></span></div>`; }).join('')}
       ${mvpP ? `<div class="rad"><span>${icon('stjarna')}</span><span class="txt"><b>${t('Matchens lirare: {n}', 'Player of the match: {n}', { n: esc(fullName(mvpP)) })}</b><small>${t('Betyg {r}', 'Rating {r}', { r: mvp.rating })}</small></span></div>` : ''}
@@ -826,12 +832,43 @@ export function matchReport(G, R) {
         <div class="rad" style="padding:2px 4px"><span class="txt">${t('Löner', 'Wages')}</span><b style="color:#c23e3a">−${num(money.wages)}</b></div>
         <div class="rad" style="padding:2px 4px"><span class="txt"><b>${t('Totalt', 'Total')}</b></span><b>${money.net >= 0 ? '+' : '−'}${num(Math.abs(money.net))}</b></div>
       </div>
-      <p><button class="knapp gron" id="rapport-ok" data-act="ok" style="width:100%;min-height:52px">${t('Fortsätt', 'Continue')}</button></p>`;
+      ${ok}`;
   }, {
     name: 'rapport',
     onClose: () => afterReport(G, R),
   });
   play(R.win ? 'fanfare' : 'click');
+}
+// matchanalysen: lagen mot varandra (lyckade av alla försök) och vad varje egen spelare gjorde
+function matchAnalysis(S, R) {
+  const [a, b] = R.stats, pct = (x, y) => (y ? Math.round((x / y) * 100) : 0);
+  const bar = (x, y) => { const sum = x + y; const l = sum ? Math.round((x / sum) * 100) : 50; return `<div class="jmf-bar"><i style="width:${l}%"></i><i style="width:${100 - l}%"></i></div>`; };
+  // en rad: vårt värde, rubriken, deras värde, och stapeln
+  const row = (label, x, y, xs = x, ys = y, sub = '') => `<div class="jmf"><div class="jmf-rad"><b>${xs}</b><span>${label}${sub ? `<small>${sub}</small>` : ''}</span><b>${ys}</b></div>${bar(x, y)}</div>`;
+  const of = (ok, n) => `${ok}/${n}`;
+  const lag = `<div class="jmf-rad jmf-lag"><b>${esc(S.club.name)}</b><span></span><b>${esc(R.oppName)}</b></div>`;
+  const rows = [
+    row(t('Bollinnehav', 'Possession'), a.possPct, b.possPct, a.possPct + ' %', b.possPct + ' %'),
+    row(t('Lyckade passningar', 'Completed passes'), a.passOk, b.passOk, of(a.passOk, a.passes), of(b.passOk, b.passes), `${pct(a.passOk, a.passes)} % – ${pct(b.passOk, b.passes)} %`),
+    row(t('Lyckade tacklingar', 'Successful tackles'), a.tklOk, b.tklOk, of(a.tklOk, a.tkl), of(b.tklOk, b.tkl)),
+    row(t('Lyckade finter', 'Successful dribbles'), a.dribbles, b.dribbles, of(a.dribbles, a.drAtt), of(b.dribbles, b.drAtt)),
+    row(t('Skott på mål', 'Shots on target'), a.onT, b.onT, of(a.onT, a.shots), of(b.onT, b.shots)),
+    row(t('Frisparkar emot', 'Fouls'), a.fouls, b.fouls),
+    row(t('Hörnor', 'Corners'), a.corners, b.corners),
+    row(t('Inkast', 'Throw-ins'), a.throws, b.throws),
+    row(`${KORT('y')} ${t('Gula kort', 'Yellow cards')}`, a.yellows, b.yellows),
+    row(`${KORT('r')} ${t('Röda kort', 'Red cards')}`, a.reds, b.reds),
+  ].join('');
+  // egna spelare: alla som spelade (även de som byttes ut), målvakt först, sedan efter position
+  const an = R.an || {}, rat = Object.fromEntries((R.ratings || []).map((x) => [x.id, x.rating]));
+  const ids = [...new Set([...(R.ratings || []).map((x) => x.id), ...Object.keys(an).filter((k) => an[k].team === 0).map(Number)])];
+  const ps = ids.map((id) => S.squad.find((p) => p.id === id)).filter(Boolean).sort((p, q) => 'GDMF'.indexOf(p.pos[0]) - 'GDMF'.indexOf(q.pos[0]));
+  const z = { pa: 0, pk: 0, ta: 0, tk: 0, da: 0, dk: 0, sa: 0, so: 0 };
+  const cell = (ok, n) => (n ? `${ok}/${n}` : '–');
+  const table = `<table class="tabell analys"><tr><th></th><th>${t('Pass', 'Pass')}</th><th>${t('Tackl.', 'Tackl.')}</th><th>${t('Finter', 'Dribb.')}</th><th>${t('Skott', 'Shots')}</th><th>${t('Betyg', 'Rating')}</th></tr>` +
+    ps.map((p) => { const x = an[p.id] || z; return `<tr><td class="namn">${esc(shortName(p))}</td><td>${cell(x.pk, x.pa)}</td><td>${cell(x.tk, x.ta)}</td><td>${cell(x.dk, x.da)}</td><td>${cell(x.so, x.sa)}</td><td>${rat[p.id] != null ? rat[p.id] : '–'}</td></tr>`; }).join('') + '</table>';
+  return `<p class="liten mitt" style="margin:0 0 4px">${t('Lyckade av alla försök', 'Successful out of all attempts')}</p>${lag}${rows}
+    <h3 style="margin:8px 0 2px">${t('Dina spelare', 'Your players')}</h3><p class="liten" style="margin:0 0 2px">${t('Skott = på mål av alla skott.', 'Shots = on target out of all shots.')}</p>${table}`;
 }
 // efter matchrapporten: landslaget, notisfrågan, erbjudandet, säsongsslutet – högst en ruta i taget
 function afterReport(G, R) {

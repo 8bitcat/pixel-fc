@@ -97,10 +97,14 @@ export function makeMatchView(M, opt = {}) {
       if (e.type === 'red') { const s = M.off.find((q) => q.p.id === e.pid); if (s) V.leaving.push({ s, x: s.x, y: s.y, at: 0, t: 2.6 }); }
     }
     refStep(Math.min(0.1, dt * (V.speed || 1)));
-    // kameran mot bollen (lite framför i anfallsriktningen), mjukt
+    // kameran mot bollen (lite framför i anfallsriktningen), mjukt. Vid skott och mål mot målet, så att hela målet syns.
     const b = M.ball, lead = b.owner ? (b.owner.team === 0 ? -6 : 6) : 0;
-    V.cam.x += (b.x - V.cam.x) * Math.min(1, dt * 3);
-    V.cam.y += (b.y + lead - V.cam.y) * Math.min(1, dt * 2.6);
+    const sh = b.shot && !b.shot.done ? b.shot : null;
+    const ty = sh ? (sh.team === 0 ? 0 : PL) : M.state === 'goal' ? (M.celebrate === 0 ? 0 : PL) : b.y + lead;
+    const tx = sh || M.state === 'goal' ? PW / 2 : b.x;   // målet mitt i bild, fritt från resultatrutan i hörnet
+    const fast = sh || M.state === 'goal' ? 4.5 : 2.6;
+    V.cam.x += (tx - V.cam.x) * Math.min(1, dt * 3);
+    V.cam.y += (ty - V.cam.y) * Math.min(1, dt * fast);
     for (const c of V.confetti) { c.vy += 60 * dt; c.x += c.vx * dt; c.y += c.vy * dt; c.life -= dt; }
     V.confetti = V.confetti.filter((c) => c.life > 0);
     if (V.shake > 0) V.shake -= dt;
@@ -110,14 +114,16 @@ export function makeMatchView(M, opt = {}) {
     V.shake = 0.35;
   };
   // ritar matchen i canvasen (k = canvaspixlar per bildpunkt)
-  V.draw = (ctx, cw, ch, k, topPad = 0) => {
+  // topPad/botPad: hur mycket av skärmen (i bildpunkter) som täcks upptill och nedtill (klockan, knapparna)
+  V.draw = (ctx, cw, ch, k, topPad = 0, botPad = 0) => {
     ctx.imageSmoothingEnabled = false;
     const vw = cw / k, vh = ch / k;
     const plan = spr('plan:' + pitchLvl, () => art('plan', pitchLvl));
     // kameran i bildpunkter, inom planen
-    let cx = bx(V.cam.x) - vw / 2, cy = by(V.cam.y) - vh / 2 - topPad / 2;
+    // kameran mitt i den fria ytan mellan klockan och knapparna; planens kant får gå ända fram till dem
+    let cx = bx(V.cam.x) - vw / 2, cy = by(V.cam.y) - topPad - (vh - topPad - botPad) / 2;
     cx = vw >= plan.width ? (plan.width - vw) / 2 : Math.max(0, Math.min(plan.width - vw, cx));
-    cy = vh >= plan.height ? (plan.height - vh) / 2 : Math.max(-topPad, Math.min(plan.height - vh + 30, cy));
+    cy = vh - topPad - botPad >= plan.height ? (plan.height - vh + botPad - topPad) / 2 : Math.max(-topPad, Math.min(plan.height - vh + botPad, cy));
     if (V.shake > 0) { cx += (Math.random() - 0.5) * 3; cy += (Math.random() - 0.5) * 3; }
     cx = Math.round(cx); cy = Math.round(cy);
     ctx.fillStyle = '#4c8a36'; ctx.fillRect(0, 0, cw, ch);
@@ -185,8 +191,10 @@ export function makeMatchView(M, opt = {}) {
     for (const [im, x, y] of over) ctx.drawImage(im, x, y);
     // målramarna ovanpå
     const top = spr('mr1', () => art('malram', true)), bot = spr('mr0', () => art('malram', false));
-    ctx.drawImage(top, Math.round(bx(PW / 2) - top.width / 2), OY - top.height + 2);
-    ctx.drawImage(bot, Math.round(bx(PW / 2) - bot.width / 2), OY + PL * PPM - 2);
+    // samma plats som ramarna i planbilden (PFA.MAL), annars syns två ribbor
+    const MAL = window.PFA.MAL;
+    ctx.drawImage(top, MAL.upp.x, MAL.upp.y);
+    ctx.drawImage(bot, MAL.ner.x, MAL.ner.y);
     // konfetti (i skärmens bildpunkter, inte planens)
     ctx.setTransform(k, 0, 0, k, 0, 0);
     for (const c of V.confetti) { const im = spr('kf' + c.f, () => art('konfetti', c.f)); ctx.drawImage(im, Math.round(c.x * vw / 220), Math.round(c.y)); }

@@ -35,6 +35,14 @@ function resize() {
   const css = window.innerWidth >= 700 ? 3 : 2;
   K = Math.max(1, Math.round(css * dpr));
 }
+// matchens fria yta i bildpunkter: upptill under resultatrutan (så att hela det övre målet syns), nedtill kommentaren och knapparna
+function matchPads() {
+  const h = document.getElementById('mhud'), c = document.getElementById('kommentar');
+  if (!h || !c) return null;
+  const top = h.getBoundingClientRect().bottom + 2;
+  const bot = window.innerHeight - c.getBoundingClientRect().top + 4;
+  return [top * dpr / K, bot * dpr / K];
+}
 window.addEventListener('resize', resize);
 window.addEventListener('orientationchange', () => setTimeout(resize, 200));
 resize();
@@ -106,7 +114,10 @@ function frame(now) {
   if (G.scene === 'match' && G.match) {
     const { M, V } = G.match;
     V.update(dt);
-    V.draw(ctx, cw, ch, K, 30);
+    const pk = cw + 'x' + ch;   // räknas om när skärmen vrids eller ändrar storlek
+    if (G.match.padsKey !== pk || !G.match.pads) { G.match.pads = matchPads(); G.match.padsKey = pk; }
+    const pads = G.match.pads || [30, 40];
+    V.draw(ctx, cw, ch, K, pads[0], pads[1]);
     UI.matchTick(G);
     if (M.done && !G.match.endT) G.match.endT = now;
     if (G.match?.endT && now - G.match.endT > 1600 && !G.match.ended) { G.match.ended = true; UI.matchFinal(G); }

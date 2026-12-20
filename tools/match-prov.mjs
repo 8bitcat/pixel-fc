@@ -1,7 +1,7 @@
 // Provkör matchmotorn utan grafik: många matcher mellan lag av olika styrka. Visar snittmål, skott, bollinnehav,
 // hur ofta det bättre laget vinner och att samma seed ger samma match.
 //   node tools/match-prov.mjs [antal]
-import { createMatch, playAll, quickResult } from '../js/game/match.js';
+import { createMatch, playAll, quickResult, step } from '../js/game/match.js';
 import { makeSquad, rng } from '../js/game/data.js';
 
 const N = +process.argv[2] || 200;
@@ -46,6 +46,23 @@ function disc(label, n, opt = {}) {
   }
   const f = (x) => (x / n).toFixed(2);
   console.log(`${label}: frisparkar ${f(k.fouls)} · gula ${f(k.yellows)} · röda ${f(k.reds)} · straffar ${f(k.pen)} · skador ${f(k.inj)} · dribblingar ${f(k.dribbles)} · inkast ${f(k.throws)} · frisparksskott ${f(k.fkShot)} (i muren ${f(k.wall)}) · mål ${f(k.goals)}`);
+}
+// matchanalysen och avsparken: andel lyckade, och hur länge avsparken väntar på att alla ska vara hemma
+{
+  const k = { passes: 0, passOk: 0, tkl: 0, tklOk: 0, drAtt: 0, dribbles: 0, shots: 0, onT: 0 }, wait = []; let fel = 0, ko = 0;
+  for (let i = 0; i < N; i++) {
+    const M = createMatch(team(45, 1000 + i, 'bal', '4-4-2'), team(45, 5000 + i, 'bal', '4-4-2'), 77 + i);
+    while (!M.done) {
+      if (M.state === 'half' && M.pauseHalf) M.pauseHalf = false;
+      const before = M.state; step(M);
+      if (before === 'kickoff' && M.state === 'play' && M.t > 1) { ko++; wait.push(M.koWait); fel += M.pl.filter((s) => (s.team === 0 ? s.y < 52.5 : s.y > 52.5)).length; }
+    }
+    for (const t of [0, 1]) for (const q of Object.keys(k)) k[q] += M.stats[t][q];
+  }
+  const pc = (a, b) => `${(k[a] / N / 2).toFixed(1)}/${(k[b] / N / 2).toFixed(1)} (${Math.round(k[a] / k[b] * 100)} %)`;
+  console.log(`analys per lag: passningar ${pc('passOk', 'passes')} · tacklingar ${pc('tklOk', 'tkl')} · finter ${pc('dribbles', 'drAtt')} · skott på mål ${pc('onT', 'shots')}`);
+  wait.sort((a, b) => a - b);
+  console.log(`avsparkar efter mål: ${ko} · spelare på fel planhalva vid avspark: ${fel} · väntan median ${wait[wait.length >> 1]?.toFixed(1)} s, max ${wait.at(-1)?.toFixed(1)} s`);
 }
 disc('normal mot normal', N);
 disc('hård mot normal', N, { ta: 'hard' });

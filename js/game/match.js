@@ -27,7 +27,7 @@ export function createMatch(teamA, teamB, seed) {
   const M = {
     seed, r, t: 0, half: 1, state: 'kickoff', stateT: 0, score: [0, 0], teams: [teamA, teamB],
     ball: { x: W / 2, y: L / 2, z: 0, vx: 0, vy: 0, vz: 0, owner: null, last: 0, lastP: null, kickCd: 0, pass: null, shot: null, spin: 0 },
-    pl: [], off: [], events: [], stats: [0, 1].map(() => ({ shots: 0, onT: 0, poss: 0, corners: 0, fouls: 0, yellows: 0, reds: 0, throws: 0, dribbles: 0, fk: 0 })),
+    pl: [], off: [], events: [], stats: [0, 1].map(() => ({ shots: 0, onT: 0, poss: 0, corners: 0, fouls: 0, yellows: 0, reds: 0, throws: 0, dribbles: 0, drAtt: 0, fk: 0, passes: 0, passOk: 0, tkl: 0, tklOk: 0 })), an: {},
     cards: {}, injuries: [],
     restart: null, kickTeam: 1, done: false, celebrate: null, subsLeft: [3, 3], lastScorer: null,
   };
@@ -70,6 +70,8 @@ function mkSim(ti, i, p, s, w) {
 const topSpeed = (s) => (3.9 + sk(s, 'spd') / 100 * 4.8) * (0.78 + 0.22 * clamp(s.p.fit ?? 1, 0, 1)) * (s.burst > 0 ? 1.18 : 1) * (s.hurt ? 0.7 : 1);
 
 // ---------- händelser ----------
+// matchanalysen per spelare: passningar (pa/pk), tacklingar (ta/tk), finter (da/dk), skott (sa/so)
+function an(M, s) { return M.an[s.p.id] || (M.an[s.p.id] = { team: s.team, pa: 0, pk: 0, ta: 0, tk: 0, da: 0, dk: 0, sa: 0, so: 0 }); }
 function ev(M, type, team, s, extra = {}) {
   const e = { t: M.t, min: minute(M), type, team, pid: s?.p?.id ?? null, name: s ? `${s.p.fn[0]}. ${s.p.ln}` : '', ...extra };
   M.events.push(e);
@@ -79,10 +81,11 @@ export const minute = (M) => Math.min(90, Math.floor((M.t / DUR) * 90) + 1);
 
 // ---------- avspark ----------
 function kickoffReset(M, team, instant) {
-  M.state = 'kickoff'; M.stateT = instant ? 0.6 : 2.2; M.kickTeam = team;
+  M.state = 'kickoff'; M.stateT = instant ? 0.6 : 2.2; M.kickTeam = team; M.koWait = 0;
   const b = M.ball; b.x = W / 2; b.y = L / 2; b.z = 0; b.vx = b.vy = b.vz = 0; b.owner = null; b.pass = null; b.shot = null;
   for (const s of M.pl) {
-    const sy = Math.min(s.slot.y * 0.85, 0.46);
+    // egen planhalva; laget som inte sparkar av står utanför mittcirkeln (9,15 m)
+    const sy = Math.min(s.slot.y * 0.85, s.team === team ? 0.46 : 0.4);
     const w = toWorld(s.team, s.slot.x, sy);
     s.home = w;
     if (instant) { s.x = w.x; s.y = w.y; }
@@ -99,13 +102,23 @@ export function step(M) {
   const b = M.ball;
   M.stateT -= DT;
   if (M.state === 'kickoff') {
-    // alla går till sina platser, avsparkaren till bollen
+    // alla springer hem till sina platser på egen planhalva, avsparkaren till bollen
+    M.koWait += DT;
+    let ready = dist(M.kicker.x, M.kicker.y, W / 2, L / 2) < 2.5;
     for (const s of M.pl) {
-      if (s === M.kicker) moveTo(s, W / 2, L / 2 + (s.team === 0 ? 0.8 : -0.8), 1);
-      else moveTo(s, s.home.x, s.home.y, 0.9);
+      if (s === M.kicker) moveTo(s, W / 2, L / 2 + (s.team === 0 ? 0.8 : -0.8), 1.15);
+      else {
+        const far = dist(s.x, s.y, s.home.x, s.home.y);
+        moveTo(s, s.home.x, s.home.y, far > 8 ? 1.25 : 0.9);
+        // avspark först när alla är på rätt planhalva och nästan framme (efter 5 s räcker rätt planhalva)
+        const ownHalf = s.team === 0 ? s.y > L / 2 + 0.3 : s.y < L / 2 - 0.3;
+        if (!ownHalf || (far > 3.5 && M.koWait < 5)) ready = false;
+      }
       anim(s);
     }
-    if (M.stateT <= 0 && dist(M.kicker.x, M.kicker.y, W / 2, L / 2) < 2.5) { M.state = 'play'; give(M, M.kicker); M.kicker.decide = 0.15; }
+    // nödutgång (fastnat): ställ den som är kvar på fel sida på sin plats
+    if (M.koWait > 12) { for (const s of M.pl) if (s !== M.kicker) { s.x = s.home.x; s.y = s.home.y; } ready = true; }
+    if (M.stateT <= 0 && ready) { M.state = 'play'; give(M, M.kicker); M.kicker.decide = 0.15; }
     return;
   }
   if (M.state === 'goal') {
@@ -270,7 +283,9 @@ function takeOn(M, s, opp) {
   if (opp.keeper || opp.beaten > 0) return false;
   const a = (sk(s, 'att') + sk(s, 'spd')) / 2, d = sk(opp, 'def');
   const ok = M.r() < clamp(0.5 + (a - d) / 110, 0.18, 0.82);
+  M.stats[s.team].drAtt++; an(M, s).da++;
   if (ok) {
+    an(M, s).dk++;
     opp.beaten = 1.2; opp.tackleCd = 1.1; s.burst = 0.7; s.dribT = 0.9; s.rating += 0.12;
     // ett snabbt sidosteg förbi försvararen
     const side = s.x < opp.x ? -1 : 1;
@@ -280,7 +295,9 @@ function takeOn(M, s, opp) {
     return true;
   }
   // försvararen tar bollen, eller fäller anfallaren
+  M.stats[opp.team].tkl++; an(M, opp).ta++;
   if (M.r() < 0.36 * TACKLE[M.teams[opp.team].tackling].foul) { foul(M, opp, s); return true; }
+  M.stats[opp.team].tklOk++; an(M, opp).tk++;
   opp.tackles++; opp.rating += 0.1; give(M, opp); ev(M, 'tackle', opp.team, opp);
   return true;
 }
@@ -333,6 +350,7 @@ function pass(M, s) {
   if (over) speed *= 1.45;
   kick(M, s, tx, ty, speed, d > 28 || (lane0(M, s, best) < 1.5 && d > 16) ? 2.5 + d * 0.06 : 0);
   b.pass = { from: s, to: best, team: s.team, t: M.t };
+  M.stats[s.team].passes++; an(M, s).pa++;
   s.decide = 0.4;
   return true;
 }
@@ -357,7 +375,7 @@ function shoot(M, s, d, press, fk = null) {
   else if (fk) q *= 0.82;                                          // frispark: muren och keepern står rätt
   // i muren?
   if (fk?.wall && M.r() < 0.24) {
-    M.stats[ti].shots++;
+    M.stats[ti].shots++; an(M, s).sa++;
     kick(M, s, fk.wall.x, fk.wall.y, 22, 1.2);
     M.ball.shot = { from: s, outcome: 'wall', keeper, team: ti, wallPt: fk.wall };
     ev(M, 'shot', ti, s, { outcome: 'wall', fk: true });
@@ -372,6 +390,7 @@ function shoot(M, s, d, press, fk = null) {
     outcome = M.r() < pGoal ? 'goal' : 'save';
   }
   M.stats[ti].shots++; if (isOn) M.stats[ti].onT++;
+  an(M, s).sa++; if (isOn) an(M, s).so++;
   // var bollen ska: in i målet, mot keepern, eller utanför stolpen
   let tx;
   if (outcome === 'goal') tx = W / 2 + (M.r() < 0.5 ? -1 : 1) * (GOAL_HALF - 0.5 - M.r() * 1.6);
@@ -396,6 +415,7 @@ function kick(M, s, tx, ty, speed, lift) {
 function give(M, s) {
   const b = M.ball;
   if (b.pass && b.pass.to === s && b.pass.team === s.team) s.assistFrom = b.pass.from; else s.assistFrom = null;
+  if (b.pass && b.pass.team === s.team && b.pass.from !== s) { M.stats[s.team].passOk++; an(M, b.pass.from).pk++; }
   b.owner = s; b.pass = null; b.shot = null; b.last = s.team; b.lastP = s; b.vz = 0; b.z = 0;
   s.decide = 0.2 + M.r() * 0.4; s.touches++;
 }
@@ -462,6 +482,7 @@ function tryTackle(M, pr, own) {
   const d = dist(pr.x, pr.y, own.x, own.y);
   if (d > 2.1) return;
   pr.tackleCd = 0.6;
+  M.stats[pr.team].tkl++; an(M, pr).ta++;
   const df = sk(pr, 'def'), at = (sk(own, 'att') + sk(own, 'spd')) / 2, TK = TACKLE[M.teams[pr.team].tackling];
   // frispark: oftare när försvararen är sämre än anfallaren, och oftare med hårda tacklingar
   const inBox = Math.abs(own.y - ownGoalY(pr.team)) < BOX_Y && Math.abs(own.x - W / 2) < BOX_HALF;
@@ -470,7 +491,7 @@ function tryTackle(M, pr, own) {
   if (M.r() < pf) { foul(M, pr, own); return; }
   const p = clamp(0.22 + (df - at) / 110 + (M.teams[pr.team].tactic === 'def' ? 0.05 : 0) + TK.win, 0.08, 0.62);
   if (M.r() < p) {
-    pr.tackles++; pr.rating += 0.12;
+    pr.tackles++; pr.rating += 0.12; M.stats[pr.team].tklOk++; an(M, pr).tk++;
     if (M.r() < 0.6) give(M, pr);
     else { const b = M.ball; b.owner = null; const edge = own.x < 14 ? -1 : own.x > W - 14 ? 1 : 0; b.vx = edge ? edge * (5 + M.r() * 5) : (M.r() - 0.5) * 8; b.vy = (M.r() - 0.5) * 8; b.last = pr.team; b.lastP = pr; b.kickCd = 0.15; b.kicker = pr; pr.anim = 'fall'; pr.at = 0; pr.fallT = 0.5; }
     ev(M, 'tackle', pr.team, pr);
@@ -732,7 +753,7 @@ export function substitute(M, team, i, np, injury = false) {
   return true;
 }
 export const result = (M) => ({
-  score: M.score.slice(), events: M.events, stats: M.stats, cards: M.cards, injuries: M.injuries, reds: M.off.map((s) => ({ team: s.team, id: s.p.id })),
+  score: M.score.slice(), events: M.events, stats: M.stats, an: M.an, cards: M.cards, injuries: M.injuries, reds: M.off.map((s) => ({ team: s.team, id: s.p.id })),
   ratings: [...M.pl, ...M.off].map((s) => ({ team: s.team, id: s.p.id, rating: s.rating, goals: s.goals, assists: s.assists, fit: s.p.fit })),
 });
 
