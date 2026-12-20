@@ -3,7 +3,7 @@
 ## Läget nu
 - **1.0 bygge 1 ligger hos App Review** (inskick e43ebb18) med alla sju köp, AFTER_APPROVAL. Väntar på Apple.
 - **TestFlight:** bygge 1 är VALID och står som IN_BETA_TESTING. Carl har det INSTALLED (kollat 20 dec med `asc-testflight.mjs`).
-- **Självuppdateringen 0.2.2 är ute** (commit 949cfe0, släppt i abfe764). version.json på Pages visar 0.2.2, och kontrollsumman på paketet stämmer (4a4d5275…).
+- **Självuppdateringen 0.2.3 är ute** (commit 7b2e1f4, 20 dec): fliken Matchanalys i rapporten, resultatet i övre vänstra hörnet, kameran visar hela målet vid skott och mål, en ram per mål och avspark först när alla är hemma. version.json på Pages visar 0.2.3 och kontrollsumman stämmer (7a8322cb…).
 - Inga jobb pågår: ingen byggkö, inget på grafikkortet, ingen vakt, loop eller bakgrundsskal i sessionen.
 
 ## Klart
@@ -33,7 +33,7 @@
 2. **Gör om D:-mappen till en länk till NVMe-disken** när inget fönster har den öppen.
    - D:-mappen innehåller bara en gammal IDE.md, och repot ligger på C:.
    - Ta bort D:-mappen och kör `cmd /c mklink /J D:\GamesProjects\fotboll-manager-tycoon-i-pixelgardens-sp C:\GamesProjects\fotboll-manager-tycoon-i-pixelgardens-sp`.
-3. Nästa självuppdatering måste vara **0.2.3** eller högre (`node tools/slapp.mjs 0.2.3 "…"`, pusha med 8bitcat-token).
+3. Nästa självuppdatering måste vara **0.2.4** eller högre (`node tools/slapp.mjs 0.2.4 "…"`, pusha med 8bitcat-token). Prova matchvyn med `node tools/match-kamera.mjs [--sprak=ar]`.
 
 ## Öppna frågor
 - Balansen sent i spelet: kassan växer sig mycket stor efter flera säsonger (975 000 efter säsong 6 i `sasong-prov`). Spelet behöver fler saker att lägga pengar på, eller dyrare byggnader. Inte bråttom.
