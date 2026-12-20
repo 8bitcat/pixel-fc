@@ -1,6 +1,6 @@
 {
-  "version": "0.2.2",
-  "title": "Dribblingar, kort, frisparkar och riktig arenapublik",
-  "zip": "app-paket/pixelfc-0.2.2.zip",
-  "sha256": "4a4d5275d8ea89bdfcb2014eb5fbf3c146a3569682b11b59783a2f569ef52037"
+  "version": "0.2.3",
+  "title": "Matchanalys, resultat i hörnet och hela målet i bild",
+  "zip": "app-paket/pixelfc-0.2.3.zip",
+  "sha256": "7a8322cb8073e01abfbd0720967283c281d0027613e551ec4e0c304356bcb98d"
 }
