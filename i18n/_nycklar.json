@@ -139,6 +139,7 @@
  "Goals and tasks",
  "Great tackle by {n}",
  "Great!",
+ "Grows with your league, up to ×6",
  "HT",
  "Half-time",
  "Halves",
@@ -555,6 +556,7 @@
  "{n} goals",
  "{n} got a higher rating.",
  "{n} in a row",
+ "{n} in the bank",
  "{n} in the bank and the star Zlatko Kvarn",
  "{n} is a {a} and plays {d}% worse as a {b}",
  "{n} is in the starting XI.",
@@ -577,5 +579,6 @@
  "{p} pts, goals {a}–{b}",
  "{p}% of the players are from {land}",
  "{y} yellow · {r} red",
+ "×{m} in {d} · grows with your league",
  "▲ = better than someone in the same position in your XI."
 ]

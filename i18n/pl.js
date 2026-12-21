@@ -607,4 +607,8 @@ I18N.pl = {
  "Transfer list +{b} rating": "Lista transferowa +{b} oceny",
  "Transfer list +{b} rating, {n} more players": "Lista transferowa +{b} oceny, {n} zawodników więcej",
  "wage {w} per match": "pensja {w} za mecz",
+ // p7 kassorna växer med serien
+ "Grows with your league, up to ×6": "Rośnie z twoją ligą, do ×6",
+ "{n} in the bank": "{n} w kasie",
+ "×{m} in {d} · grows with your league": "×{m} w lidze {d} · rośnie z twoją ligą",
 };

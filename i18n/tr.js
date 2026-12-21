@@ -607,4 +607,8 @@ I18N.tr = {
  "Transfer list +{b} rating": "Transfer listesi +{b} puan",
  "Transfer list +{b} rating, {n} more players": "Transfer listesi +{b} puan, {n} oyuncu daha",
  "wage {w} per match": "maç başına {w} maaş",
+ // p7 kassorna växer med serien
+ "Grows with your league, up to ×6": "Liginle büyür, ×6'ya kadar",
+ "{n} in the bank": "Kasaya {n}",
+ "×{m} in {d} · grows with your league": "{d} içinde ×{m} · liginle büyür",
 };

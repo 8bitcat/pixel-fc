@@ -607,4 +607,8 @@ I18N.ar = {
  "Transfer list +{b} rating": "قائمة الانتقالات +{b} في التقييم",
  "Transfer list +{b} rating, {n} more players": "قائمة الانتقالات +{b} في التقييم، و{n} لاعبين إضافيين",
  "wage {w} per match": "راتب {w} لكل مباراة",
+ // p7 kassorna växer med serien
+ "Grows with your league, up to ×6": "تكبر مع دوريك، حتى ×6",
+ "{n} in the bank": "{n} في الخزينة",
+ "×{m} in {d} · grows with your league": "×{m} في {d} · تكبر مع دوريك",
 };

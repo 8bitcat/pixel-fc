@@ -371,3 +371,5 @@ small.upp { font-size: 13px; }
 .erbj.uppe { align-items: flex-start; }
 .erbj .uppknappar { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
 .erbj .uppknappar .knapp { flex: 1 1 auto; white-space: nowrap; }
+/* kassorna växer med serien (p7) */
+.rad small.vaxer { color: #a87020; font-weight: 700; }

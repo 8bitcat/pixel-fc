@@ -50,9 +50,16 @@ if (del('mal')) {
   await tap('#rapport-ok'); await page.waitForTimeout(400);
   for (let i = 0; i < 3 && await page.$('#ark.oppen'); i++) { const nej = await page.$('#ark [data-act=nej]'); if (nej) await nej.click(); else await stang(); await page.waitForTimeout(400); }
   await page.evaluate(() => { const { G } = window.__pfc; G.S.fans += 30; window.__pfc.sim.tick(G.S); import('./js/game/mal.js').then((M) => M.kolla(G.S)); });
-  await page.waitForSelector('#fira-ok', { timeout: 8000 }); await page.waitForTimeout(500);
+  // firandet kommer när klubbskärmen är lugn: stäng det som hann öppnas (erbjudandet, notisfrågan) tills det syns
+  for (let i = 0; i < 30 && !(await page.$('#fira-ok')); i++) {
+    if (await page.$('#ark.oppen')) await stang();
+    else if (await page.$('#ruta.oppen [data-r=stang]')) await page.click('#ruta.oppen [data-r=stang]');
+    await page.waitForTimeout(600);
+  }
+  if (!(await page.$('#fira-ok'))) errors.push('[test] firandet syntes inte: ' + JSON.stringify(await page.evaluate(() => ({ fira: window.__pfc.G.S.mal.fira, ark: !!document.querySelector('#ark.oppen'), ruta: document.querySelector('#ruta.oppen')?.textContent?.slice(0, 80) }))));
+  await page.waitForTimeout(500);
   await shot('mal-firande');
-  await tap('#fira-ok');
+  if (await page.$('#fira-ok')) await tap('#fira-ok');
   for (let i = 0; i < 6; i++) { await page.waitForTimeout(1500); if (await page.$('#fira-ok')) await tap('#fira-ok'); }
   await tap('#b-mal');
   await shot('mal-ruta-klar');
@@ -132,6 +139,22 @@ if (del('personal')) {
   const lon = await page.evaluate(() => window.__pfc.G.S.lastMatch.money);
   if (lon.staff !== 105) errors.push('[test] personalens lön blev ' + lon.staff);
   await tap('#rapport-ok');
+}
+
+// ---------- p7: kassorna växer med serien ----------
+if (del('kassor')) {
+  for (const [div, mul] of [[4, 1], [1, 4]]) {
+    await nyKlubb(`S.div = ${div}; S.teams.find((t) => t.id === 'me').div = ${div};`);
+    await tap('#b-butik'); await page.waitForTimeout(300);
+    await page.evaluate(() => document.querySelector('#bu-kassa1')?.scrollIntoView({ block: 'center' }));
+    await shot('kassor-serie' + div);
+    const fore = await page.evaluate(() => window.__pfc.G.S.cash);
+    await page.click('#bu-kassa1 [data-act=kop]'); await page.waitForTimeout(500);
+    const efter = await page.evaluate(() => window.__pfc.G.S.cash);
+    console.log(`serie ${div}: Liten kassa gav ${efter - fore}`);
+    if (efter - fore !== 10000 * mul) errors.push(`[test] Liten kassa i serie ${div} gav ${efter - fore}, väntat ${10000 * mul}`);
+    await stang();
+  }
 }
 
 const real = errors.filter((e) => !/favicon|ERR_NAME_NOT_RESOLVED|stats8|flerspel|Failed to load resource/i.test(e));

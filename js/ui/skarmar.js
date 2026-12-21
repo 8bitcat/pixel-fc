@@ -9,7 +9,7 @@ import { DIVS, FORMATION_IDS, MY_KITS, MY_NAMES, ovr, ovrAt, posFit, value, wage
 import { NATIONS, CALLUP, BREAK_AFTER, HOME_SHARE, nationForLang } from '../game/nationer.js';
 import { minute as matchMinute, playAll, substitute, DUR } from '../game/match.js';
 import { play, loop, music, setMuted, isMuted, setMusicOff, isMusicOff } from '../sound.js';
-import { PRODUCTS, ORDER, owns } from '../kop.js';
+import { PRODUCTS, ORDER, owns, kassaBelopp, kassaMul } from '../kop.js';
 import { buy, restore, priceText, canBuy, sold } from '../shop.js';
 import { giftReady, preview, claim, CARDS, streakNow, gv } from '../gavor.js';
 import { offerActive, offerLeft, fmtLeft, maybeOffer } from '../offer.js';
@@ -601,12 +601,12 @@ function bristRuta(G, need) {
   let n = 0; try { n = JSON.parse(localStorage.getItem('pixelfc.offer') || '{}').n || 0; } catch { /* ok */ }
   const idag = new Date().toDateString();
   let senast = ''; try { senast = localStorage.getItem(BRIST) || ''; } catch { /* ok */ }
-  const k = ['kassa1', 'kassa2', 'kassa3'].find((x) => sold(x) && PRODUCTS[x].cash >= need);
+  const k = ['kassa1', 'kassa2', 'kassa3'].find((x) => sold(x) && kassaBelopp(x, G.S) >= need);
   if (n < 3 || senast === idag || need <= 0 || !k) { lapp(); return; }
   try { localStorage.setItem(BRIST, idag); } catch { /* ok */ }
   ruta(`<h3>${icon('mynt')} ${t('Kassan räcker inte', 'Not enough money')}</h3>
     <p>${t('Du behöver {n} till.', 'You need {n} more.', { n: `<b>${num(need)}</b>` })}</p>
-    <p>${t('{k} ger {n} direkt.', '{k} gives {n} right away.', { k: `<b>${t(...PRODUCTS[k].name)}</b>`, n: num(PRODUCTS[k].cash) })}</p>
+    <p>${t('{k} ger {n} direkt.', '{k} gives {n} right away.', { k: `<b>${t(...PRODUCTS[k].name)}</b>`, n: num(kassaBelopp(k, G.S)) })}</p>
     <p class="grid2"><button class="knapp" data-r="stang">${t('Inte nu', 'Not now')}</button><button class="knapp gron" data-r="butik" id="brist-butik">${icon('butik', 1)} ${t('Till butiken', 'To the shop')}</button></p>`, {
     butik: () => openShop(G, k, 'brist', true),
   });
@@ -790,6 +790,7 @@ export function sparaPa(pris = priceText) {
   const txt = a.dec ? diff.toFixed(a.dec).replace('.', a.sep || '.') : String(Math.round(diff));
   return String(pris('allt')).replace(a.m, txt + (/\s$/.test(a.m) ? ' ' : ''));
 }
+const decimal = (x) => { try { return x.toLocaleString(window.sprakLokal?.() || 'en-US'); } catch { return String(x); } };
 // vad en kassa räcker till just nu: antal utbyggnader som går att göra i Bygg, billigast först (p6)
 function kassaRacker(S, cash) {
   const steps = [];
@@ -802,6 +803,8 @@ function kassaRacker(S, cash) {
       steps.push(c);
     }
   }
+  // personalen står också under Bygg (s2)
+  for (const k of G0.PERSONAL_ORDER) for (let l = G0.personal(S, k) + 1; l <= 5 && G0.levelNeedsDiv(l) >= S.div; l++) steps.push(G0.PERSONAL[k].cost[l - 1]);
   steps.sort((a, b) => a - b);
   let n = 0, s = 0; for (const c of steps) { if (s + c > cash) break; s += c; n++; }
   return { n, all: steps.length > 0 && n === steps.length };
@@ -827,8 +830,11 @@ export function openShop(G, focus = null, from = 'annat', kassorForst = false) {
       const spara = k === 'allt' ? sparaPa() : '';
       const badge = upp && (k === 'allt' || k === 'coach') && !own ? `<small class="bricka rod">${t('+{n} just nu', '+{n} right now', { n: num(UPP.UPP_BONUS) })}</small>` : k === 'allt' ? `<small class="bricka guld">${spara ? t('Spara {p}', 'Save {p}', { p: esc(spara) }) : t('Bästa köp', 'Best value')}</small>` : k === 'starter' ? (erbj ? `<small class="bricka rod">${t('+{n} just nu', '+{n} right now', { n: num(5000) })}</small>` : `<small class="bricka gron">${t('Bäst för nya klubbar', 'Best for new clubs')}</small>`) : '';
       let racker = '';
-      if (P.cash && !P.once) { const r = kassaRacker(G.S, P.cash); racker = r.all ? t('Räcker till allt som går att bygga just nu', 'Enough for everything you can build right now') : r.n ? t('Räcker till {n} utbyggnader i Bygg just nu', 'Enough for {n} upgrades in Build right now', { n: r.n }) : ''; }
-      return `<div class="rad" id="bu-${k}" style="${focus === k ? 'background:rgba(246,208,80,.45)' : ''}${k === 'allt' ? ';padding:10px 4px' : ''}"><span>${icon(P.icon, k === 'allt' ? 3 : 2)}</span><span class="txt"><b>${t(...P.name)} ${badge}</b><small>${t(...P.desc)}</small>${racker ? `<small class="upp">= ${racker}</small>` : ''}</span>${own ? `<b style="color:#4c8a36">✓ ${t('Ditt', 'Owned')}</b>` : `<button class="knapp gron liten" data-act="kop" data-k="${k}">${esc(priceText(k))}</button>`}</div>`;
+      // kassorna växer med serien (p7): beloppet för klubbens serie och vad det blir högre upp
+      const belopp = kassaBelopp(k, G.S), mul = kassaMul(G.S?.div ?? 4);
+      const desc = P.cash && !P.once ? `${t('{n} i kassan', '{n} in the bank', { n: `<span class="hel">${num(belopp)}</span>` })}</small><small class="vaxer">${mul > 1 ? t('×{m} i {d} · växer med serien', '×{m} in {d} · grows with your league', { m: decimal(mul), d: esc(divName(G.S.div)) }) : t('Växer med serien, upp till ×6', 'Grows with your league, up to ×6')}` : t(...P.desc);
+      if (P.cash && !P.once) { const r = kassaRacker(G.S, belopp); racker = r.all ? t('Räcker till allt som går att bygga just nu', 'Enough for everything you can build right now') : r.n ? t('Räcker till {n} utbyggnader i Bygg just nu', 'Enough for {n} upgrades in Build right now', { n: r.n }) : ''; }
+      return `<div class="rad" id="bu-${k}" style="${focus === k ? 'background:rgba(246,208,80,.45)' : ''}${k === 'allt' ? ';padding:10px 4px' : ''}"><span>${icon(P.icon, k === 'allt' ? 3 : 2)}</span><span class="txt"><b>${t(...P.name)} ${badge}</b><small>${desc}</small>${racker ? `<small class="upp">= ${racker}</small>` : ''}</span>${own ? `<b style="color:#4c8a36">✓ ${t('Ditt', 'Owned')}</b>` : `<button class="knapp gron liten" data-act="kop" data-k="${k}">${esc(priceText(k))}</button>`}</div>`;
     };
     // kassorna först när butiken öppnas från bollmynten eller från «Kassan räcker inte» (p2, p4)
     const kas = ['kassa1', 'kassa2', 'kassa3'], ord = kassorForst ? [...kas, ...ORDER.filter((k) => !kas.includes(k))] : ORDER;

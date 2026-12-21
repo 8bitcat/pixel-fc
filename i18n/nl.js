@@ -607,4 +607,8 @@ I18N.nl = {
  "Transfer list +{b} rating": "Transferlijst +{b} beoordeling",
  "Transfer list +{b} rating, {n} more players": "Transferlijst +{b} beoordeling, {n} spelers meer",
  "wage {w} per match": "salaris {w} per wedstrijd",
+ // p7 kassorna växer med serien
+ "Grows with your league, up to ×6": "Groeit mee met je competitie, tot ×6",
+ "{n} in the bank": "{n} in de kas",
+ "×{m} in {d} · grows with your league": "×{m} in {d} · groeit mee met je competitie",
 };

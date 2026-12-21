@@ -607,4 +607,8 @@ I18N.id = {
  "Transfer list +{b} rating": "Daftar transfer +{b} rating",
  "Transfer list +{b} rating, {n} more players": "Daftar transfer +{b} rating, {n} pemain lagi",
  "wage {w} per match": "gaji {w} per laga",
+ // p7 kassorna växer med serien
+ "Grows with your league, up to ×6": "Bertambah sesuai ligamu, hingga ×6",
+ "{n} in the bank": "{n} di kas",
+ "×{m} in {d} · grows with your league": "×{m} di {d} · bertambah sesuai ligamu",
 };

@@ -607,4 +607,8 @@ I18N.vi = {
  "Transfer list +{b} rating": "Danh sách chuyển nhượng +{b} chỉ số",
  "Transfer list +{b} rating, {n} more players": "Danh sách chuyển nhượng +{b} chỉ số, thêm {n} cầu thủ",
  "wage {w} per match": "lương {w} mỗi trận",
+ // p7 kassorna växer med serien
+ "Grows with your league, up to ×6": "Tăng theo giải đấu, tới ×6",
+ "{n} in the bank": "{n} vào quỹ",
+ "×{m} in {d} · grows with your league": "×{m} ở {d} · tăng theo giải đấu",
 };

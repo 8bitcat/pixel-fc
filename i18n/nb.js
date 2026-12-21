@@ -607,4 +607,8 @@ I18N.nb = {
  "Transfer list +{b} rating": "Overgangslisten +{b} i rating",
  "Transfer list +{b} rating, {n} more players": "Overgangslisten +{b} i rating, {n} spillere til",
  "wage {w} per match": "lønn {w} per kamp",
+ // p7 kassorna växer med serien
+ "Grows with your league, up to ×6": "Vokser med divisjonen, opptil ×6",
+ "{n} in the bank": "{n} i kassen",
+ "×{m} in {d} · grows with your league": "×{m} i {d} · vokser med divisjonen",
 };
