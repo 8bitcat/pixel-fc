@@ -84,7 +84,9 @@ await tap('#f-traning');
 await shot('traning');
 await tap('#tr-avslut');
 await shot('traning-pagar');
-if (await page.$('#guide.pa [data-g=nasta]')) await tap('#guide [data-g=nasta]');
+// guidens förklaringssteg (byggnaderna på ängen, sista steget) går vidare med Nästa
+// (guiden väntar medan en lapp syns, så vänta in den en stund)
+for (let i = 0, tom = 0; i < 12 && tom < 5; i++) { if (await page.$('#guide.pa [data-g=nasta]:visible')) { tom = 0; await tap('#guide [data-g=nasta]'); } else tom++; await page.waitForTimeout(500); }
 await tap('#ark .stang');
 await shot('klubben');
 for (const [sel, name] of [['#f-varva', 'varva'], ['#f-tabell', 'tabell'], ['#b-gava', 'gava'], ['#b-butik', 'butik'], ['#b-inst', 'meny'], ['#b-fler', 'fler-spel']]) {

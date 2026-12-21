@@ -28,7 +28,9 @@ const STEPS = [
   { target: '#by-lang', text: () => t('Tryck på Långsidestribun för att bygga den.', 'Tap Main Stand to build it.'), done: () => G.S.buildings.lang > 0, before: () => { if (G.S.cash < 600 && G.S.buildings.lang === 0) { G.S.cash = 600; G.persist(); } } },
   { target: '#ark .stang', text: () => t('Fler platser ger mer biljettpengar. Stäng och träna laget.', 'More seats mean more ticket money. Close and train the team.'), done: () => !$('#ark.oppen') },
   // u11: byggnaderna och planen på ängen går att trycka på (genvägen till Bygg och Laget)
-  { text: () => t('Du kan också trycka direkt på en byggnad på ängen för att bygga ut den, och på planen för att se laget.', 'You can also tap a building on the meadow to upgrade it, and the pitch to see your team.'), next: true },
+  { text: () => t('Du kan också trycka direkt på en byggnad på ängen för att bygga ut den, och på planen för att se laget.', 'You can also tap a building on the meadow to upgrade it, and the pitch to see your team.'), next: true,
+    // har spelaren redan öppnat nästa ark (t.ex. Träning) hoppas tipset över, så att det aldrig stänger in arket
+    done: () => shownStep !== st.step && !!$('#ark.oppen') },
   { target: '#f-traning', text: () => t('Tryck på Träning.', 'Tap Training.'), done: () => !!$('#tr-avslut') || !!G.S.training },
   { target: '#tr-avslut', text: () => t('Välj Avslut – då gör laget fler mål.', 'Pick Shooting – your team will score more.'), done: () => !!G.S.training },
   { text: () => t('Träningen tar några minuter, och under tiden vilar laget. Spela nästa match när laget är piggt. Lycka till!', 'Training takes a few minutes, and the team rests meanwhile. Play the next match when they are fresh. Good luck!'), next: true },

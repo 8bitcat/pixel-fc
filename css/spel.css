@@ -259,8 +259,9 @@ small.upp { font-size: 13px; }
 .tavla .lag { display: flex; align-items: center; gap: 3px; min-width: 0; height: 18px; }
 .tavla .lag.b { grid-row: 2; grid-column: 1; }
 .tavla .lag .ik { width: 16px; height: 16px; }
-.tavla .lag.min .lagn { color: var(--gold); }
+.tavla .lag.egen .lagn { color: var(--gold); }
 .tavla .lag.blink { animation: puls .4s steps(2) 6; }
+.tavla .min, .tavla .res { direction: ltr; unicode-bidi: isolate; }
 .trojf { display: inline-block; flex: none; width: 10px; height: 12px; border: 2px solid #2a1c1e; background: linear-gradient(90deg, var(--a) 50%, var(--b) 50%); vertical-align: -1px; }
 #kommentar .trojf { margin-right: 6px; }
 #kommentar.egen { color: #c8f08a; }
@@ -308,4 +309,4 @@ small.upp { font-size: 13px; }
 .klubbrad .serie { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .ps .nm { max-width: 62px; }
 #h-kassa .plus { position: absolute; right: -14px; bottom: -12px; width: 16px; height: 16px; margin: 0; font-size: 14px; }
-#h-kassa .plus { right: -12px; bottom: -14px; width: 20px; height: 20px; font-size: 17px; font-weight: 700; }
+#h-kassa .plus { right: -12px; bottom: -17px; width: 20px; height: 20px; font-size: 17px; font-weight: 700; }

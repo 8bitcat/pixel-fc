@@ -916,7 +916,7 @@ export function mountMatch(G) {
   // dräkterna som matchen faktiskt visar (bortalaget byter när färgerna liknar varandra)
   G.match.kits = V?.kits || [M.teams[0].kit, MV.awayKit ? MV.awayKit(M.teams[0].kit, M.teams[1].kit) : M.teams[1].kit];
   // resultatrutan i lagens färger, och ditt lag med klubbmärket och guld (u4, m4)
-  const rad = (mine, b) => `<span class="lag ${mine ? 'min' : ''} ${b ? 'b' : ''}" ${mine ? 'id="m-min-lag"' : ''}>${trojf(G.match.kits[mine ? 0 : 1])}${mine ? crest(G.S.club.kit, G.S.club.crest, 1) : ''}<span class="lagn">${esc(mine ? G.S.club.name : meta.oppName)}</span></span>`;
+  const rad = (mine, b) => `<span class="lag ${mine ? 'egen' : ''} ${b ? 'b' : ''}" ${mine ? 'id="m-min-lag"' : ''}>${trojf(G.match.kits[mine ? 0 : 1])}${mine ? crest(G.S.club.kit, G.S.club.crest, 1) : ''}<span class="lagn">${esc(mine ? G.S.club.name : meta.oppName)}</span></span>`;
   if (V) V.speed = sparadFart();
   root.innerHTML = `
   <div id="mhud">
