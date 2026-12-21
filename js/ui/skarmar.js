@@ -19,6 +19,7 @@ import { guide } from './guide.js';
 import { clearCache as clearClubArt } from '../view/klubb.js';
 import * as MV from '../view/matchvy.js';
 import * as KM from './klubbmal.js';     // säsongsmålen och dagens uppdrag (s1)
+import { openPokal } from './pokalskap.js';   // pokalskåpet och klubbens historia (s3)
 
 const $ = (s, el = document) => el.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -328,6 +329,7 @@ function collect(G) {
 export function tapPlace(G, hit, wx, wy) {
   play('click');
   if (hit === 'plan') { openLaget(G); return; }
+  if (hit === 'pokal') { openPokal(G); return; }
   if ((hit === 'kiosk' || hit === 'klubbhus' || hit === 'butik') && G.S.pending >= 1) { collect(G); return; }
   openBygg(G, hit);
 }
@@ -692,7 +694,8 @@ export function openTabell(G, tab = 'tabell') {
         [t('Kvartsfinal', 'Quarter-final'), t('Semifinal', 'Semi-final'), t('Final', 'Final')].map((n, i) => `<div class="rad"><span>${icon(i === 2 ? 'pokal' : 'boll')}</span><span class="txt"><b>${n}</b><small>${t('Efter omgång {n}', 'After round {n}', { n: G0.CUP_AFTER[i] })}</small></span><b>${c.round > i ? '✓' : !c.alive && c.round === i ? '✕' : ''}</b></div>`).join('') +
         `<p class="mitt">${c.won ? t('Du vann cupen!', 'You won the cup!') : c.alive ? t('Nästa: {l}', 'Next: {l}', { l: name(c.opp) }) : t('Utslagna i år.', 'Knocked out this year.')}</p>`;
     }
-    return tabs + (S.history.length ? S.history.slice().reverse().map((h) => `<div class="rad"><span class="txt"><b>${t('Säsong {n}', 'Season {n}', { n: h.season })}</b><small>${divName(h.div)}</small></span><b>${ordinal(h.pos)}</b>${h.cup ? icon('pokal') : ''}</div>`).join('') : `<p class="tom">${t('Första säsongen pågår.', 'First season in progress.')}</p>`) +
+    acts.pokal = () => openPokal(G);
+    return tabs + `<p><button class="knapp" data-act="pokal" id="hist-pokal" style="width:100%">${icon('pokalskap')} ${t('Pokalskåpet', 'Trophy cabinet')}</button></p>` + (S.history.length ? S.history.slice().reverse().map((h) => `<div class="rad"><span class="txt"><b>${t('Säsong {n}', 'Season {n}', { n: h.season })}</b><small>${divName(h.div)}</small></span><b>${ordinal(h.pos)}</b>${h.cup ? icon('pokal') : ''}</div>`).join('') : `<p class="tom">${t('Första säsongen pågår.', 'First season in progress.')}</p>`) +
       `<p class="liten">${t('Vinster {w} · oavgjorda {d} · förluster {l} · mål {gf}–{ga}', 'Wins {w} · draws {d} · losses {l} · goals {gf}–{ga}', { w: S.stats.wins, d: S.stats.draws, l: S.stats.losses, gf: S.stats.gf, ga: S.stats.ga })}</p>`;
   }, { name: 'tabell' });
 }

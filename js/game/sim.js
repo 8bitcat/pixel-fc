@@ -9,6 +9,7 @@ import {
 import { CALLUP, BREAK_AFTER, pickNation, pickName, nationForLang } from './nationer.js';
 import { createMatch, playAll, quickResult, result as matchResult } from './match.js';
 import * as MAL from './mal.js';      // säsongsmålen och dagens uppdrag (s1)
+import * as HIST from './historia.js'; // pokalerna, rekorden och legendarerna (s3)
 
 export const SAVE_V = 1;
 const MIN = 60000, HOUR = 3600000, DAY = 86400000;
@@ -87,7 +88,7 @@ export function newGame(opt = {}) {
   const f0 = S.fixtures[0].find((m) => m.h === 'me' || m.a === 'me');
   const o0 = teamById(S, f0.h === 'me' ? f0.a : f0.h); o0.str = Math.min(o0.str, 27);
   refreshDaily(S, Date.now(), true);
-  MAL.nyaMal(S); MAL.nyDag(S);
+  MAL.nyaMal(S); MAL.nyDag(S); HIST.sakerstall(S);
   return S;
 }
 
@@ -256,7 +257,7 @@ export function sell(S, pid) {
   const p = S.squad[ix];
   // keepern får inte bli den sista
   if (p.pos === 'GK' && S.squad.filter((q) => q.pos === 'GK').length <= 1) return false;
-  S.cash += sellPrice(p); S.squad.splice(ix, 1);
+  S.cash += sellPrice(p); S.squad.splice(ix, 1); HIST.lamnar(S, p);
   S.lineup = S.lineup.filter((id) => id !== pid);
   if (S.lineup.length < 11) autoLineup(S);
   return true;
@@ -422,6 +423,7 @@ export function applyMatch(S, M) {
   report.pos = myPos(S);
   S.lastMatch = report;
   news(S, 'match', { opp: nm.oppName, s: [gf, ga], type: nm.type });
+  HIST.efterMatch(S, report);
   MAL.efterMatch(S, report);
   return report;
 }
@@ -438,6 +440,7 @@ export function nationalCall(S) {
   }
   const money = called.length * per, fans = called.length * 12 * (5 - S.div);
   S.cash += money; S.fans += fans;
+  HIST.landskamp(S, called);
   MAL.kolla(S);
   S.stats.callups = (S.stats.callups || 0) + called.length;
   if (called.length) news(S, 'callup', { n: called.length });
@@ -476,7 +479,9 @@ export function endSeason(S) {
   if (champion) S.stats.titles++;
   if (up) { S.stats.promotions++; S.fans = Math.round(S.fans * 1.4 + 100); }
   if (down) S.fans = Math.round(S.fans * 0.85);
-  S.history.push({ season: S.season, div, pos, cup: !!S.cup?.won });
+  const rad = S.table.me;
+  HIST.sasongSlut(S, rad);
+  S.history.push({ season: S.season, div, pos, cup: !!S.cup?.won, gf: rad?.gf, ga: rad?.ga, pts: rad?.pts });
   // upp och ner i alla serier: vår serie efter tabellen, de andra efter styrka och lite tur
   const r = rng(freshSeed());
   const moves = [];
@@ -500,7 +505,7 @@ export function endSeason(S) {
     p.age++;
     const f = p.age <= 22 ? 2.2 : p.age <= 26 ? 0.8 : p.age <= 30 ? 0 : p.age <= 32 ? -1.5 : -3;
     for (const k of ['att', 'def', 'pas', 'spd', 'gk']) if (k !== 'gk' || p.pos === 'GK') p[k] = clamp(Math.round((p[k] + (f > 0 ? Math.min(f, Math.max(0, p.pot - p[k])) : f)) * 10) / 10, 1, 99);
-    if (p.age >= 35 && r.chance(0.5) && S.squad.length > SQUAD_MIN) { res.retired.push(`${p.fn} ${p.ln}`); S.squad.splice(S.squad.indexOf(p), 1); }
+    if (p.age >= 35 && r.chance(0.5) && S.squad.length > SQUAD_MIN) { res.retired.push(`${p.fn} ${p.ln}`); S.squad.splice(S.squad.indexOf(p), 1); HIST.lamnar(S, p); }
     p.goals = 0; p.apps = 0; p.form = 0; p.yc = 0;
   }
   S.season++;
@@ -564,5 +569,6 @@ export function migrate(S, lang, locale = '') {
   for (const p of S.transfers?.list || []) fix(p, S.div);
   for (const p of S.youth?.list || []) fix(p, 4);
   MAL.sakerstall(S);                  // 0.3: säsongsmål och dagens uppdrag
+  HIST.sakerstall(S);                 // 0.3: rekord och legendarer räknas härifrån
 }
 export { ovr, value, wage, DIVS, ROUNDS, CUP_AFTER, playAll };

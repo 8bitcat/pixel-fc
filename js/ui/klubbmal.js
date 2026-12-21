@@ -6,6 +6,7 @@ import { icon } from './gfx.js';
 import * as MAL from '../game/mal.js';
 import * as SIM from '../game/sim.js';
 import { ikoner } from '../view/pokalart.js';
+import { openPokal } from './pokalskap.js';
 import { play } from '../sound.js';
 import { sheet, closeSheet, ruta, stangRuta, toast, divName, BN, refresh } from './skarmar.js';
 
@@ -79,7 +80,7 @@ export function openMal(G) {
       konfetti(14); toast(t('+{n} till kassan', '+{n} to the bank', { n: num(n) }));
       cur(); refresh(G);
     };
-    acts.pokal = () => G.openPokal?.();
+    acts.pokal = () => openPokal(G);
     clearInterval(timer); timer = setInterval(() => { const el = $('#upp-tid'); if (!el) { clearInterval(timer); return; } el.textContent = fmtTid(MAL.tillMidnatt()); if (MAL.nyDag(S)) { G.persist(); cur(); } }, 1000);
     const klara = S.mal.lista.filter((g) => g.klar).length;
     return `<p class="rubrik malrub">${t('Styrelsens mål', "The board's goals")} <small>${t('Säsong {n}', 'Season {n}', { n: S.season })} · ${klara}/3</small></p>
@@ -87,7 +88,7 @@ export function openMal(G) {
       <p class="rubrik malrub">${t('Dagens uppdrag', "Today's tasks")} <small>${t('Nya om', 'New in')} <span id="upp-tid" class="hel">${fmtTid(MAL.tillMidnatt())}</span></small></p>
       <div class="mallista">${(S.uppdrag?.lista || []).map(uppdragRad).join('')}</div>
       <p class="liten">${t('Belöningen för ett mål kommer direkt när det är klart. Missar du något händer inget, och i morgon kommer nya uppdrag.', 'The reward for a goal comes as soon as it is done. Nothing happens if you miss something, and new tasks come tomorrow.')}</p>
-      ${G.openPokal ? `<p><button class="knapp" data-act="pokal" style="width:100%">${icon('pokal')} ${t('Pokalskåpet', 'Trophy cabinet')}</button></p>` : ''}`;
+      <p><button class="knapp" data-act="pokal" style="width:100%">${icon('pokalskap')} ${t('Pokalskåpet', 'Trophy cabinet')}</button></p>`;
   }, { name: 'mal', onClose: () => clearInterval(timer) });
 }
 

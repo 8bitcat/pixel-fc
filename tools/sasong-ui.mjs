@@ -68,6 +68,25 @@ if (del('mal')) {
   await shot('nya-mal');
   await tap('#mal-ok');
 }
+// ---------- s3: pokalskåpet ----------
+if (del('pokal')) {
+  await nyKlubb("S.history = [{ season: 1, div: 4, pos: 1, cup: true, gf: 31, ga: 9, pts: 35 }, { season: 2, div: 3, pos: 2, cup: false, gf: 24, ga: 12, pts: 29 }, { season: 3, div: 2, pos: 1, cup: true, gf: 28, ga: 10, pts: 33 }, { season: 4, div: 1, pos: 5, cup: false }]; S.season = 5; S.div = 1; for (const k of Object.keys(S.buildings)) S.buildings[k] = 3;");
+  await shot('pokal-klubb');
+  // fem matcher ger rekord och legendarer
+  await page.evaluate(() => { const { G, sim } = window.__pfc, S = G.S; for (let i = 0; i < 5; i++) { const M = sim.prepareMatch(S); sim.playAll(M); sim.applyMatch(S, M); } const p = S.squad.find((q) => !S.lineup.includes(q.id)); sim.sell(S, p.id); S.mal.fira = []; G.persist(); });
+  // tryck på skåpet på ängen
+  const pos = await page.evaluate(() => { const { G } = window.__pfc, V = G.club, k = V.k, dpr = V.dpr; return { x: (52 + 11 - V.cam.x) * k / dpr, y: (294 + 16 - V.cam.y) * k / dpr }; });
+  await page.mouse.click(pos.x, pos.y); await page.waitForTimeout(400);
+  await shot('pokal-pokaler');
+  await page.evaluate(() => document.querySelector('#ark .bladkropp').scrollTo(0, 9999)); await shot('pokal-sasonger');
+  await tap('#pk-rekord'); await shot('pokal-rekord');
+  await tap('#pk-legender'); await shot('pokal-legender');
+  await stang();
+  await tap('#f-tabell'); await tap('#ark [data-t=hist]'); await shot('tabell-historik'); await stang();
+  // tomt skåp (ny klubb)
+  await nyKlubb(); await page.mouse.click(pos.x, pos.y); await page.waitForTimeout(400); await shot('pokal-tomt'); await stang();
+}
+
 const real = errors.filter((e) => !/favicon|ERR_NAME_NOT_RESOLVED|stats8|flerspel|Failed to load resource/i.test(e));
 console.log('skärmbilder:', OUT, `(${n} st)`);
 if (real.length) console.log('KONSOLFEL:\n' + [...new Set(real)].join('\n')); else console.log('inga konsolfel');

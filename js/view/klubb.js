@@ -9,6 +9,8 @@ import { play } from '../sound.js';
 import { stallning, damm, mynt, skugga, bbox } from './klubbart.js';
 import * as HUD from './klubbhud.js';
 import '../art/djur.js';             // Drömgårdens ko (kopierad oförändrad, bara klubbskärmen använder den)
+import { skap, SKAP } from './pokalart.js';
+import { pokaler } from '../game/historia.js';
 
 export const WW = 214, WH = 400;
 // platserna (övre vänstra hörnet i bildpunkter, rutans storlek ur grafikkontraktet). Världen är bara lite bredare än
@@ -25,6 +27,8 @@ export const SLOTS = {
   kiosk: { x: 10, y: 282, w: 40, h: 40 },
   klubbhus: { x: 75, y: 276, w: 64, h: 56 },
   butik: { x: 164, y: 282, w: 40, h: 40 },
+  // pokalskåpet (s3) mellan kiosken och klubbhuset; fylls på med seriesegrar, uppflyttningar och cupvinster
+  pokal: { x: 51, y: 294, w: SKAP.w, h: SKAP.h },
 };
 const LJUS = [[26, 150], [188, 150], [26, 246], [188, 246]];
 const NATUR = [['trad', 0, -6, 330], ['trad', 1, 184, 334], ['buske', 2, 52, 342], ['buske', 3, 148, 346], ['trad', 4, -10, 110], ['trad', 5, 194, 112],
@@ -202,6 +206,10 @@ export function makeClubView() {
     draw('kiosk', SLOTS.kiosk, b.kiosk, 'kiosk');
     draw('klubbhus', SLOTS.klubbhus, b.klubbhus, 'klubbhus');
     draw('butik', SLOTS.butik, b.butik, 'butik');
+    // pokalskåpet med markskugga
+    const pk = SLOTS.pokal, typer = pokaler(S).map((x) => x.typ[0]);
+    ctx.drawImage(skugga(26), pk.x - 1, pk.y + pk.h - 5);
+    ctx.drawImage(skap(typer), pk.x, pk.y);
     // naturen
     for (const [typ, seed, x, y] of NATUR) { const im = c(`n:${typ}:${seed}`, () => art('natur', typ, seed)); ctx.drawImage(im, x, y); }
     // dammet från byggena
@@ -338,7 +346,7 @@ export function makeClubView() {
 
   // vad finns under punkten (världens bildpunkter)?
   V.hit = (wx, wy) => {
-    const order = ['klubbhus', 'kiosk', 'butik', 'akademi', 'parkering', 'traning', 'lang', 'kortV', 'kortH', 'plan'];
+    const order = ['pokal', 'klubbhus', 'kiosk', 'butik', 'akademi', 'parkering', 'traning', 'lang', 'kortV', 'kortH', 'plan'];
     for (const k of order) { const s = SLOTS[k]; if (wx >= s.x && wx < s.x + s.w && wy >= s.y && wy < s.y + s.h) return k === 'kortV' || k === 'kortH' ? 'kort' : k; }
     for (const [x, y] of LJUS) if (Math.abs(wx - x) < 8 && wy > y - 44 && wy < y + 6) return 'ljus';
     return null;
