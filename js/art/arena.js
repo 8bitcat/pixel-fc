@@ -576,10 +576,10 @@ function skarm(G, O, n){
   O.rect(ix + (iw >> 1), iy, 1, ih, mix(CREAM, 0x67a63e, 0.25));
   if(n === 1){ O.ellips(ix + (iw >> 1), iy + (ih >> 1), 3, 3, mix(CREAM, 0x67a63e, 0.25)); O.ellips(ix + (iw >> 1), iy + (ih >> 1), 2, 2, 0x76b444); O.rect(ix + 15, iy + 8, 3, 3, CREAM); O.px(ix + 16, iy + 9, 0x5e3a20); }
   if(n === 2){ // resultattavlan: mörk list upptill med två siffror, och klubbens sköld
-    O.rect(ix, iy, iw, 7, 0x2a2838); siffra(O, ix + 7, iy + 1, 2, R.lyse[0]); O.rect(ix + 12, iy + 3, 2, 1, R.lyse[1]); siffra(O, ix + 16, iy + 1, 1, R.lyse[0]);
+    O.rect(ix, iy, iw, 7, 0x2a2838); for(let k = 0; k < 5; k++) O.rect(ix + 4 + k * 4, iy + 3, 2, 1, k % 2 ? R.lyse[1] : R.lyse[0]);   // ljuslist i stället för ett fast resultat
     O.rect(ix + 10, iy + 9, 6, 6, KLUBB[1]); O.rect(ix + 10, iy + 9, 6, 1, KLUBB[0]); O.rect(ix + 11, iy + 15, 4, 1, KLUBB[2]); O.rect(ix + 12, iy + 11, 2, 2, CREAM); }
   if(n === 3){ // reprisen: en spelare i klubbens tröja skjuter, bollen på väg mot målet, resultatet i hörnet
-    O.rect(ix, iy, 13, 7, 0x2a2838); siffra(O, ix + 1, iy + 1, 3, R.lyse[0]); O.rect(ix + 5, iy + 3, 2, 1, R.lyse[1]); siffra(O, ix + 8, iy + 1, 1, R.lyse[0]);
+    O.rect(ix, iy, 13, 7, 0x2a2838); for(let k = 0; k < 3; k++) O.rect(ix + 2 + k * 4, iy + 3, 2, 1, k % 2 ? R.lyse[1] : R.lyse[0]);
     const px = ix + 7, py = iy + 10; O.rect(px, py, 3, 2, PAL.hud[1][1]); O.rect(px, py + 2, 3, 4, KLUBB[1]); O.px(px + 1, py + 3, CREAM); O.rect(px, py + 6, 1, 3, CREAM); O.linje(px + 2, py + 6, px + 4, py + 8, CREAM);
     O.rect(ix + 17, iy + 12, 2, 2, CREAM); O.px(ix + 15, iy + 14, mix(CREAM, 0x67a63e, 0.5)); O.px(ix + 13, iy + 15, mix(CREAM, 0x67a63e, 0.6));
     O.rect(ix + iw - 3, iy + 8, 3, 10, CREAM); for(let y = iy + 9; y < iy + 18; y += 2) O.px(ix + iw - 2, y, mix(CREAM, 0x67a63e, 0.5)); }

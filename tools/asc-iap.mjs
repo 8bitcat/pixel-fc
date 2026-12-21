@@ -53,6 +53,9 @@ const PRODUKTER = [
   { sku: PFX + 'kassa2', typ: 'CONSUMABLE', usd: 3.99, loc: { 'en-US': ['Club Purse', '25,000 for your club'], sv: ['Kassa', '25 000 till din klubb'] } },
   { sku: PFX + 'kassa3', typ: 'CONSUMABLE', usd: 9.99, loc: { 'en-US': ['The Vault', '80,000 for your club'], sv: ['Kassavalvet', '80 000 till din klubb'] } },
 ];
+// p8/p9 (21 dec): klubbpasset och utseendepaketen, med egen granskningsanteckning och egen granskningsbild
+const NYA = path.join(path.dirname(STORE), 'docs', 'nya-kop-p8-p9.json');
+if (fs.existsSync(NYA)) for (const p of JSON.parse(fs.readFileSync(NYA, 'utf8')).produkter) PRODUKTER.push({ sku: p.productId, typ: p.typ, usd: p.usd, loc: p.loc, review: p.granskning, bild: path.join(path.dirname(STORE), 'docs', 'kop-bilder', p.nyckel + '.jpg') });
 const IAPSPRAK = path.join(STORE, 'iap-sprak.json');
 if (fs.existsSync(IAPSPRAK)) { const x = JSON.parse(fs.readFileSync(IAPSPRAK, 'utf8')); for (const P of PRODUKTER) Object.assign(P.loc, x[P.sku.slice(PFX.length)] || {}); }
 for (const P of PRODUKTER) {
@@ -159,7 +162,7 @@ if (cmd === 'allt') {
   for (const P of PRODUKTER) {
     let iap = list.find((x) => x.attributes.productId === P.sku);
     if (!iap) {
-      const attributes = { name: P.namn, productId: P.sku, inAppPurchaseType: P.typ, ...(REVIEW ? { reviewNote: REVIEW } : {}) };
+      const attributes = { name: P.namn, productId: P.sku, inAppPurchaseType: P.typ, ...((P.review || REVIEW) ? { reviewNote: P.review || REVIEW } : {}) };
       iap = (await call('POST', '/v2/inAppPurchases', { data: { type: 'inAppPurchases', attributes, relationships: { app: { data: { type: 'apps', id: APP } } } } })).data;
       console.log(`+ skapad: ${P.sku} (${iap.id}, ${P.typ})`);
     } else console.log(`✓ finns: ${P.sku} (${iap.id})`);
@@ -184,9 +187,9 @@ if (cmd === 'allt') {
     const avail = await tyst404(call('GET', `/v2/inAppPurchases/${id}/inAppPurchaseAvailability`));
     if (!avail?.data) { await call('POST', '/v1/inAppPurchaseAvailabilities', { data: { type: 'inAppPurchaseAvailabilities', attributes: { availableInNewTerritories: true }, relationships: { inAppPurchase: { data: { type: 'inAppPurchases', id } }, availableTerritories: { data: terr.map((t) => ({ type: 'territories', id: t.id })) } } } }); console.log(`  + ${terr.length} länder (inte Kina)`); }
     // granskningsbilden, när den finns
-    if (fs.existsSync(BILD)) {
+    if (fs.existsSync(P.bild || BILD)) {
       const bild = await tyst404(call('GET', `/v2/inAppPurchases/${id}/appStoreReviewScreenshot`));
-      if (!bild?.data) console.log('  + granskningsbild:', await laddaUppBild(id, BILD));
+      if (!bild?.data) console.log('  + granskningsbild:', await laddaUppBild(id, P.bild || BILD));
     }
   }
   console.log('--- läget nu:');

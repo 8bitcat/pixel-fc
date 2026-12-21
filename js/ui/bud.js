@@ -9,6 +9,7 @@ import { ovr, value, wage, fullName, shortName } from '../game/data.js';
 import { play } from '../sound.js';
 import { sheet, ruta, stangRuta, toast, refresh, natName, divName, openVarva, openPlayer, efterKop, bristRuta } from './skarmar.js';
 import { esc, posName } from './lagkort.js';
+const bd = (s) => `<bdi>${esc(s)}</bdi>`;   // namn behåller sin skrivriktning i arabiska meningar
 import { ikoner } from '../view/transferart.js';
 
 ikoner();   // kontraktet och lånet i PFA.ikon innan någon ikon ritas
@@ -72,7 +73,7 @@ export function budRuta(G, mal, klart) {
   const visa = () => {
     const kvar = TR.forsokKvar(S, mal), mot = TR.motbud(S, mal), b = belopp();
     const fran = mal.kalla === 'lag' ? t('{l} begär {n}.', '{l} ask for {n}.', { l: esc(TR.lagNamn(S, mal.lag)), n: num(mal.pris) }) : t('Begärt pris: {n}.', 'Asking price: {n}.', { n: num(mal.pris) });
-    ruta(`<h3>${icon('mynt')} ${t('Bud på {n}', 'Offer for {n}', { n: esc(shortName(p)) })}</h3>
+    ruta(`<h3>${icon('mynt')} ${t('Bud på {n}', 'Offer for {n}', { n: bd(shortName(p)) })}</h3>
       <p class="liten">${fran} ${t('Kassan: {n}', 'Bank: {n}', { n: num(S.cash) })}</p>
       ${msg}
       ${mot ? `<p><button class="knapp gron" data-r="anta" id="bud-anta" style="width:100%">${t('Anta motbudet {n}', 'Accept the counter-offer {n}', { n: num(mot) })}</button></p>` : ''}
@@ -110,7 +111,7 @@ export function openAiSpelare(G, lag, pid, back) {
     const bars = keys.map((k) => `<div class="rad" style="padding:3px 4px"><span class="txt">${t(...ATTRN[k])}</span><span class="bar" style="width:110px"><i style="width:${Math.round(p[k])}%"></i></span><b style="min-width:30px;text-align:right">${Math.round(p[k])}</b></div>`).join('');
     const roll = p._fran === 'lan' ? t('På lån från din klubb till säsongens slut.', 'On loan from your club until the end of the season.')
       : p._fran === 'salt' ? t('Såld av dig i år.', 'Sold by you this season.')
-      : x.elva ? t('Spelar i elvan hos {l}.', 'Plays in the starting XI for {l}.', { l: esc(T.name) }) : t('Sitter på bänken hos {l}.', 'On the bench at {l}.', { l: esc(T.name) });
+      : x.elva ? t('Spelar i elvan hos {l}.', 'Plays in the starting XI for {l}.', { l: bd(T.name) }) : t('Sitter på bänken hos {l}.', 'On the bench at {l}.', { l: bd(T.name) });
     const fot = p._fran === 'lan' ? `<div class="fot"><button class="knapp" data-act="tillbaka" style="width:100%">${t('Tillbaka', 'Back')}</button></div>`
       : `<div class="fot grid3"><button class="knapp" data-act="tillbaka">${t('Tillbaka', 'Back')}</button><button class="knapp gul ${hinder ? 'av' : ''}" data-act="bud" id="ai-bud">${t('Lägg bud', 'Make offer')}</button><button class="knapp ${!hinder && S.cash >= x.pris ? 'gron' : 'av'}" data-act="kop" id="ai-kop">${t('Köp', 'Buy')} ${num(x.pris)}</button></div>`;
     return `<div class="rad"><img class="px" src="${portraitUrl(T.kit, p.look, 4)}" width="64" height="64"><span class="txt"><b>${flag(p.nat, true)} ${esc(natName(p.nat))}</b><small>${posLong(p.pos)} · ${t('{a} år', 'age {a}', { a: p.age })}${p.gold ? ' · ' + t('guldspelare', 'gold player') : ''}</small><small>${crest(T.kit, T.crest, 1)} ${esc(T.name)} · ${esc(divName(T.div))}</small></span><span class="ovr ${p.gold ? 'guld' : ''}" style="font-size:22px;height:40px">${o}</span></div>
@@ -118,7 +119,7 @@ export function openAiSpelare(G, lag, pid, back) {
       <p class="rubrik">${t('Förmågor', 'Skills')}</p>${bars}
       <div class="rad" style="padding:3px 4px"><span class="txt">${t('Potential', 'Potential')}</span><span class="bar pot" style="width:110px"><i style="width:${Math.round(p.pot)}%"></i><em style="width:${o}%"></em></span><b style="min-width:30px;text-align:right">${Math.round(p.pot)}</b></div>
       ${p._fran === 'lan' ? '' : `<div class="rad"><span>${icon('mynt')}</span><span class="txt"><b>${t('Begärt pris {n}', 'Asking price {n}', { n: num(x.pris) })}</b><small>${t('Värde {v} · lön {w} per match', 'Value {v} · wage {w} per match', { v: num(value(p)), w: num(wage(p)) })}</small><small>${x.elva ? t('Dyrare än transferlistan, mest för en spelare ur elvan. Ett bud kan gå under priset.', 'Dearer than the transfer list, most for a starter. An offer can go below the price.') : t('Dyrare än transferlistan. Ett bud kan gå under priset.', 'Dearer than the transfer list. An offer can go below the price.')}</small></span></div>
-      ${hinder ? `<div class="varning">${hinderText(hinder, S)}</div>` : `<p class="liten">${t('{l} kan sälja {n} spelare till i år.', '{l} can sell {n} more players this season.', { l: esc(T.name), n: TR.lagKvar(S, lag) })}</p>`}`}
+      ${hinder ? `<div class="varning">${hinderText(hinder, S)}</div>` : `<p class="liten">${t('{l} kan sälja {n} spelare till i år.', '{l} can sell {n} more players this season.', { l: bd(T.name), n: TR.lagKvar(S, lag) })}</p>`}`}
       ${fot}`;
   }, { name: 'aispelare' });
 }
@@ -177,10 +178,10 @@ export function kontraktFlik(G, acts, om) {
 export function forlangRuta(G, pid, klart) {
   const S = G.S, p = S.squad.find((q) => q.id === pid); if (!p) return;
   const k = TR.krav(S, p);
-  ruta(`<h3>${icon('kontrakt')} ${t('Förlänga med {n}?', 'Extend {n}?', { n: esc(p.fn) })}</h3>
-    <p>${k.ar === 1 ? t('{n} vill skriva på för 1 säsong till.', '{n} wants to sign for 1 more season.', { n: esc(shortName(p)) }) : t('{n} vill skriva på för {a} säsonger till.', '{n} wants to sign for {a} more seasons.', { n: esc(shortName(p)), a: k.ar })}</p>
+  ruta(`<h3>${icon('kontrakt')} ${t('Förlänga med {n}?', 'Extend {n}?', { n: bd(p.fn) })}</h3>
+    <p>${k.ar === 1 ? t('{n} vill skriva på för 1 säsong till.', '{n} wants to sign for 1 more season.', { n: bd(shortName(p)) }) : t('{n} vill skriva på för {a} säsonger till.', '{n} wants to sign for {a} more seasons.', { n: bd(shortName(p)), a: k.ar })}</p>
     <p>${t('Ny lön: {ny} per match (nu {nu}).', 'New wage: {ny} per match (now {nu}).', { ny: `${icon('mynt', 1)} <b>${num(k.lon)}</b>`, nu: num(k.nu) })}</p>
-    <p class="liten">${t('Förlänger du inte lämnar {n} klubben gratis efter säsongen.', 'If you do not extend, {n} leaves the club for free after the season.', { n: esc(p.fn) })}</p>
+    <p class="liten">${t('Förlänger du inte lämnar {n} klubben gratis efter säsongen.', 'If you do not extend, {n} leaves the club for free after the season.', { n: bd(p.fn) })}</p>
     <p class="grid2"><button class="knapp" data-r="stang">${t('Inte nu', 'Not now')}</button><button class="knapp gron" data-r="ja" id="forl-ja">${t('Förläng', 'Extend')}</button></p>`, {
     ja: () => {
       if (!TR.forlang(S, pid)) { play('fel'); stangRuta(); return; }
@@ -196,12 +197,12 @@ export function erbjRuta(G, msg = '', klart) {
   const f = TR.forlust(S, e.pid), T = SIM.teamById(S, e.lag); if (!f || !T) return;
   const p = f.p, hinder = TR.kanSalja(S, p);
   const loss = [];
-  if (f.elva) loss.push(t('{n} spelar i elvan.', '{n} is in the starting XI.', { n: esc(p.fn) }));
-  if (f.basta) loss.push(t('{n} är din bästa {p}.', '{n} is your best {p}.', { n: esc(p.fn), p: posLong(p.pos) }));
+  if (f.elva) loss.push(t('{n} spelar i elvan.', '{n} is in the starting XI.', { n: bd(p.fn) }));
+  if (f.basta) loss.push(t('{n} är din bästa {p}.', '{n} is your best {p}.', { n: bd(p.fn), p: posLong(p.pos) }));
   loss.push(t('Lagets styrka: {a} → {b}', 'Team strength: {a} → {b}', { a: f.fore, b: `<b>${f.efter}</b>` }));
   loss.push(f.ers ? t('Ersättare: {n} ({o})', 'Replacement: {n} ({o})', { n: esc(shortName(f.ers)), o: ovr(f.ers) }) : t('Ingen ersättare på samma plats.', 'No replacement in the same position.'));
   const igen = (m) => erbjRuta(G, m, klart);
-  ruta(`<div class="erbjhuvud">${crest(T.kit, T.crest, 2)}<h3>${t('{l} vill köpa {n}!', '{l} want to buy {n}!', { l: esc(T.name), n: esc(p.fn) })}</h3></div>
+  ruta(`<div class="erbjhuvud">${crest(T.kit, T.crest, 2)}<h3>${t('{l} vill köpa {n}!', '{l} want to buy {n}!', { l: bd(T.name), n: bd(p.fn) })}</h3></div>
     <div class="rad"><img class="px" src="${portraitUrl(S.club.kit, p.look)}" width="32" height="32"><span class="txt"><b>${flag(p.nat)} ${esc(fullName(p))}</b><small>${posLong(p.pos)} · ${t('{a} år', 'age {a}', { a: p.age })} · ${kontraktTxt(p)}</small></span><span class="ovr">${ovr(p)}</span></div>
     <p class="budpris">${icon('mynt')} <b>${num(e.pris)}</b></p>
     <p class="liten mitt">${t('Säljer du själv får du {n}.', 'If you sell yourself you get {n}.', { n: num(SIM.sellPrice(p)) })}</p>
@@ -220,9 +221,9 @@ export function erbjRuta(G, msg = '', klart) {
     mer: () => {
       if (e.fragat >= 2) { play('fel'); return; }
       const r = TR.svara(S, 'mer'); G.persist(); G.st8('bud_ai', { plats: r.svar });
-      if (r.svar === 'hojt') { play('coin'); igen(`<div class="tips">${icon('stjarna', 1)} <span><b>${t('{l} höjer till {n}!', '{l} raise it to {n}!', { l: esc(T.name), n: num(r.pris) })}</b></span></div>`); return; }
-      if (r.svar === 'drog') { play('fel'); ruta(`<h3>${crest(T.kit, T.crest, 2)} ${esc(T.name)}</h3><p>${t('{l} drog tillbaka budet på {n}.', '{l} withdrew the offer for {n}.', { l: esc(T.name), n: esc(p.fn) })}</p><p><button class="knapp" data-r="stang" style="width:100%">${t('Okej', 'OK')}</button></p>`); refresh(G); klart?.(); return; }
-      play('click'); igen(`<div class="varning">${t('{l}: «Det är vårt sista bud.»', '{l}: “That is our final offer.”', { l: esc(T.name) })}</div>`);
+      if (r.svar === 'hojt') { play('coin'); igen(`<div class="tips">${icon('stjarna', 1)} <span><b>${t('{l} höjer till {n}!', '{l} raise it to {n}!', { l: bd(T.name), n: num(r.pris) })}</b></span></div>`); return; }
+      if (r.svar === 'drog') { play('fel'); ruta(`<h3>${crest(T.kit, T.crest, 2)} ${esc(T.name)}</h3><p>${t('{l} drog tillbaka budet på {n}.', '{l} withdrew the offer for {n}.', { l: bd(T.name), n: bd(p.fn) })}</p><p><button class="knapp" data-r="stang" style="width:100%">${t('Okej', 'OK')}</button></p>`); refresh(G); klart?.(); return; }
+      play('click'); igen(`<div class="varning">${t('{l}: «Det är vårt sista bud.»', '{l}: “That is our final offer.”', { l: bd(T.name) })}</div>`);
     },
   });
 }
@@ -246,7 +247,7 @@ export function kortRader(G, p, acts, om, back) {
   acts['k-forl'] = () => forlangRuta(G, p.id, om);
   acts['lan-ut'] = () => lanaUtRuta(G, p, back);
   const slut = (p.kon ?? 2) <= 1;
-  let html = `<div class="rad"><span>${icon('kontrakt')}</span><span class="txt"><b class="${slut ? 'fel' : ''}">${t('Kontrakt', 'Contract')}: ${kontraktTxt(p)}</b>${slut ? `<small>${t('Förlänger du inte lämnar {n} klubben gratis efter säsongen.', 'If you do not extend, {n} leaves the club for free after the season.', { n: esc(p.fn) })}</small>` : ''}</span>${slut ? `<button class="knapp gron liten" data-act="k-forl" id="pk-forl">${t('Förläng', 'Extend')}</button>` : ''}</div>`;
+  let html = `<div class="rad"><span>${icon('kontrakt')}</span><span class="txt"><b class="${slut ? 'fel' : ''}">${t('Kontrakt', 'Contract')}: ${kontraktTxt(p)}</b>${slut ? `<small>${t('Förlänger du inte lämnar {n} klubben gratis efter säsongen.', 'If you do not extend, {n} leaves the club for free after the season.', { n: bd(p.fn) })}</small>` : ''}</span>${slut ? `<button class="knapp gron liten" data-act="k-forl" id="pk-forl">${t('Förläng', 'Extend')}</button>` : ''}</div>`;
   if (p.lanStat && p.lanStat.s === S.season - 1) html += `<p class="liten">${icon('lan', 1)} ${t('Var utlånad till {l} förra säsongen: {n} matcher.', 'Was on loan at {l} last season: {n} games.', { l: esc(TR.lagNamn(S, p.lanStat.lag)), n: p.lanStat.n })}</p>`;
   if (p.age <= TR.LAN_ALDER) {
     const h = TR.kanLanaUt(S, p);
@@ -258,8 +259,8 @@ function lanaUtRuta(G, p, back) {
   const S = G.S, h = TR.kanLanaUt(S, p);
   if (h) { play('fel'); toast(hinderText(h, S)); return; }
   const lag = TR.lanLag(S, p), T = SIM.teamById(S, lag);
-  ruta(`<h3>${icon('lan')} ${t('Låna ut {n}?', 'Loan out {n}?', { n: esc(p.fn) })}</h3>
-    <p>${t('{l} ({d}) lånar {n} resten av säsongen och betalar hela lönen.', '{l} ({d}) borrow {n} for the rest of the season and pay the whole wage.', { l: `${crest(T.kit, T.crest, 1)} <b>${esc(T.name)}</b>`, d: esc(divName(T.div)), n: esc(p.fn) })}</p>
+  ruta(`<h3>${icon('lan')} ${t('Låna ut {n}?', 'Loan out {n}?', { n: bd(p.fn) })}</h3>
+    <p>${t('{l} ({d}) lånar {n} resten av säsongen och betalar hela lönen.', '{l} ({d}) borrow {n} for the rest of the season and pay the whole wage.', { l: `${crest(T.kit, T.crest, 1)} <b>${esc(T.name)}</b>`, d: esc(divName(T.div)), n: bd(p.fn) })}</p>
     <p class="liten">${t('Spelaren får speltid, blir bättre och kommer tillbaka efter säsongen. Du kan kalla hem spelaren under Värva → Lån.', 'The player gets game time, improves and comes back after the season. You can recall the player under Transfers → Loans.')}</p>
     <p class="grid2"><button class="knapp" data-r="stang">${t('Avbryt', 'Cancel')}</button><button class="knapp gron" data-r="ja" id="lanut-ja">${t('Låna ut', 'Loan out')}</button></p>`, {
     ja: () => {
