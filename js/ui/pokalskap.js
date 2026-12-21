@@ -5,27 +5,29 @@ import { t, num, ordinal } from '../i18n.js';
 import { icon, flag } from './gfx.js';
 import * as HIST from '../game/historia.js';
 import { ikoner } from '../view/pokalart.js';
+import { ikoner as vcIkoner } from '../view/vcart.js';
 import { sheet, divName } from './skarmar.js';
 import { play } from '../sound.js';
 
-ikoner();
+ikoner(); vcIkoner();
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const POSN = { GK: ['MV', 'GK'], DF: ['B', 'DF'], MF: ['M', 'MF'], FW: ['A', 'FW'] };
-const PIK = { titel: 'pokal', upp: 'silverpokal', cup: 'cuppokal' };
+const PIK = { titel: 'pokal', upp: 'silverpokal', cup: 'cuppokal', vc: 'vcpokal' };   // vc: världscupen (s9)
 
 function pokalNamn(p) {
   if (p.typ === 'titel') return t('Seriesegrare i {d}', '{d} champions', { d: divName(p.div) });
   if (p.typ === 'upp') return t('Uppflyttning till {d}', 'Promoted to {d}', { d: divName(p.div) });
+  if (p.typ === 'vc') return t('Världscupen', 'The World Cup');
   return t('Bycupen', 'The Village Cup');
 }
 function fliken(S, tab) {
   if (tab === 'pokaler') {
     const P = HIST.pokaler(S);
     const n = (typ) => P.filter((x) => x.typ === typ).length;
-    const summa = `<div class="pokalsumma">${[['titel', t('Seriesegrar', 'Titles')], ['upp', t('Uppflyttningar', 'Promotions')], ['cup', t('Cupvinster', 'Cup wins')]].map(([k, txt]) => `<div>${icon(PIK[k])}<b>${n(k)}</b><small>${txt}</small></div>`).join('')}</div>`;
+    const summa = `<div class="pokalsumma ${n('vc') ? 'fyra' : ''}">${[['titel', t('Seriesegrar', 'Titles')], ['upp', t('Uppflyttningar', 'Promotions')], ['cup', t('Cupvinster', 'Cup wins')], ...(n('vc') ? [['vc', t('Världscuper', 'World Cups')]] : [])].map(([k, txt]) => `<div>${icon(PIK[k])}<b>${n(k)}</b><small>${txt}</small></div>`).join('')}</div>`;
     const kort = P.length ? `<div class="pokalgrid">${P.slice().reverse().map((p) => `<div class="pokalkort pk-${p.typ}">${icon(PIK[p.typ])}<b>${pokalNamn(p)}</b><small>${t('Säsong {n}', 'Season {n}', { n: p.season })}</small></div>`).join('')}</div>`
       : `<p class="tom">${icon('pokalskap', 3)}<br>${t('Skåpet är tomt än. Vinn serien, gå upp eller vinn cupen, så står pokalen här.', 'The cabinet is still empty. Win the league, get promoted or win the cup, and the trophy goes here.')}</p>`;
-    const sasonger = (S.history || []).slice().reverse().map((h) => `<div class="rad"><span class="txt"><b>${t('Säsong {n}', 'Season {n}', { n: h.season })}</b><small>${divName(h.div)}${h.pts != null ? ' · ' + t('{p} poäng, mål {a}–{b}', '{p} pts, goals {a}–{b}', { p: h.pts, a: h.gf, b: h.ga }) : ''}</small></span><b>${ordinal(h.pos)}</b>${h.pos === 1 ? icon('pokal', 1) : h.pos <= 2 && h.div > 0 ? icon('silverpokal', 1) : ''}${h.cup ? icon('cuppokal', 1) : ''}</div>`).join('');
+    const sasonger = (S.history || []).slice().reverse().map((h) => `<div class="rad"><span class="txt"><b>${t('Säsong {n}', 'Season {n}', { n: h.season })}</b><small>${divName(h.div)}${h.pts != null ? ' · ' + t('{p} poäng, mål {a}–{b}', '{p} pts, goals {a}–{b}', { p: h.pts, a: h.gf, b: h.ga }) : ''}</small></span><b>${ordinal(h.pos)}</b>${h.pos === 1 ? icon('pokal', 1) : h.pos <= 2 && h.div > 0 ? icon('silverpokal', 1) : ''}${h.cup ? icon('cuppokal', 1) : ''}${h.vc === 4 ? icon('vcpokal', 1) : ''}</div>`).join('');
     return summa + kort + (sasonger ? `<p class="rubrik">${t('Säsong för säsong', 'Season by season')}</p>${sasonger}` : '');
   }
   const R = HIST.sakerstall(S);

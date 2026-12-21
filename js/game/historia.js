@@ -52,13 +52,14 @@ export function sasongSlut(S, rad) {
 }
 
 // ---------- att visa ----------
-// pokalerna i den ordning de vanns: { typ: 'titel' | 'upp' | 'cup', div, season }
+// pokalerna i den ordning de vanns: { typ: 'titel' | 'upp' | 'cup' | 'vc', div, season }
 export function pokaler(S) {
   const out = [];
   for (const h of S.history || []) {
     if (h.pos === 1) out.push({ typ: 'titel', div: h.div, season: h.season });
     if (h.pos <= 2 && h.div > 0) out.push({ typ: 'upp', div: h.div - 1, season: h.season });
     if (h.cup) out.push({ typ: 'cup', div: h.div, season: h.season });
+    if (h.vc === 4) out.push({ typ: 'vc', div: 0, season: h.season });   // världscupen (s9)
   }
   return out;
 }

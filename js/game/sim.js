@@ -12,6 +12,7 @@ import { lagNamn } from './lagnamn.js';
 import * as MAL from './mal.js';      // säsongsmålen och dagens uppdrag (s1)
 import * as HIST from './historia.js'; // pokalerna, rekorden och legendarerna (s3)
 import * as AK from './akademi.js';     // akademins trupp, inriktning och årets kull (s8)
+import * as VC from './varldscup.js';   // världscupen efter Pixelligan (s9)
 
 export const SAVE_V = 1;
 const MIN = 60000, HOUR = 3600000, DAY = 86400000;
@@ -129,7 +130,7 @@ export function newGame(opt = {}) {
 }
 
 export const myTeam = (S) => S.teams.find((t) => t.id === 'me');
-export const teamById = (S, id) => S.teams.find((t) => t.id === id);
+export const teamById = (S, id) => S.teams.find((t) => t.id === id) || VC.lagById(S, id);   // världscupens lag finns i S.vc (s9)
 export const divTeams = (S, div = S.div) => S.teams.filter((t) => t.div === div);
 // lagets styrka: elvans betyg på sina platser i formationen (fel plats drar ner)
 export const squadStr = (S) => {
@@ -326,7 +327,7 @@ export function sortedTable(S) {
 export const myPos = (S) => sortedTable(S).findIndex((r) => r.id === 'me') + 1;
 // nästa match: serieomgång eller cupmatch
 export function nextMatch(S) {
-  if (S.round >= ROUNDS) return { type: 'seasonEnd' };
+  if (S.round >= ROUNDS) return VC.nasta(S, myPos(S), squadStr(S)) || { type: 'seasonEnd' };   // topp 2 i Pixelligan: världscupen först (s9)
   if (S.cup && S.cup.alive && S.cup.round < 3 && CUP_AFTER[S.cup.round] === S.round && !S.cup.playedAt?.includes(S.round)) {
     return { type: 'cup', opp: S.cup.opp, home: S.cup.round % 2 === 0, cupRound: S.cup.round };
   }
@@ -344,7 +345,7 @@ export function aiSquad(S, id) {
   const T = teamById(S, id);
   if (!T) return [];
   const r = rng((aiNr(id) + 1) * 7919 + S.season * 104729);
-  return makeSquad(r, T.str, 0.8, { home: S.club.nat || 'EN', div: T.div, idBas: AI_ID + (aiNr(id) + 1) * 100 });
+  return makeSquad(r, T.str, 0.8, { home: T.nat || S.club.nat || 'EN', div: T.div, idBas: AI_ID + (aiNr(id) + 1) * 100 });   // T.nat: världscupens lag (s9)
 }
 // datorlagets uppställning: formationen efter lagets id och den bästa på varje plats
 export function aiLineup(S, id, sq = aiSquad(S, id)) {
@@ -411,7 +412,7 @@ export function prepareMatch(S) {
   if (nm.type === 'seasonEnd') return null;
   if (S.lineup.length < 11) autoLineup(S);
   const fixed = fixLineup(S);
-  const seed = (S.seed ^ (S.season * 1000 + S.round * 10 + (nm.type === 'cup' ? 7 : 0)) * 2654435761) >>> 0;
+  const seed = (S.seed ^ (S.season * 1000 + S.round * 10 + (nm.type === 'cup' ? 7 : nm.type === 'vc' ? 20 + nm.vcRound : 0)) * 2654435761) >>> 0;
   const me = myMatchTeam(S), them = aiTeam(S, nm.opp);
   // lägre serier slår fler felpass, så bollen går oftare ut (inkast)
   me.err = them.err = DIV_ERR[S.div] ?? 1;
@@ -424,7 +425,7 @@ export function prepareMatch(S) {
 export function applyMatch(S, M) {
   const R = matchResult(M), nm = M.meta;
   const [gf, ga] = R.score;
-  noteraMote(S, nm.opp, gf, ga, nm.type, nm.home);   // inbördes möten (lagkortet, s11)
+  if (nm.type !== 'vc') noteraMote(S, nm.opp, gf, ga, nm.type, nm.home);   // inbördes möten (lagkortet, s11); världscupens lag byts varje år
   const win = gf > ga, draw = gf === ga;
   const D = DIVS[S.div];
   const report = { type: nm.type, opp: nm.opp, oppName: nm.oppName, home: nm.home, score: [gf, ga], win, draw, money: {}, events: R.events, stats: R.stats, an: R.an, ratings: R.ratings.filter((x) => x.team === 0), round: S.round, season: S.season };
@@ -438,10 +439,11 @@ export function applyMatch(S, M) {
     kiosk = Math.round(att * BUILDINGS.kiosk.perFan[S.buildings.kiosk]);
     report.attendance = att;
   }
-  const prize = nm.type === 'cup' ? (win ? 1500 * (5 - S.div) * (nm.cupRound + 1) : 0) : (win ? D.prize : draw ? Math.round(D.prize * 0.4) : 0);
-  const wages = wageBill(S), staff = personalLon(S);
-  S.cash += ticket + kiosk + prize - wages - staff;
-  report.money = { ticket, kiosk, prize, wages, staff, net: ticket + kiosk + prize - wages - staff };
+  const vcVidare = nm.type === 'vc' && (win || (draw && R.stats[0].shots >= R.stats[1].shots));   // världscupen (s9)
+  const prize = nm.type === 'vc' ? VC.prispengar(nm.vcRound, vcVidare) : nm.type === 'cup' ? (win ? 1500 * (5 - S.div) * (nm.cupRound + 1) : 0) : (win ? D.prize : draw ? Math.round(D.prize * 0.4) : 0);
+  const wages = wageBill(S), staff = personalLon(S), resa = VC.resa(nm);
+  S.cash += ticket + kiosk + prize - wages - staff - resa;
+  report.money = { ticket, kiosk, prize, wages, staff, resa, net: ticket + kiosk + prize - wages - staff - resa };
   // supportrarna: tillväxten avtar mot seriens tak (s2), ett överskott ebbar ut med 2 % per match
   const tak = D.fansTak || Infinity, fyll = S.fans / tak;
   const g = win ? 0.05 * Math.max(0, 1 - fyll * fyll) : draw ? 0.01 * Math.max(0, 1 - fyll) : -0.015;
@@ -497,6 +499,8 @@ export function applyMatch(S, M) {
     }
     S.round++;
     if (BREAK_AFTER.includes(S.round)) report.callup = nationalCall(S);
+  } else if (nm.type === 'vc') {
+    Object.assign(report, VC.efterMatch(S, gf, ga, vcVidare));   // världscupen (s9): nästa runda, pokalen eller utslagna
   } else {
     S.cup.playedAt = [...(S.cup.playedAt || []), S.round];
     if (win || (draw && R.stats[0].shots >= R.stats[1].shots)) {   // oavgjort: laget med flest skott går vidare (straffar kommer senare)
@@ -568,7 +572,8 @@ export function endSeason(S) {
   if (down) S.fans = Math.round(S.fans * 0.85);
   const rad = S.table.me;
   HIST.sasongSlut(S, rad);
-  S.history.push({ season: S.season, div, pos, cup: !!S.cup?.won, gf: rad?.gf, ga: rad?.ga, pts: rad?.pts });
+  res.vc = VC.resultat(S);   // världscupen: 0 inte med … 4 vann (s9)
+  S.history.push({ season: S.season, div, pos, cup: !!S.cup?.won, gf: rad?.gf, ga: rad?.ga, pts: rad?.pts, ...(res.vc ? { vc: res.vc } : {}) });
   // upp och ner i alla serier: vår serie efter tabellen, de andra efter styrka och lite tur
   const r = rng(freshSeed());
   const moves = [];

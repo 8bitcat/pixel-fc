@@ -26,6 +26,7 @@ import { openLagkort } from './lagkort.js';
 import * as KM from './klubbmal.js';     // säsongsmålen och dagens uppdrag (s1)
 import { openPokal } from './pokalskap.js';   // pokalskåpet och klubbens historia (s3)
 import * as AKUI from './akademi.js';          // akademins talanger, inriktning och årets kull (s8)
+import * as VCUI from './varldscup.js';        // världscupen efter Pixelligan (s9)
 
 const $ = (s, el = document) => el.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -293,6 +294,7 @@ function fitText(el, max, min) {
 function playPressed(G) {
   const nm = G0.nextMatch(G.S);
   if (nm.type === 'seasonEnd') { seasonEnd(G); return; }
+  if (nm.type === 'vc' && VCUI.foreMatch(G, () => playPressed(G))) return;   // inbjudan till världscupen först (s9)
   const fit = G0.teamFit(G.S);
   if (fit < 0.8 && !G._tiredOk) {
     let timer = 0;
@@ -357,8 +359,8 @@ export function refresh(G) {
   if (nm.type === 'seasonEnd') { set('spela-t', t('Säsongen är slut', 'Season over')); set('spela-s', t('Se tabellen och starta nästa säsong', 'See the table and start next season')); }
   else {
     const opp = G0.teamById(S, nm.opp);
-    set('spela-t', nm.type === 'cup' ? t('Spela cupmatch', 'Play cup match') : t('Spela match', 'Play match'));
-    set('spela-s', `${nm.type === 'cup' ? t('Cupen', 'Cup') + ' · ' + [t('kvartsfinal', 'quarter-final'), t('semifinal', 'semi-final'), t('final', 'final')][nm.cupRound] : t('Omgång {n}/{m}', 'Round {n}/{m}', { n: S.round + 1, m: G0.ROUNDS })} · ${nm.home ? t('hemma mot', 'home vs') : t('borta mot', 'away at')} ${esc(opp?.name)}`);
+    set('spela-t', nm.type === 'vc' ? t('Spela i Världscupen', 'Play in the World Cup') : nm.type === 'cup' ? t('Spela cupmatch', 'Play cup match') : t('Spela match', 'Play match'));
+    set('spela-s', `${nm.type === 'vc' ? VCUI.matchRubrik(nm) : nm.type === 'cup' ? t('Cupen', 'Cup') + ' · ' + [t('kvartsfinal', 'quarter-final'), t('semifinal', 'semi-final'), t('final', 'final')][nm.cupRound] : t('Omgång {n}/{m}', 'Round {n}/{m}', { n: S.round + 1, m: G0.ROUNDS })} · ${nm.home ? t('hemma mot', 'home vs') : t('borta mot', 'away at')} ${esc(opp?.name)}`);
   }
   const tf = G0.teamFit(S), k = document.getElementById('spela-k'); if (k) k.style.width = pct(tf) + '%';
   const left = G0.restedAt(S) - Date.now();
@@ -372,6 +374,7 @@ export function refresh(G) {
   const kas = document.getElementById('b-kassa');
   if (kas) { kas.style.display = G0.incomePerHour(S) > 0 ? '' : 'none'; set('b-kassa-n', num(Math.floor(S.pending))); dot('b-kassa', G0.pendingFull(S) || S.pending > G0.incomePerHour(S)); }
   KM.tick(G);   // firar klara mål och prickar Mål (s1)
+  VCUI.tick(G); // skylten «Topp 2 → Världscupen» i Pixelligan (s9)
 }
 
 // ---------- Laget ----------
@@ -717,13 +720,14 @@ export function openTabell(G, tab = 'tabell') {
     acts.spelare = (el) => openPlayer(G, +el.dataset.id, () => openTabell(G, tab));
     // lagkortet (s11): tryck på ett lag i tabellen, under Serier, i Matcher eller Cupen
     acts.lag = (el) => { play('click'); openLagkort(G, el.dataset.id === 'me' ? 'me' : +el.dataset.id, () => openTabell(G, tab)); };
+    acts.vc = () => { play('click'); VCUI.openVarldscup(G, () => openTabell(G, tab)); };   // världscupen (s9)
     const tabs = `<div class="flikar fem">${[['tabell', t('Tabell', 'Table')], ['serier', t('Serier', 'Leagues')], ['schema', t('Matcher', 'Fixtures')], ['cup', t('Cupen', 'Cup')], ['hist', t('Historik', 'History')]].map(([k, n]) => `<button class="${tab === k ? 'akt' : ''}" data-act="tab" data-t="${k}">${n}</button>`).join('')}</div>`;
     const name = (id) => esc(G0.teamById(S, id)?.name ?? '?');
     if (tab === 'tabell') {
       const tb = G0.sortedTable(S);
       return tabs + `<table class="tabell"><tr><th>#</th><th style="text-align:left">${t('Lag', 'Team')}</th><th>${t('S', 'P')}</th><th>${t('+/-', 'GD')}</th><th>${t('P', 'Pts')}</th></tr>` +
-        tb.map((r, i) => `<tr data-act="lag" data-id="${r.id}" class="${r.id === 'me' ? 'jag' : ''} ${i < 2 && S.div > 0 ? 'upp' : ''} ${i === tb.length - 1 && S.div < 4 ? 'ner' : ''}"><td>${i + 1}</td><td class="lag">${name(r.id)}</td><td>${r.p}</td><td>${r.gf - r.ga > 0 ? '+' : ''}${r.gf - r.ga}</td><td><b>${r.pts}</b></td></tr>`).join('') + '</table>' +
-        `<p class="liten">${S.div > 0 ? t('Topp 2 går upp till {d}.', 'Top 2 go up to {d}.', { d: divName(S.div - 1) }) : t('Vinn Pixelligan!', 'Win the Pixel League!')} ${S.div < 4 ? t('Sist åker ur.', 'Bottom goes down.') : ''}</p>` +
+        tb.map((r, i) => `<tr data-act="lag" data-id="${r.id}" class="${r.id === 'me' ? 'jag' : ''} ${i < 2 ? (S.div > 0 ? 'upp' : 'vc') : ''} ${i === tb.length - 1 && S.div < 4 ? 'ner' : ''}"><td>${i + 1}</td><td class="lag">${name(r.id)}</td><td>${r.p}</td><td>${r.gf - r.ga > 0 ? '+' : ''}${r.gf - r.ga}</td><td><b>${r.pts}</b></td></tr>`).join('') + '</table>' +
+        `<p class="liten">${S.div > 0 ? t('Topp 2 går upp till {d}.', 'Top 2 go up to {d}.', { d: divName(S.div - 1) }) : VCUI.tabellText()} ${S.div < 4 ? t('Sist åker ur.', 'Bottom goes down.') : ''}</p>` +
         (G0.nextMatch(S).type === 'seasonEnd' ? `<p><button class="knapp gron" data-act="slut" style="width:100%">${icon('pokal')} ${t('Avsluta säsongen', 'Finish the season')}</button></p>` : '');
     }
     if (tab === 'serier') return tabs + leagueLadder(S, oppen);
@@ -734,7 +738,7 @@ export function openTabell(G, tab = 'tabell') {
       const c = S.cup;
       return tabs + `<p>${t('Bycupen: tre matcher till pokalen. Spelas efter omgång 4, 8 och 12.', 'The Village Cup: three games to the trophy. Played after rounds 4, 8 and 12.')}</p>` +
         [t('Kvartsfinal', 'Quarter-final'), t('Semifinal', 'Semi-final'), t('Final', 'Final')].map((n, i) => `<div class="rad"><span>${icon(i === 2 ? 'pokal' : 'boll')}</span><span class="txt"><b>${n}</b><small>${t('Efter omgång {n}', 'After round {n}', { n: G0.CUP_AFTER[i] })}</small></span><b>${c.round > i ? '✓' : !c.alive && c.round === i ? '✕' : ''}</b></div>`).join('') +
-        `<p class="mitt">${c.won ? t('Du vann cupen!', 'You won the cup!') : c.alive ? t('Nästa: {l}', 'Next: {l}', { l: `<u data-act="lag" data-id="${c.opp}">${name(c.opp)}</u>` }) : t('Utslagna i år.', 'Knocked out this year.')}</p>`;
+        `<p class="mitt">${c.won ? t('Du vann cupen!', 'You won the cup!') : c.alive ? t('Nästa: {l}', 'Next: {l}', { l: `<u data-act="lag" data-id="${c.opp}">${name(c.opp)}</u>` }) : t('Utslagna i år.', 'Knocked out this year.')}</p>` + VCUI.cupFlik(S);
     }
     acts.pokal = () => openPokal(G);
     return tabs + `<p><button class="knapp" data-act="pokal" id="hist-pokal" style="width:100%">${icon('pokalskap')} ${t('Pokalskåpet', 'Trophy cabinet')}</button></p>` + (S.history.length ? S.history.slice().reverse().map((h) => `<div class="rad"><span class="txt"><b>${t('Säsong {n}', 'Season {n}', { n: h.season })}</b><small>${divName(h.div)}</small></span><b>${ordinal(h.pos)}</b>${h.cup ? icon('pokal') : ''}</div>`).join('') : `<p class="tom">${t('Första säsongen pågår.', 'First season in progress.')}</p>`) +
@@ -760,7 +764,7 @@ function leagueLadder(S, oppen = S.div) {
       <div class="sk-lag">${teams.map((tm) => `<span title="${esc(tm.name)}" class="${tm.id === 'me' ? 'jag' : ''}" data-act="lag" data-id="${tm.id}">${crest(tm.kit, tm.crest, 2)}</span>`).join('')}</div>
       <small>${t('Lagens styrka ca {s} · biljett {b} · seger {v}', 'Team strength ~{s} · ticket {b} · win {v}', { s: D.lvl, b: num(D.ticket), v: num(D.prize) })}</small>
       <small>${t('{p} % av spelarna kommer från {land}', '{p}% of the players are from {land}', { p: Math.round(HOME_SHARE[d] * 100), land })}</small>
-      ${d > 0 ? `<small>${t('Topp 2 går upp till {u} och får {b} i belöning.', 'Top 2 go up to {u} and get {b} as a reward.', { u: divName(d - 1), b: num(DIVS[d].promo) })}${d < 4 ? ' ' + t('Sist åker ur.', 'Bottom goes down.') : ''}</small>` : `<small>${t('Seriesegern är spelets största pokal.', 'The title is the biggest trophy in the game.')} ${t('Sist åker ur.', 'Bottom goes down.')}</small>`}
+      ${d > 0 ? `<small>${t('Topp 2 går upp till {u} och får {b} i belöning.', 'Top 2 go up to {u} and get {b} as a reward.', { u: divName(d - 1), b: num(DIVS[d].promo) })}${d < 4 ? ' ' + t('Sist åker ur.', 'Bottom goes down.') : ''}</small>` : `<small>${t('Seriesegern är spelets största pokal.', 'The title is the biggest trophy in the game.')} ${t('Topp 2 spelar Världscupen.', 'The top 2 play the World Cup.')} ${t('Sist åker ur.', 'Bottom goes down.')}</small>`}
       ${unlock[d] ? `<small>${icon('hammare', 1)} ${t('Låser upp byggnadernas nivå {n}', 'Unlocks building level {n}', { n: unlock[d] })}</small>` : ''}
       ${!here ? `<small class="mitt">${t('Tryck för att stänga', 'Tap to close')}</small>` : ''}
     </div>${pil}`;
@@ -992,7 +996,7 @@ export function mountMatch(G) {
     <div class="tavla">${K ? radK(0) : rad(home, false)}<span class="res" id="m-res0">0</span><span class="min" id="m-min">1'</span>
       ${K ? radK(1) : rad(!home, true)}<span class="res" id="m-res1">0</span></div>
   </div>
-  <div id="kommentar">${K ? esc(K.rubrik || '') + ' ' : meta.type === 'cup' ? t('Cupmatch!', 'Cup match!') + ' ' : ''}${t('Avspark!', 'Kick-off!')}</div>
+  <div id="kommentar">${K ? esc(K.rubrik || '') + ' ' : meta.type === 'vc' ? t('Världscupen!', 'The World Cup!') + ' ' : meta.type === 'cup' ? t('Cupmatch!', 'Cup match!') + ' ' : ''}${t('Avspark!', 'Kick-off!')}</div>
   <div id="mbott">
     ${K && !K.interaktiv ? '' : `<button class="knapp" id="m-taktik" data-m="taktik">${icon('visselpipa', 1)} ${t('Taktik', 'Tactics')}</button>`}
     <button class="knapp" id="m-fart" data-m="fart" aria-label="${t('Fart', 'Speed')}">${fartHtml(V?.speed || 1)}</button>
@@ -1150,13 +1154,14 @@ export function matchReport(G, R) {
       ${(R.cards || []).map((c) => { const p = S.squad.find((q) => q.id === c.id); if (!p) return ''; return `<div class="rad" style="padding:3px 4px">${KORT(c.r ? 'r' : 'y')}<span class="txt">${esc(shortName(p))}${c.r ? `<small class="fel">${t('Rött kort: avstängd nästa match', 'Red card: suspended for the next match')}</small>` : c.five ? `<small class="fel">${t('Femte gula: avstängd nästa match', 'Fifth yellow: suspended for the next match')}</small>` : ''}</span></div>`; }).join('')}
       ${(R.injured || []).map((x) => { const p = S.squad.find((q) => q.id === x.id); if (!p) return ''; return `<div class="rad" style="padding:3px 4px">${SKADA}<span class="txt">${esc(shortName(p))}<small class="fel">${x.games === 1 ? t('Skadad: borta 1 match', 'Injured: out for 1 match') : t('Skadad: borta {n} matcher', 'Injured: out for {n} matches', { n: x.games })}</small></span></div>`; }).join('')}
       ${mvpP ? `<div class="rad"><span>${icon('stjarna')}</span><span class="txt"><b>${t('Matchens lirare: {n}', 'Player of the match: {n}', { n: esc(fullName(mvpP)) })}</b><small>${t('Betyg {r}', 'Rating {r}', { r: mvp.rating })}</small></span></div>` : ''}
-      ${R.type === 'cup' ? `<p class="mitt"><b>${R.cupWon ? t('CUPMÄSTARE!', 'CUP WINNERS!') : R.cupThrough ? t('Vidare i cupen!', 'Through in the cup!') : t('Utslagna ur cupen', 'Out of the cup')}</b></p>` : `<p class="mitt">${t('{d}: {p} plats', '{d}: {p} place', { d: divName(S.div), p: ordinal(R.pos) })}</p>`}
+      ${R.type === 'vc' ? VCUI.rapportHtml(R) : R.type === 'cup' ? `<p class="mitt"><b>${R.cupWon ? t('CUPMÄSTARE!', 'CUP WINNERS!') : R.cupThrough ? t('Vidare i cupen!', 'Through in the cup!') : t('Utslagna ur cupen', 'Out of the cup')}</b></p>` : `<p class="mitt">${t('{d}: {p} plats', '{d}: {p} place', { d: divName(S.div), p: ordinal(R.pos) })}</p>`}
       <div class="panel" style="margin:4px 0">
         ${R.attendance != null ? `<div class="rad" style="padding:2px 4px"><span class="txt">${t('Biljetter ({n} åskådare)', 'Tickets ({n} fans)', { n: num(R.attendance) })}</span><b>+${num(money.ticket)}</b></div>` : `<div class="rad" style="padding:2px 4px"><span class="txt">${t('Biljetter', 'Tickets')}<small>${t('Bortamatch: biljetterna går till hemmalaget.', 'Away game: the ticket money goes to the home team.')}</small></span><b>0</b></div>`}
         ${money.kiosk ? `<div class="rad" style="padding:2px 4px"><span class="txt">${t('Kiosken', 'Kiosk')}</span><b>+${num(money.kiosk)}</b></div>` : ''}
         ${money.prize ? `<div class="rad" style="padding:2px 4px"><span class="txt">${t('Prispengar', 'Prize money')}</span><b>+${num(money.prize)}</b></div>` : ''}
         <div class="rad" style="padding:2px 4px"><span class="txt">${t('Löner', 'Wages')}</span><b style="color:#c23e3a">−${num(money.wages)}</b></div>
         ${money.staff ? `<div class="rad" style="padding:2px 4px"><span class="txt">${t('Personalen', 'Staff')}</span><b style="color:#c23e3a">−${num(money.staff)}</b></div>` : ''}
+        ${VCUI.resaHtml(money)}
         <div class="rad" style="padding:2px 4px"><span class="txt"><b>${t('Totalt', 'Total')}</b></span><b>${money.net >= 0 ? '+' : '−'}${num(Math.abs(money.net))}</b></div>
       </div>
       ${ok}`;
@@ -1220,6 +1225,7 @@ function afterReport(G, R) {
   if (G.notisAsk) { G.notisAsk = false; setTimeout(() => notisAskSheet(G), 200); return; }
   // erbjudandet kommer efter en vinst, aldrig direkt efter en förlust eller ett cuputtåg (m14)
   if (R.win && maybeOffer(S)) { setTimeout(() => openShop(G, 'starter', 'erbjudande'), 200); return; }
+  if (VCUI.efterRapport(G, R, () => afterReport(G, R))) return;   // världscupen: inbjudan, pokalen eller utslagna (s9)
   if (G0.nextMatch(S).type === 'seasonEnd') setTimeout(() => seasonEnd(G), 200);
 }
 // landslaget kallar: spelarna som är bland de bästa i sina länder
@@ -1264,13 +1270,14 @@ export function seasonEnd(G) {
       ${r.retired.length ? `<p class="liten">${t('Slutar: {n}', 'Retiring: {n}', { n: esc(r.retired.join(', ')) })}</p>` : ''}
       <p class="liten">${t('Alla spelare är ett år äldre. Unga blir bättre, äldre tappar lite.', 'Everyone is a year older. The young improve, the old lose a little.')}</p></div>
       ${KM.sasongSlutHtml(S, r.mal, div0)}
+      ${VCUI.sasongSlutHtml(r)}
       ${AKUI.sasongSlutHtml(r.akademi)}
       <p class="rubrik">${t('Slutställning', 'Final table')}</p>
       <table class="tabell slut"><tr><th>#</th><th style="text-align:left">${t('Lag', 'Team')}</th><th>${t('+/-', 'GD')}</th><th>${t('P', 'Pts')}</th></tr>` +
       slut.map((x, i) => `<tr class="${x.id === 'me' ? 'jag' : ''} ${i < 2 && div0 > 0 ? 'upp' : ''} ${i === slut.length - 1 && div0 < 4 ? 'ner' : ''}"><td>${i + 1}</td><td class="lag">${esc(x.name)}</td><td>${x.gf - x.ga > 0 ? '+' : ''}${x.gf - x.ga}</td><td><b>${x.pts}</b></td></tr>`).join('') + `</table>
       <div class="panel nasta"><p class="rubrik">${t('Nästa säsong', 'Next season')}</p><p>${S.div > 0
         ? (r.up || r.down ? t('{d}. Topp 2 går upp till {u} och får {b}.', '{d}. The top 2 go up to {u} and get {b}.', { d: divName(S.div), u: divName(S.div - 1), b: num(DIVS[S.div].promo) }) : t('{d} igen. Topp 2 går upp till {u} och får {b}.', '{d} again. The top 2 go up to {u} and get {b}.', { d: divName(S.div), u: divName(S.div - 1), b: num(DIVS[S.div].promo) }))
-        : t('{d}. Vinn Pixelligan!', '{d}. Win the Pixel League!', { d: divName(S.div) })} ${t('Lagens styrka ca {s}.', 'Team strength ~{s}.', { s: DIVS[S.div].lvl })}</p></div>
+        : t('{d}. Vinn Pixelligan, och topp 2 spelar Världscupen!', '{d}. Win the Pixel League, and the top 2 play the World Cup!', { d: divName(S.div) })} ${t('Lagens styrka ca {s}.', 'Team strength ~{s}.', { s: DIVS[S.div].lvl })}</p></div>
       <div class="fot"><button class="knapp gron" data-act="ok" style="width:100%;min-height:52px">${t('Starta säsong {n}', 'Start season {n}', { n: S.season })}</button></div>`;
   }, { name: 'sasong' });
   play(r.up ? 'fanfare' : 'click');

@@ -59,8 +59,8 @@ for (let s = 0; s < SEASONS; s++) {
   const pos = G.myPos(S), div = G.DIVS[S.div].name, str = G.squadStr(S);
   const res = G.endSeason(S);
   const pers = G.PERSONAL_ORDER ? G.PERSONAL_ORDER.map((k) => G.personal(S, k)).join('') : '-';
-  if (KORT) { out.push(`s${res.season} ${div.padEnd(10)} ${String(pos)}${res.up ? '↑' : res.down ? '↓' : ' '} styrka ${str}  kassa ${kr(cashStart).padStart(7)} → ${kr(S.cash).padStart(7)}  löner/match ${kr(loner / Math.max(1, matcher)).padStart(6)}  värvat ${kr(kopt).padStart(6)}  fans ${kr(S.fans).padStart(6)}  bygg ${Object.values(S.buildings).join('')} pers ${pers}  kvar att köpa ${kr(kvar(S))}`); continue; }
-  out.push(`säsong ${res.season}: ${div} plats ${pos} (${w}-${d}-${l}, ${gf}–${ga})${res.up ? ' ↑ UPP' : ''}${res.down ? ' ↓ NER' : ''}  styrka ${str}  kassa ${cashStart}→${S.cash} (passivt ${income}, belöning ${res.reward})  fans ${S.fans}  byggnader ${Object.values(S.buildings).join('')}  cup ${S.history.at(-1).cup ? 'VANN' : '-'}`);
+  if (KORT) { out.push(`s${res.season} ${div.padEnd(10)} ${String(pos)}${res.up ? '↑' : res.down ? '↓' : ' '} styrka ${str}  kassa ${kr(cashStart).padStart(7)} → ${kr(S.cash).padStart(7)}  löner/match ${kr(loner / Math.max(1, matcher)).padStart(6)}  värvat ${kr(kopt).padStart(6)}  fans ${kr(S.fans).padStart(6)}  bygg ${Object.values(S.buildings).join('')} pers ${pers}  kvar att köpa ${kr(kvar(S))}${res.vc ? '  VC ' + ['', 'KF', 'SF', 'F', 'VANN'][res.vc] : ''}`); continue; }
+  out.push(`säsong ${res.season}: ${div} plats ${pos} (${w}-${d}-${l}, ${gf}–${ga})${res.up ? ' ↑ UPP' : ''}${res.down ? ' ↓ NER' : ''}  styrka ${str}  kassa ${cashStart}→${S.cash} (passivt ${income}, belöning ${res.reward})  fans ${S.fans}  byggnader ${Object.values(S.buildings).join('')}  cup ${S.history.at(-1).cup ? 'VANN' : '-'}${res.vc ? '  världscupen ' + ['', 'kvartsfinal', 'semifinal', 'final', 'VANN'][res.vc] : ''}`);
 }
 console.log(out.join('\n'));
 }

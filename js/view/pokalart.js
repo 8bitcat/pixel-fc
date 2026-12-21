@@ -1,6 +1,7 @@
 // SÄSONGSDELARNAS GRAFIK, ritad i kod i Drömgården-stilen (1 bildpunkt = 2×2 skärmpixlar, ljus uppifrån vänster,
 // sel-out-kontur, varma toner): målblocket (s1) och fler ikoner. Ikonerna läggs till i PFA.ikon, så att icon('mal')
 // fungerar som spelets egna ikoner. Använder Mat ur js/art/spelare.js (PFA._).
+import { liten as vcLiten } from './vcart.js';   // världscupens pokal (s9)
 const A = () => window.ARK;
 const P0 = () => window.PFA;
 const U = () => window.PFA?._;
@@ -64,6 +65,7 @@ export const SKAP = { w: SKAP_W + 2, h: SKAP_H + 2 };   // med konturens kant
 function liten(P, x, yBot, typ) {
   const PAL = A().PAL, GU = PAL.gul, JA = ton().JA, RO = PAL.rod;
   const M = typ === 'u' ? JA : GU;
+  if (typ === 'v') { vcLiten(P, x, yBot); return; }   // världscupen (s9), lika bred som cupen
   if (typ === 'c') {
     // cuppokalen: bredare kopp med röda band, öron och fot (5 × 6)
     P.rect(x, yBot - 5, 5, 1, M[0]); P.rect(x, yBot - 4, 5, 1, M[1]); P.px(x + 4, yBot - 4, M[2]);
@@ -94,10 +96,10 @@ export const skap = (typer = []) => memo('skap|' + typer.join(''), () => {
   // en cup tar två platser i samma glasdörr (börjar den på dörrens högra plats flyttas den till nästa dörr)
   let i = 0;
   for (const typ of typer.slice(-12)) {
-    if (typ === 'c' && i % 2) i++;
+    if ((typ === 'c' || typ === 'v') && i % 2) i++;
     const hylla = Math.floor(i / 4); if (hylla > 2) break;
     liten(Q, [4, 7, 12, 15][i % 4], hyllor[hylla], typ);
-    i += typ === 'c' ? 2 : 1;
+    i += typ === 'c' || typ === 'v' ? 2 : 1;
   }
   // mittposten mellan glasdörrarna och glasets blänk (snett, uppifrån vänster)
   Q.rect(10, 4, 2, 21, T[2]); Q.rect(10, 4, 1, 21, T[1]);
