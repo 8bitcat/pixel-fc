@@ -201,3 +201,111 @@ small.upp { font-size: 13px; }
 
 .flikar.fem button { font-size: 12px; border-width: 6px; min-width: 0; padding: 0; }
 .rad .txt small .flagga { margin: -4px 2px -3px 0; }
+
+/* ---------- apprapporten 21 dec: skärmarna ---------- */
+/* tryckytor minst 44 punkter (Apple), även de små knapparna */
+.knapp.liten { min-height: 44px; }
+/* arket glider ner när det stängs (a12) */
+#ark.stanger { display: flex; align-items: flex-end; justify-content: center; pointer-events: none; animation: tona .2s steps(4) forwards; }
+#ark.stanger .blad { animation: ner .2s steps(4) forwards; }
+@keyframes ner { to { transform: translateY(105%); } }
+@keyframes tona { to { background: rgba(42, 28, 30, 0); } }
+/* knapparna som står fast längst ner i långa ark (Nästa, Fortsätt, Träna igen) */
+.fot { position: sticky; bottom: -6px; z-index: 2; margin: 6px -2px -6px; padding: 6px 2px 8px; background: #f2e0b8; box-shadow: 0 -2px 0 rgba(156, 122, 72, .35); }
+.fot > p, .fot.grid2 { margin: 0; }
+/* den lilla rutan mitt på skärmen */
+#ruta { position: fixed; inset: 0; z-index: 40; display: none; align-items: center; justify-content: center; padding: calc(var(--safe-t) + 12px) 12px calc(var(--safe-b) + 12px); background: rgba(42, 28, 30, .5); }
+#ruta.oppen { display: flex; }
+#ruta > .panel { width: min(380px, 100%); animation: upp .15s steps(3); }
+#ruta h3 { margin: 2px 0 6px; font-size: 20px; }
+#ruta p { margin: 0 0 8px; }
+/* valrutorna: det valda får guldram och bock */
+.valgrid .kort.akt { border: 3px solid #a87020; padding: 3px 1px; box-shadow: inset 0 0 0 2px var(--gold); }
+.valgrid .kort.akt::after, .dagskort .kort.tagen::after { content: '✓'; position: absolute; top: 0; right: 3px; font-size: 14px; font-weight: 700; color: var(--green); text-shadow: 1px 1px 0 var(--cream); }
+/* Dagens gåva: korten i ett eget rutnät ovanför knappen (u2) */
+.dagskort { margin-bottom: 10px; }
+.dagskort .kort { min-height: 72px; justify-content: space-between; }
+.dagskort .kort.akt { border: 3px solid #a87020; padding: 2px 0; box-shadow: inset 0 0 0 2px var(--gold); }
+.dagskort .kort.tagen { opacity: .6; }
+.gava-ta { margin: 0 0 6px; }
+/* Laget: rubriker med vad stapeln och siffran är (u5) */
+.kolhuvud { display: flex; align-items: flex-end; gap: 8px; padding: 8px 4px 2px; border-bottom: 2px solid rgba(156, 122, 72, .6); }
+.kolhuvud b { flex: 1; font-size: 16px; }
+.kolhuvud .kh-k { width: 60px; text-align: center; font-size: 11px; color: var(--ink2); }
+.kolhuvud .kh-b { min-width: 36px; text-align: center; font-size: 11px; color: var(--ink2); }
+.elvarad { display: flex; align-items: center; justify-content: space-between; gap: 6px; margin-bottom: 6px; }
+.elvarad .liten { flex: 1; }
+/* uppställningen som en liten plan: gräs i band, kritlinjer, egen planhalva längst ner */
+.plan { position: relative; height: 312px; margin: 0 0 6px; background: repeating-linear-gradient(#58963c 0 26px, #4c8a36 26px 52px); border: 3px solid #2e5e22; box-shadow: inset 0 0 0 3px rgba(255, 248, 236, .55); overflow: hidden; }
+.plan .pl-mitt { position: absolute; left: 0; right: 0; top: 2px; height: 3px; background: rgba(255, 248, 236, .55); }
+.plan .pl-box { position: absolute; left: 25%; right: 25%; bottom: 0; height: 15%; border: 3px solid rgba(255, 248, 236, .55); border-bottom: 0; }
+.ps { position: absolute; transform: translate(-50%, -50%); width: 66px; min-height: 58px; display: flex; flex-direction: column; align-items: center; gap: 1px; padding: 2px 0; }
+.ps img { background: rgba(42, 28, 30, .25); border: 2px solid rgba(42, 28, 30, .6); }
+.ps .ovr { position: absolute; top: 0; right: 4px; min-width: 22px; height: 16px; font-size: 12px; padding: 0 2px; }
+.ps .nm { max-width: 66px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; line-height: 14px; color: var(--cream); text-shadow: 0 1px 0 #2a1c1e, 1px 0 0 #2a1c1e, -1px 0 0 #2a1c1e, 0 -1px 0 #2a1c1e; }
+.ps .bar { width: 40px; height: 5px; background: rgba(42, 28, 30, .55); }
+.ps.akt img { border-color: var(--gold); outline: 3px solid var(--gold); background: rgba(246, 208, 80, .6); }
+.ps.akt .nm { color: var(--gold); }
+.ps.fel img { border-color: var(--red); }
+.bytbank { scroll-margin-bottom: 8px; }
+/* taktikvalen: tre rutor, guld för det valda, samma i matchen och under Laget (u4) */
+.valrad { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; margin: 2px 0 4px; }
+.valk { min-height: 48px; display: flex; align-items: center; justify-content: center; gap: 4px; padding: 4px 2px; background: rgba(255, 255, 255, .25); border: 2px solid rgba(156, 122, 72, .5); font-size: 15px; color: var(--ink); }
+.valk.akt { background: var(--gold); border: 3px solid #a87020; font-weight: 700; box-shadow: inset 0 -3px 0 #d8a030; }
+.valk:active { transform: translateY(2px); }
+.valtxt { margin: 0 0 6px; min-height: 30px; }
+/* matchen: resultatrutan i lagens färger, ditt lag med klubbmärket och guld (u4, m4) */
+.tavla { grid-template-columns: minmax(0, 132px) 20px 28px; }
+.tavla .lag { display: flex; align-items: center; gap: 3px; min-width: 0; height: 18px; }
+.tavla .lag.b { grid-row: 2; grid-column: 1; }
+.tavla .lag .ik { width: 16px; height: 16px; }
+.tavla .lag.min .lagn { color: var(--gold); }
+.tavla .lag.blink { animation: puls .4s steps(2) 6; }
+.trojf { display: inline-block; flex: none; width: 10px; height: 12px; border: 2px solid #2a1c1e; background: linear-gradient(90deg, var(--a) 50%, var(--b) 50%); vertical-align: -1px; }
+#kommentar .trojf { margin-right: 6px; }
+#kommentar.egen { color: #c8f08a; }
+#kommentar.mal.egen { color: var(--gold); }
+#kommentar.deras { color: var(--cream); }
+/* farten visar alla tre lägena, det valda markerat (u4) */
+#m-fart { gap: 2px; }
+.fartval { display: inline-flex; gap: 1px; font-size: 14px; }
+.fartval i { font-style: normal; padding: 0 2px; opacity: .55; }
+.fartval i.akt { opacity: 1; color: var(--gold); background: rgba(42, 28, 30, .45); }
+/* ett tips överst (halvtid, matchanalysen) */
+.tips { display: flex; gap: 6px; align-items: flex-start; padding: 6px 8px; margin: 0 0 6px; background: rgba(246, 208, 80, .35); border-left: 4px solid #a87020; font-size: 14px; }
+.tips span { flex: 1; } .tips small { display: block; font-size: 12px; color: var(--ink2); margin-top: 2px; }
+/* träningsresultatet: de som fick högre betyg överst (u9) */
+.hogre { padding: 6px 8px; margin: 0 0 4px; background: rgba(76, 138, 54, .18); border-left: 4px solid var(--green); font-size: 13px; }
+.rad.hojd { background: rgba(76, 138, 54, .1); }
+.grid3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 6px; }
+.grid3 .knapp { padding: 0 2px; font-size: 15px; }
+/* Värva: pil till spelarkortet, märke för bättre spelare, «Köp» med bollmynt (u7) */
+.pil { color: var(--ink2); font-weight: 700; }
+.varvrad.battre { background: rgba(76, 138, 54, .12); }
+.kopk { flex-direction: column; gap: 0; min-width: 74px; line-height: 1; }
+.kopk span { display: flex; align-items: center; gap: 2px; white-space: nowrap; }
+.kopk span:first-child { font-size: 12px; }
+/* Serier: de andra serierna som korta rader (u8) */
+.serierad { width: 100%; display: flex; align-items: center; gap: 6px; min-height: 44px; padding: 4px 8px; background: rgba(255, 255, 255, .22); border: 2px solid rgba(156, 122, 72, .5); text-align: left; color: var(--ink); }
+.serierad b { font-size: 15px; } .serierad small { flex: 1; font-size: 12px; color: var(--ink2); }
+.serierad.under { opacity: .75; }
+.serierad.landrad { margin-top: 8px; } .serierad.landrad .txt small { display: block; }
+.tabell.slut { font-size: 14px; } .tabell.slut td { padding: 3px; }
+.panel.nasta { margin: 8px 0 4px; } .panel.nasta p { margin: 0 0 4px; }
+/* butiken: erbjudandet med egen köpknapp, brickor, siffror som inte bryts (u10, p6) */
+.erbj { display: flex; align-items: center; gap: 6px; margin-bottom: 6px; }
+.erbj .txt { flex: 1; min-width: 0; } .erbj .txt b { display: block; font-size: 15px; } .erbj .txt small { display: block; font-size: 12px; opacity: .9; }
+.hel { white-space: nowrap; }
+.bricka { display: inline-block !important; padding: 0 4px; font-size: 12px !important; white-space: nowrap; }
+.bricka.guld { background: #a87020; color: #fff0a0 !important; } .bricka.rod { background: var(--red); color: var(--cream) !important; } .bricka.gron { background: var(--green); color: var(--cream) !important; }
+/* bollmynten överst öppnar butiken (p4) */
+#h-kassa { position: relative; cursor: pointer; }
+#h-kassa::before { content: ''; position: absolute; inset: -12px -4px; }
+#h-kassa .plus { display: inline-flex; align-items: center; justify-content: center; width: 18px; height: 18px; margin-left: 2px; background: var(--green); color: var(--cream); border: 2px solid #2a1c1e; font-size: 15px; line-height: 1; }
+/* laget är trött: vad man kan göra under tiden (m10) */
+.undertiden { display: flex; flex-direction: column; gap: 4px; }
+.undertiden .knapp { justify-content: flex-start; font-size: 15px; }
+.klubbrad .serie { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ps .nm { max-width: 62px; }
+#h-kassa .plus { position: absolute; right: -14px; bottom: -12px; width: 16px; height: 16px; margin: 0; font-size: 14px; }
+#h-kassa .plus { right: -12px; bottom: -14px; width: 20px; height: 20px; font-size: 17px; font-weight: 700; }
