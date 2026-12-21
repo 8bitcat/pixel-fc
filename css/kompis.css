@@ -1,0 +1,23 @@
+/* Pixel FC – kompispaketet: lagkortet (s11), vänmatchen (s10) och kompisligan (s12). Samma paneler och knappar som
+   spel.css; den här filen har bara det nya, så att den inte krockar med de andra grenarna. */
+.lagfakta { display: grid; grid-template-columns: 1fr 1fr 1.4fr; gap: 6px; margin: 2px 0 6px; }
+.lagfakta > div { background: rgba(124, 74, 42, .12); padding: 4px 6px; display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.lagfakta small { font-size: 12px; color: var(--ink2); }
+.lagfakta b { font-size: 17px; display: flex; align-items: center; gap: 3px; white-space: nowrap; }
+.formrad { gap: 2px !important; }
+.formr { display: inline-flex; width: 18px; height: 18px; align-items: center; justify-content: center; font-style: normal; font-size: 12px; color: var(--cream); flex: none; box-shadow: inset 0 -2px 0 rgba(42, 28, 30, .3); }
+.formr.V { background: var(--green); } .formr.O { background: #a87020; } .formr.F { background: var(--red); }
+.rad.smal { padding: 3px 4px; }
+.forhand.lagkort-hd small { font-size: 13px; color: var(--ink2); text-align: center; }
+.tabell tr[data-act], [data-act="lag"] { cursor: pointer; }
+.sk-lag [data-act="lag"] { display: inline-block; }
+#mhud .lag[data-m="lag"] .lagn { text-decoration: underline dotted; text-underline-offset: 3px; }
+/* kompisar: koden, vännernas klubbar och ligan */
+.kod { font-size: 30px; letter-spacing: 6px; text-align: center; padding: 6px 0 4px; color: var(--ink); background: var(--cream); border: 3px solid var(--ink2); margin: 4px 0; user-select: text; -webkit-user-select: text; }
+.kodin { font: inherit; font-size: 26px; letter-spacing: 5px; text-transform: uppercase; text-align: center; width: 100%; padding: 6px; border: 3px solid var(--ink2); background: var(--cream); color: var(--ink); user-select: text; -webkit-user-select: text; }
+.kompis-forhand { display: flex; align-items: center; justify-content: center; gap: 10px; padding: 6px; background: rgba(124, 74, 42, .12); margin: 4px 0; }
+.kompis-forhand .vs { font-size: 20px; color: var(--ink2); }
+.kompis-forhand span { display: flex; flex-direction: column; align-items: center; gap: 2px; max-width: 38%; text-align: center; overflow-wrap: anywhere; }
+.natt { background: rgba(124, 74, 42, .12); padding: 6px; margin: 4px 0; text-align: center; }
+.ligarad.jag { background: rgba(246, 208, 80, .45); }
+.tabell .knapp.liten { min-height: 32px; font-size: 13px; padding: 0 2px; }

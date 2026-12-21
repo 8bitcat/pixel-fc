@@ -136,7 +136,7 @@ export function makePlayer(r, pos, lvl, opt = {}) {
   const nat = opt.nat || pickNation(r, opt.home || 'EN', opt.div ?? 4);
   const nm = pickName(r, nat);
   const p = {
-    id: nextPid(), fn: nm.fn || r.pick(FIRST), ln: nm.ln || r.pick(LAST), nat, pos, age,
+    id: opt.id ?? nextPid(), fn: nm.fn || r.pick(FIRST), ln: nm.ln || r.pick(LAST), nat, pos, age,
     att: at(pos === 'FW'), def: at(pos === 'DF'), pas: at(pos === 'MF'), spd: at(pos !== 'GK'),
     gk: pos === 'GK' ? Math.round(clamp(base + 8 + r.norm() * 6, 10, 99)) : r.int(5, 20),
     pot: Math.round(clamp(base + (age < 23 ? r.int(6, 22) : age < 27 ? r.int(0, 8) : 0), 10, 99)),
@@ -147,10 +147,11 @@ export function makePlayer(r, pos, lvl, opt = {}) {
   if (p.look.hairCol === 5 && age < 30) p.look.hairCol = 1;   // grått hår bara för de äldre
   return p;
 }
-// en hel trupp: 2 GK, 6 DF, 6 MF, 4 FW
+// en hel trupp: 2 GK, 6 DF, 6 MF, 4 FW (18 spelare)
 export function makeSquad(r, lvl, spread = 1, opt = {}) {
   const out = [];
-  const add = (pos, n) => { for (let i = 0; i < n; i++) out.push(makePlayer(r, pos, lvl + r.norm() * 3 * spread, { home: opt.home, div: opt.div })); };
+  // opt.idBas: fasta id:n (datorlagens trupp, sim.aiSquad) i stället för nästa lediga id, så att samma spelare har samma id
+  const add = (pos, n) => { for (let i = 0; i < n; i++) out.push(makePlayer(r, pos, lvl + r.norm() * 3 * spread, { home: opt.home, div: opt.div, id: opt.idBas != null ? opt.idBas + out.length : undefined })); };
   add('GK', 2); add('DF', 6); add('MF', 6); add('FW', 4);
   return out;
 }
