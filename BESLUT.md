@@ -50,3 +50,7 @@
   - **Två mål i ett** (Carl: «det ser ut som två mål i ett»): ramen till det nedre målet ritades 8 bildpunkter för långt ner, ovanpå målet i planbilden. Nu ritas båda ramarna på samma plats som i planbilden (PFA.MAL).
   - **Avsparken** (Carl: «halva gänget är på anfallssidan»): efter ett mål sparkade laget av efter 2,2 s fast spelarna inte hunnit hem; 6 stod på fel planhalva vid varje avspark. Nu väntar avsparken tills alla är på egen planhalva och nästan framme (efter 5 s räcker rätt planhalva), de som är långt borta springer, och laget som inte sparkar av står utanför mittcirkeln. Klockan står still under tiden. Uppmätt: 0 fel av 203 avsparkar, väntan median 5,9 s, högst 7,2 s.
   - Nya provverktyget `node tools/match-kamera.mjs` tar bilder av skott, mål, avsparkar och rapportens båda flikar.
+
+## 21 dec – rapporten och 0.2.4
+- Apprapporten finns i tornet: https://kingensdator.taildec823.ts.net/rapport/pixel-fc/ (UX, Spelmoment, Animationer, Utbyggnad, Försäljning, 58 förslag). Skript och råmätningar ligger i `kontrolltorn\app\rapporter\pixel-fc\verktyg\`.
+- 0.2.4 rättar ett fel från 0.2.2: kort-ikonen i matchen hade klassen `.kort`, som valrutorna redan använde. Därför blev Din nya klubb, Dräkt och märke och Dagens gåva 8 px breda. Ikonen heter nu `.kortik`. Rapportens förslag är inte byggda, de väntar på Carls val i tornet.

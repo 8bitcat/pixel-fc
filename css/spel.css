@@ -121,8 +121,8 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 #kommentar.gulkort::before, #kommentar.rodkort::before { content: ''; display: inline-block; width: 10px; height: 14px; margin-right: 8px; vertical-align: -1px; border: 2px solid #2a1c1e; background: #f6d050; box-shadow: inset -2px -2px 0 #c89a2a; }
 #kommentar.rodkort::before { background: #d84a3a; box-shadow: inset -2px -2px 0 #9a2a26; }
 /* små kort och skadekors i text (pixelplatta, ingen gradient) */
-.kort { display: inline-block; width: 7px; height: 10px; border: 2px solid #2a1c1e; vertical-align: -1px; background: #f6d050; box-shadow: inset -2px -2px 0 #c89a2a; }
-.kort.rodk { background: #d84a3a; box-shadow: inset -2px -2px 0 #9a2a26; }
+.kortik { display: inline-block; width: 7px; height: 10px; border: 2px solid #2a1c1e; vertical-align: -1px; background: #f6d050; box-shadow: inset -2px -2px 0 #c89a2a; }
+.kortik.rodk { background: #d84a3a; box-shadow: inset -2px -2px 0 #9a2a26; }
 .skadekors { display: inline-block; width: 12px; height: 12px; vertical-align: -1px; background:
   linear-gradient(#d84a3a, #d84a3a) center / 4px 12px no-repeat, linear-gradient(#d84a3a, #d84a3a) center / 12px 4px no-repeat; }
 

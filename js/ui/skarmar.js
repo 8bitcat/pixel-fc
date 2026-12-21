@@ -45,7 +45,7 @@ const TKD = { safe: ['Färre frisparkar och kort, men laget vinner bollen mer s�
   norm: ['Som vanligt.', 'The usual.'],
   hard: ['Vinner bollen oftare, men ger fler frisparkar, gula och röda kort och skador.', 'Wins the ball more often, but gives away more free kicks, yellow and red cards and injuries.'] };
 // små pixelkort och skadekors i text
-const KORT = (c) => `<i class="kort ${c === 'r' ? 'rodk' : 'gulk'}"></i>`;
+const KORT = (c) => `<i class="kortik ${c === 'r' ? 'rodk' : 'gulk'}"></i>`;
 const SKADA = '<i class="skadekors"></i>';
 // varför en spelare inte kan spela: avstängd eller skadad
 function outTxt(p) {
