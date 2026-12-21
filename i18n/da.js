@@ -203,7 +203,7 @@ I18N.da = {
  "More tackles won": "Flere vundne dueller",
  "Most popular": "Mest populær",
  "Music": "Musik",
- "National One": "National One",
+ "National One": "Rigsligaen",
  "New players every day. Your weakest starter is rated {o}.": "Nye spillere hver dag. Din svageste startspiller har styrke {o}.",
  "Next": "Næste",
  "Next season you play in {d}!": "Næste sæson spiller du i {d}!",

@@ -18,12 +18,14 @@ import { guide } from './guide.js';
 import { clearCache as clearClubArt } from '../view/klubb.js';
 import * as MV from '../view/matchvy.js';
 import * as Ogon from './ogonblick.js';
+import { serieNamn } from '../game/lagnamn.js';
 
 const $ = (s, el = document) => el.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const ui = () => document.getElementById('ui');
 const DIVN = { pixelligan: ['Pixelligan', 'Pixel League'], riksettan: ['Riksettan', 'National One'], regionen: ['Regionen', 'Regional League'], distriktet: ['Distriktet', 'District League'], byserien: ['Byserien', 'Village League'] };
-export const divName = (d) => t(...DIVN[DIVS[d].id]);
+// seriens namn: på klubbens lands språk när spelet går på det språket (Byserien, Dorfliga, Hometown League …, s5), annars översatt
+export const divName = (d) => serieNamn(d, window.__pfc?.G?.S?.club?.nat, LANG) || t(...DIVN[DIVS[d].id]);
 const POSN = { GK: ['MV', 'GK'], DF: ['B', 'DF'], MF: ['M', 'MF'], FW: ['A', 'FW'] };
 const posName = (p) => t(...POSN[p]);
 const POSL = { GK: ['målvakt', 'goalkeeper'], DF: ['back', 'defender'], MF: ['mittfältare', 'midfielder'], FW: ['anfallare', 'forward'] };

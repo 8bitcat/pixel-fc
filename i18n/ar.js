@@ -203,7 +203,7 @@ I18N.ar = {
  "More tackles won": "مزيد من التدخلات الناجحة",
  "Most popular": "الأكثر شعبية",
  "Music": "الموسيقى",
- "National One": "National One",
+ "National One": "الدوري الوطني",
  "New players every day. Your weakest starter is rated {o}.": "لاعبون جدد كل يوم. أضعف أساسي لديك تقييمه {o}.",
  "Next": "التالي",
  "Next season you play in {d}!": "الموسم القادم تلعب في {d}!",

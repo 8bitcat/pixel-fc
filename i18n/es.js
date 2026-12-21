@@ -203,7 +203,7 @@ I18N.es = {
  "More tackles won": "Más balones recuperados",
  "Most popular": "Más popular",
  "Music": "Música",
- "National One": "National One",
+ "National One": "División Nacional",
  "New players every day. Your weakest starter is rated {o}.": "Nuevos jugadores cada día. Tu titular más flojo tiene nivel {o}.",
  "Next": "Siguiente",
  "Next season you play in {d}!": "¡La próxima temporada juegas en {d}!",

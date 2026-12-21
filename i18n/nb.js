@@ -203,7 +203,7 @@ I18N.nb = {
  "More tackles won": "Flere vunne taklinger",
  "Most popular": "Mest populær",
  "Music": "Musikk",
- "National One": "National One",
+ "National One": "Riksligaen",
  "New players every day. Your weakest starter is rated {o}.": "Nye spillere hver dag. Din svakeste startspiller har styrke {o}.",
  "Next": "Neste",
  "Next season you play in {d}!": "Neste sesong spiller du i {d}!",

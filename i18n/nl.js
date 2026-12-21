@@ -203,7 +203,7 @@ I18N.nl = {
  "More tackles won": "Meer gewonnen tackles",
  "Most popular": "Populairst",
  "Music": "Muziek",
- "National One": "National One",
+ "National One": "Nationale Divisie",
  "New players every day. Your weakest starter is rated {o}.": "Elke dag nieuwe spelers. Je zwakste basisspeler heeft waarde {o}.",
  "Next": "Volgende",
  "Next season you play in {d}!": "Volgend seizoen speel je in de {d}!",

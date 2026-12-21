@@ -203,7 +203,7 @@ I18N.vi = {
  "More tackles won": "Thắng nhiều pha tắc bóng hơn",
  "Most popular": "Phổ biến nhất",
  "Music": "Nhạc",
- "National One": "National One",
+ "National One": "Giải Quốc gia",
  "New players every day. Your weakest starter is rated {o}.": "Mỗi ngày có cầu thủ mới. Cầu thủ đá chính yếu nhất của bạn có chỉ số {o}.",
  "Next": "Tiếp",
  "Next season you play in {d}!": "Mùa sau bạn thi đấu ở {d}!",

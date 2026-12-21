@@ -203,7 +203,7 @@ I18N.tr = {
  "More tackles won": "Daha çok kazanılan top kapma",
  "Most popular": "En popüler",
  "Music": "Müzik",
- "National One": "National One",
+ "National One": "Ulusal Lig",
  "New players every day. Your weakest starter is rated {o}.": "Her gün yeni oyuncular. En zayıf ilk 11 oyuncunun gücü {o}.",
  "Next": "İleri",
  "Next season you play in {d}!": "Gelecek sezon {d} ligindesin!",

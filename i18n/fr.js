@@ -203,7 +203,7 @@ I18N.fr = {
  "More tackles won": "Plus de tacles gagnés",
  "Most popular": "Le plus populaire",
  "Music": "Musique",
- "National One": "National One",
+ "National One": "Division nationale",
  "New players every day. Your weakest starter is rated {o}.": "De nouveaux joueurs chaque jour. Ton titulaire le plus faible a la note {o}.",
  "Next": "Suivant",
  "Next season you play in {d}!": "La saison prochaine, tu joues en {d} !",

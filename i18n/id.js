@@ -203,7 +203,7 @@ I18N.id = {
  "More tackles won": "Lebih banyak tekel berhasil",
  "Most popular": "Terpopuler",
  "Music": "Musik",
- "National One": "National One",
+ "National One": "Liga Nasional",
  "New players every day. Your weakest starter is rated {o}.": "Pemain baru setiap hari. Starter terlemahmu ber-rating {o}.",
  "Next": "Berikutnya",
  "Next season you play in {d}!": "Musim depan kamu main di {d}!",
