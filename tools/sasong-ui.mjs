@@ -53,7 +53,7 @@ if (del('mal')) {
   // firandet kommer när klubbskärmen är lugn: stäng det som hann öppnas (erbjudandet, notisfrågan) tills det syns
   for (let i = 0; i < 30 && !(await page.$('#fira-ok')); i++) {
     if (await page.$('#ark.oppen')) await stang();
-    else if (await page.$('#ruta.oppen [data-r=stang]')) await page.click('#ruta.oppen [data-r=stang]');
+    else if (!(await page.$('#fira-ok')) && await page.$('#ruta.oppen [data-r=stang]')) await page.click('#ruta.oppen [data-r=stang]');
     await page.waitForTimeout(600);
   }
   if (!(await page.$('#fira-ok'))) errors.push('[test] firandet syntes inte: ' + JSON.stringify(await page.evaluate(() => ({ fira: window.__pfc.G.S.mal.fira, ark: !!document.querySelector('#ark.oppen'), ruta: document.querySelector('#ruta.oppen')?.textContent?.slice(0, 80) }))));
