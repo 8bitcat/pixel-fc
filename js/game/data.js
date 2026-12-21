@@ -75,12 +75,12 @@ export const CREST_FORMS = 6, CREST_SYMBOLS = 24;
 export const makeKit = (shirt, shirt2, pattern) => ({ shirt, shirt2, shorts: shirt2, socks: shirt, pattern });
 
 // Namnen: påhittade och blandade från många länder, så att de fungerar på alla språk.
-const FIRST = ['Alex', 'Ben', 'Carlo', 'Dani', 'Emil', 'Felix', 'Gus', 'Hugo', 'Ivo', 'Jonas', 'Kai', 'Leo', 'Milo', 'Nico',
+export const FIRST = ['Alex', 'Ben', 'Carlo', 'Dani', 'Emil', 'Felix', 'Gus', 'Hugo', 'Ivo', 'Jonas', 'Kai', 'Leo', 'Milo', 'Nico',
   'Oskar', 'Pablo', 'Rafa', 'Sami', 'Theo', 'Ugo', 'Viktor', 'Wim', 'Yannick', 'Zeke', 'Aron', 'Bruno', 'Cas', 'Dario',
   'Elio', 'Finn', 'Goran', 'Hamza', 'Ilan', 'Jesse', 'Kofi', 'Lars', 'Mats', 'Noah', 'Otto', 'Pim', 'Quinn', 'Rolf',
   'Sven', 'Tobi', 'Vasco', 'Willem', 'Yusuf', 'Ziggy', 'Arvid', 'Bosse', 'Diego', 'Enzo', 'Filip', 'Ibra', 'Juno',
   'Kenji', 'Luca', 'Mika', 'Nils', 'Omar', 'Pelle', 'Remy', 'Sol', 'Tariq', 'Uwe', 'Valle', 'Abel', 'Teo', 'Jori'];
-const LAST = ['Applebaum', 'Brookes', 'Kvarn', 'Dahlberg', 'Eriksund', 'Fernhill', 'Grönvik', 'Hollander', 'Ivarsby',
+export const LAST = ['Applebaum', 'Brookes', 'Kvarn', 'Dahlberg', 'Eriksund', 'Fernhill', 'Grönvik', 'Hollander', 'Ivarsby',
   'Jansky', 'Kettle', 'Lindqvast', 'Moberly', 'Nordholm', 'Oakley', 'Pettersby', 'Quarry', 'Rosendal', 'Stenberga',
   'Thornquist', 'Ulfsby', 'Vargås', 'Whitlock', 'Yarrow', 'Zandvoort', 'Almgren', 'Barley', 'Copperton', 'Dunmore',
   'Engstrand', 'Fallow', 'Gatwood', 'Hedlund', 'Ingram', 'Juniper', 'Kornby', 'Lerwick', 'Mossberg', 'Nettle',
