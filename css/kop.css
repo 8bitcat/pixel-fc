@@ -1,0 +1,50 @@
+/* Klubbpasset (p8) och utseendet (p9): rutan «Månadens klubbpass», butikens nya rader, särskilda dräkter, boll och arena.
+   Samma pergament, trä och knappar som css/spel.css. */
+.agt { color: var(--green); white-space: nowrap; font-size: 15px; }
+.knapp.snart { font-size: 13px; white-space: nowrap; pointer-events: none; }
+.knappar { display: flex; flex-direction: column; align-items: stretch; gap: 4px; flex: none; }
+.knappar .knapp { min-height: 40px; }
+.rad.nykop .txt small.viktig, .passkop small.viktig { color: var(--ink); font-weight: 700; }
+.passkop small.viktig { color: var(--gold); }
+.butikrub { display: flex; align-items: center; gap: 6px; margin-top: 12px; border-top: 2px solid rgba(156, 122, 72, .35); padding-top: 8px; }
+.forhandsvisning { flex: none; display: flex; align-items: center; justify-content: center; min-width: 64px; }
+.kitrad { display: grid; grid-template-columns: repeat(2, auto); gap: 2px; align-items: end; justify-items: center; }
+.kitrad img { display: block; }
+
+/* passet */
+.passtopp { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.passtopp b { font-size: 18px; text-transform: capitalize; }
+.passtopp small { font-size: 13px; color: var(--ink2); }
+.passbar { height: 12px; background: rgba(42, 28, 30, .25); margin: 4px 0 2px; box-shadow: 0 0 0 2px #2a1c1e; }
+.passbar i { display: block; height: 100%; background: var(--gold); box-shadow: inset 0 -3px 0 #d8a030; }
+.passhur { text-align: center; color: var(--ink2); }
+.passkop { display: flex; align-items: center; gap: 8px; margin: 6px 0; }
+.passkop .txt { flex: 1; min-width: 0; } .passkop .txt b { display: block; font-size: 15px; } .passkop .txt small { display: block; font-size: 12px; margin-top: 2px; }
+.passkopt { text-align: center; margin: 6px 0; color: var(--green); }
+.passhuvud, .passrad { display: grid; grid-template-columns: 36px 1fr 1fr; gap: 4px; align-items: stretch; }
+.passhuvud { font-size: 12px; font-weight: 700; color: var(--ink2); padding: 0 2px 2px; }
+.passhuvud span { display: flex; align-items: center; gap: 4px; }
+.passlista { display: flex; flex-direction: column; gap: 3px; }
+.passrad .nr { display: flex; align-items: center; justify-content: center; background: rgba(42, 28, 30, .18); color: var(--ink2); font-size: 14px; }
+.passrad.nadd .nr { background: var(--gold); color: var(--ink); box-shadow: inset 0 -3px 0 #d8a030; }
+.passrad.nasta .nr { box-shadow: 0 0 0 2px var(--gold); }
+.passrad .cell { display: flex; align-items: center; justify-content: space-between; gap: 4px; min-height: 44px; padding: 2px 4px; background: rgba(255, 255, 255, .22); border: 2px solid rgba(156, 122, 72, .4); font-size: 12px; }
+.passrad .cell.bet { background: rgba(246, 208, 80, .18); border-color: rgba(168, 112, 32, .55); }
+.passrad .cell.tom { background: none; border-color: transparent; }
+.passrad:not(.nadd) .cell .bel { opacity: .6; }
+.passrad .cell.redo { border-color: var(--green); box-shadow: inset 0 0 0 1px var(--green); }
+.passrad .cell.tagen { opacity: .55; }
+.passrad .cell .bel { display: flex; align-items: center; gap: 3px; min-width: 0; line-height: 1.05; }
+.passrad .cell .bel img { flex: none; }
+.passrad .cell .knapp.liten { min-height: 36px; font-size: 13px; padding: 0 2px; border-width: 10px; }
+.passrad .cell .bock { width: 18px; height: 18px; font-size: 12px; flex: none; }
+.marken { display: flex; flex-wrap: wrap; gap: 8px; }
+.marken span { display: flex; flex-direction: column; align-items: center; font-size: 11px; text-transform: capitalize; }
+.passmal { cursor: pointer; margin-bottom: 6px; border-color: rgba(168, 112, 32, .6); background: rgba(246, 208, 80, .2); }
+.passmal .knapp { pointer-events: none; }
+
+/* särskilda dräkter, boll och arena */
+.valgrid .kort.last img { filter: grayscale(.5) brightness(.85); }
+.valgrid .kort .lasik { position: absolute; top: 1px; left: 2px; }
+#h-crest { position: relative; }
+#h-crest .marke { position: absolute; left: -6px; bottom: -8px; }

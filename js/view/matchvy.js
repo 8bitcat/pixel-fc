@@ -3,6 +3,7 @@
 // Vyn ändrar aldrig matchen – den kör bara step() i takt med klockan, så resultatet är detsamma som playAll().
 import { art } from '../ui/gfx.js';
 import { step, afterStep, awayKit, DT, W as PW, L as PL } from '../game/match.js';
+import { bollBild, temaBild, kvallSlojja, partiklar } from './kosmetikart.js';   // p9: bollen och arenatemat (bara utseende)
 
 const OX = 10, OY = 17, PPM = 5;                 // planens origo och bildpunkter per meter
 const bx = (x) => OX + x * PPM, by = (y) => OY + y * PPM;
@@ -50,13 +51,15 @@ function frameOf(s) {
 export { awayKit };   // dräktvalet ligger i matchmotorn (M.kits), så att rapporten vet vilken dräkt bortalaget bar
 
 // opt: pitchLvl (planens nivå), onEvent, arena { lang, kort, ljus, fyll, folk, kit, home } (läktarna och publiken runt planen),
-// intro (false = ingen kameraåkning vid avsparken)
+// intro (false = ingen kameraåkning vid avsparken), boll ('std', 'guld', 'lader', 'regnbage') och tema ('std', 'vinter',
+// 'kvall', 'host') från Bollpaketet och Arenateman (p9). Utseendet ritas bara – matchen är densamma.
 export function makeMatchView(M, opt = {}) {
   const kits = M.kits || [M.teams[0].kit, awayKit(M.teams[0].kit, M.teams[1].kit)];
   const gkKits = [M.teams[0].keeperKit, M.teams[1].keeperKit];
   const pitchLvl = opt.pitchLvl ?? 0;
   const AR = opt.arena || { lang: 0, kort: 0, ljus: 0, fyll: 0.5, folk: 60, kit: null, home: 0 };
   const MA = window.PFA?.MATCHARENA || { x: 0, y: 0, w: 360, h: 560 };
+  const BOLL = opt.boll || 'std', TEMA = opt.tema || 'std';
   const V = {
     M, speed: 1, acc: 0, cam: { x: PW / 2, y: PL / 2 }, confetti: [], shake: 0, lastEv: 0, flash: null,
     onEvent: opt.onEvent || (() => {}), t: 0, bulge: null,
@@ -138,6 +141,8 @@ export function makeMatchView(M, opt = {}) {
     const fr = cheering() ? Math.floor(V.t * 5) % 2 : 0;
     // arenan med läktare och publik (cachas i arena.js; inte här, eftersom publiken skiljer sig mellan matcherna)
     const world = art('matcharena', { niva: pitchLvl, lang: AR.lang, kort: AR.kort, ljus: AR.ljus, skarm: AR.skarm | 0, fyll: AR.fyll, folk: AR.folk, kit: AR.kit, frame: fr });
+    // vinter och höst: marken runt planen får temats toner (planen själv är snöröjd och grön)
+    const varld = TEMA === 'vinter' || TEMA === 'host' ? temaBild(world, TEMA, 'arena', { x: MA.x, y: MA.y, w: 360, h: 560 }) : world;
     // kameran i bildpunkter, inom arenan (planens origo är 0,0; arenan går MA.x/MA.y utanför)
     // kameran mitt i den fria ytan mellan klockan och knapparna
     const x0 = -MA.x, y0 = -MA.y, x1 = MA.w - MA.x, y1 = MA.h - MA.y;
@@ -148,7 +153,9 @@ export function makeMatchView(M, opt = {}) {
     cx = Math.round(cx); cy = Math.round(cy);
     ctx.fillStyle = '#4c8a36'; ctx.fillRect(0, 0, cw, ch);
     ctx.setTransform(k, 0, 0, k, -cx * k, -cy * k);
-    ctx.drawImage(world, x0, y0);
+    ctx.drawImage(varld, x0, y0);
+    // kvällsmatch: mörkt runt planen, planen i strålkastarljus (spelarna ritas ovanpå och syns tydligt)
+    if (TEMA === 'kvall') kvallSlojja(ctx, cx - 2, cy - 2, vw + 4, vh + 4, { x: 0, y: 0, w: 360, h: 560 });
     // nätet buktar ut där bollen gick in (två steg, sedan tillbaka)
     if (V.bulge) {
       // bakväggen trycks ut i en båge: ruta 1 djupast, sedan tillbaka (nätets maskor i ytan, hel kant ytterst)
@@ -202,7 +209,7 @@ export function makeMatchView(M, opt = {}) {
     let ballDrawn = false;
     const drawBall = () => {
       const f = Math.floor((b.spin || 0) * 1.2) % 4;
-      const bi = spr('boll' + f, () => art('boll', f));
+      const bi = BOLL === 'std' ? spr('boll' + f, () => art('boll', f)) : bollBild(f, BOLL);
       ctx.drawImage(bi, Math.round(bx(ballX)) - 3, Math.round(by(ballY) - ballZ * PPM * 0.9) - 6);
     };
     const over = [];   // kort och kors ritas sist, ovanpå allt
@@ -258,6 +265,7 @@ export function makeMatchView(M, opt = {}) {
     for (const [im, x, y] of over) ctx.drawImage(im, x, y);
     // konfetti (i skärmens bildpunkter, inte planens)
     ctx.setTransform(k, 0, 0, k, 0, 0);
+    partiklar(ctx, TEMA, V.t, vw, vh);   // snö eller löv (arenatemat)
     for (const c of V.confetti) { const im = spr('kf' + c.f, () => art('konfetti', c.f)); ctx.drawImage(im, Math.round(c.x * vw / 220), Math.round(c.y)); }
     ctx.setTransform(1, 0, 0, 1, 0, 0);
   };

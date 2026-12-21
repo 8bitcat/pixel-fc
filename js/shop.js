@@ -2,7 +2,7 @@
 // Produkterna skapas i App Store Connect med app/tools/asc-iap.mjs (id io.eightbitcat.pixelfc.<nyckel>).
 // Engångsköpen går att återställa; kassapåsarna är förbrukningsköp och bokförs per transaktions-id, så att samma
 // köp aldrig ger kassa två gånger. Webben har inga köp ("Finns i appen"). ?testkop=1 låtsas köpa (testerna).
-import { kop, persistKop, grantProduct, PRODUCTS } from './kop.js';
+import { kop, persistKop, grantProduct, PRODUCTS, passAktiv } from './kop.js';
 
 const PFX = 'io.eightbitcat.pixelfc.';
 const consumable = (k) => !PRODUCTS[k]?.once;
@@ -20,6 +20,8 @@ export const priceText = (k) => prices[k] || PRODUCTS[k].usd;
 // säljs köpet? Ett «late»-köp syns i appen först när StoreKit har svarat med det, så att ett köp som Apple inte har
 // godkänt än aldrig visas (självuppdateringen når appen före granskningen). Webben och testerna visar allt.
 export const sold = (k) => !PRODUCTS[k]?.late || !plug() || !!prices[k] || !!kop.own[k];
+// ett nytt köp som App Store inte har svarat med än (p8, p9): raden visas med «Kommer snart» i stället för en köpknapp
+export const kommer = (k) => !sold(k);
 
 function book(tx) {
   const id = String(tx?.productIdentifier || '');
@@ -39,6 +41,8 @@ export async function buy(k) {
   const p = PRODUCTS[k];
   if (!p) return 'error';
   if (p.once && kop.own[k]) return 'owned';
+  if (p.pass && passAktiv()) return 'owned';                 // klubbpasset: redan upplåst den här månaden
+  if (!sold(k)) return 'error';                              // finns inte i App Store än
   const NP = plug();
   if (!NP) { if (TEST) { s8('kopStart', sku(k)); grantProduct(k); kopKlart(k); return 'ok'; } return 'web'; }
   kopPagar = true;

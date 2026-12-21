@@ -28,6 +28,7 @@ import { openPokal } from './pokalskap.js';   // pokalskåpet och klubbens histo
 import * as BUD from './bud.js';               // transfermarknaden: bud, lån och kontrakt (s7)
 import * as AKUI from './akademi.js';          // akademins talanger, inriktning och årets kull (s8)
 import * as VCUI from './varldscup.js';        // världscupen efter Pixelligan (s9)
+import * as KN from './kopnya.js';             // klubbpasset (p8) och utseendet (p9)
 
 const $ = (s, el = document) => el.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -192,8 +193,9 @@ function kitSteps(st, step, acts, done) {
   acts.pat = (el) => { st.pat = el.dataset.p; play('click'); rerender(); };
   acts.form = (el) => { st.form = +el.dataset.i; play('click'); rerender(); };
   acts.sym = (el) => { st.sym = +el.dataset.i; play('click'); rerender(); };
+  if (step === 'utseende') return KN.utseendeDel(window.__pfc.G, acts, rerender);   // bollen och arenatemat (p9)
   if (step === 'troja') {
-    return `<p><b>${t('Tröjans mönster', 'Shirt pattern')}</b></p>
+    return (st.meny ? KN.sarskildaDrakter(window.__pfc.G, st, acts, rerender) : '') + `<p><b>${t('Tröjans mönster', 'Shirt pattern')}</b></p>
       <div class="valgrid">${PATTERNS.map((pt) => `<button class="kort ${st.pat === pt ? 'akt' : ''}" data-act="pat" data-p="${pt}"><img class="px" src="${playerUrl(makeKit(st.c1, st.c2, pt), LOOK0, 2)}" width="32" height="44" alt=""><small>${t(...PATN[pt])}</small></button>`).join('')}</div>
       <p><b>${t('Huvudfärg', 'Main colour')}</b></p><div class="farger">${KIT_COLORS.map((c) => swatch('c1', c)).join('')}</div>
       <p><b>${t('Andra färg', 'Second colour')}</b></p><div class="farger">${KIT_COLORS.map((c) => swatch('c2', c)).join('')}</div>`;
@@ -241,11 +243,11 @@ export function newClubScreen(G) {
     return head + body + nav;
   }, { noClose: true, name: 'ny' });
 }
-// Meny → Dräkt och märke: byt tröja, färger och märke när som helst
-function openKitEditor(G) {
+// Meny → Dräkt och märke: byt tröja, färger och märke när som helst. Fliken «Boll och arena» väljer bollen och
+// arenatemat (p9), och Tröja visar de särskilda dräkterna (Dräktpaketet och månadens dräkter ur klubbpasset).
+export function openKitEditor(G, step = 'troja') {
   const S = G.S, k = S.club.kit || MY_KITS[0];
-  const st = { nat: S.club.nat, name: S.club.name, c1: k.shirt, c2: k.shirt2 ?? k.shirt, pat: k.pattern || 'plain', form: S.club.crest?.[0] ?? 0, sym: S.club.crest?.[1] ?? 0 };
-  let step = 'troja';
+  const st = { nat: S.club.nat, name: S.club.name, c1: k.shirt, c2: k.shirt2 ?? k.shirt, pat: k.pattern || 'plain', form: S.club.crest?.[0] ?? 0, sym: S.club.crest?.[1] ?? 0, meny: true };
   sheet(t('Dräkt och märke', 'Kit and badge'), 'troja', (acts) => {
     acts.steg = (el) => { step = el.dataset.s; play('click'); rerender(); };
     acts.spara = () => {
@@ -253,7 +255,7 @@ function openKitEditor(G) {
       const me = G0.myTeam(S); if (me) { me.kit = S.club.kit; me.crest = S.club.crest; }
       G.persist(); clearClubArt(); play('star'); toast(t('Ny dräkt!', 'New kit!')); closeSheet(); refresh(G);
     };
-    return clubPreview(st) + `<div class="flikar"><button class="${step === 'troja' ? 'akt' : ''}" data-act="steg" data-s="troja">${t('Tröja', 'Shirt')}</button><button class="${step === 'marke' ? 'akt' : ''}" data-act="steg" data-s="marke">${t('Klubbmärke', 'Badge')}</button></div>` +
+    return clubPreview(st) + `<div class="flikar"><button class="${step === 'troja' ? 'akt' : ''}" data-act="steg" data-s="troja">${t('Tröja', 'Shirt')}</button><button class="${step === 'marke' ? 'akt' : ''}" data-act="steg" data-s="marke">${t('Klubbmärke', 'Badge')}</button><button class="${step === 'utseende' ? 'akt' : ''}" data-act="steg" data-s="utseende" id="drakt-utseende">${t('Boll och arena', 'Ball and stadium')}</button></div>` +
       kitSteps(st, step, acts) + `<div class="fot"><button class="knapp gron" data-act="spara" style="width:100%;min-height:52px">${icon('stjarna')} ${t('Spara', 'Save')}</button></div>`;
   }, { name: 'drakt' });
 }
@@ -372,7 +374,7 @@ export function tapPlace(G, hit, wx, wy) {
 export function refresh(G) {
   const S = G.S; if (!S || !$('#hud')) return;
   const set = (id, v) => { const el = document.getElementById(id); if (el && el.dataset.v !== v) { el.innerHTML = v; el.dataset.v = v; return true; } return false; };
-  set('h-crest', crest(S.club.kit, S.club.crest, 2));
+  set('h-crest', crest(S.club.kit, S.club.crest, 2) + KN.senasteMarke());   // månadens märke ur klubbpasset (p8)
   set('h-namn', esc(S.club.name));
   // före första omgången: «Ny säsong» i stället för en placering som ingen match har gett (m15)
   const ny = S.round === 0 && !(S.cup?.playedAt?.length);
@@ -891,7 +893,7 @@ export function openShop(G, focus = null, from = 'annat', kassorForst = false) {
     const uppPanel = upp ? `<div class="panel mork erbj uppe" id="upp-erbj"><span>${icon('pokal', 2)}</span><span class="txt"><b>${t('Uppflyttningserbjudande: +{n} i kassan', 'Promotion offer: +{n} in the bank', { n: `<span class="hel">${num(UPP.UPP_BONUS)}</span>` })}</b><small>${t('Grattis till {d}! Köp Proffstränaren eller Allt så följer {n} extra med. Samma pris.', 'Congratulations on {d}! Buy the Pro Coach or Everything and get {n} extra. Same price.', { d: esc(divName(UPP.uppDiv() ?? G.S.div)), n: `<span class="hel">${num(UPP.UPP_BONUS)}</span>` })}</small><small>${t('Gäller i', 'Ends in')} <span id="upp-tid">${fmtLeft(UPP.uppKvar())}</span></small>
       <span class="uppknappar">${uk.map((k) => `<button class="knapp gron liten" data-act="kop" data-k="${k}" id="upp-kop-${k}">${t(...PRODUCTS[k].name)} · ${esc(priceText(k))}</button>`).join('')}</span></span></div>` : '';
     return uppPanel + (erbj ? `<div class="panel mork erbj"><span>${icon('stjarna', 2)}</span><span class="txt"><b>${t('Erbjudande: Startpaketet + {n} extra', 'Offer: Starter Pack + {n} extra', { n: `<span class="hel">${num(5000)}</span>` })}</b><small>${t('{n} i kassan och stjärnan Zlatko Kvarn', '{n} in the bank and the star Zlatko Kvarn', { n: `<span class="hel">${num(20000)}</span>` })}</small><small>${t('Gäller i', 'Ends in')} <span id="erbj-tid">${fmtLeft(offerLeft())}</span></small></span><button class="knapp gron" data-act="kop" data-k="starter" id="erbj-kop">${esc(priceText('starter'))}</button></div>` : '') +
-      ord.filter((k) => sold(k)).map(row).join('') +
+      ord.filter((k) => sold(k)).map(row).join('') + KN.butikDel(G, acts, focus) +
       `<p class="mitt"><button class="knapp liten" data-act="aterstall">${t('Återställ köp', 'Restore purchases')}</button></p><p class="liten mitt">${t('Engångsköp och kassor – inga prenumerationer. Köpen följer ditt Apple-konto.', 'One-time purchases and purses – no subscriptions. Purchases follow your Apple account.')}</p>`;
   }, { name: 'butik', onClose: () => clearInterval(timer) });
   if (focus && !kassorForst) requestAnimationFrame(() => $('#bu-' + focus)?.scrollIntoView?.({ block: 'nearest' }));

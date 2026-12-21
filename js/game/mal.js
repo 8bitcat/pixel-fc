@@ -12,6 +12,10 @@ import * as SIM from './sim.js';       // cirkulärt men bara vid körning (sim.
 export const BELONING = [90000, 40000, 12000, 4000, 1200];
 export const FANS = [400, 250, 120, 50, 25];
 const b = (S) => BELONING[S.div] ?? 1200;
+// klubbpasset (p8, js/pass.js) får passpoäng av det som händer här: match, vinst, hämtat uppdrag och nått säsongsmål.
+// Kroken är tom i provskripten i Node, och den ändrar aldrig något i sparfilen.
+export const passKrok = { f: null };
+const pass = (typ) => { try { passKrok.f?.(typ); } catch { /* passet får aldrig stoppa spelet */ } };
 const r10 = (n) => Math.max(10, Math.round(n / 10) * 10);
 
 // ---------- säsongsmålen ----------
@@ -62,6 +66,7 @@ const fira = (S, x) => { if (!S.mal) return; (S.mal.fira ||= []).push(x); if (S.
 function ge(S, g, now) {
   g.klar = true; g.t = now;
   S.cash += g.belon; S.fans += g.fans || 0;
+  pass('mal');
   fira(S, { slag: 'mal', typ: g.typ });
   SIM.news(S, 'mal', { typ: g.typ });
 }
@@ -123,7 +128,8 @@ export function handelse(S, typ, n = 1, now = Date.now()) {
 export function efterMatch(S, R, now = Date.now()) {
   if (R.attendance != null) publik(S, R.attendance);
   handelse(S, 'match', 1, now);
-  if (R.win) handelse(S, 'vinst', 1, now);
+  pass('match');
+  if (R.win) { handelse(S, 'vinst', 1, now); pass('vinst'); }
   if (R.score[0] > 0) handelse(S, 'malx', R.score[0], now);
   if (R.score[1] === 0) handelse(S, 'nolla', 1, now);
   kolla(S, now);
@@ -133,6 +139,7 @@ export function hamta(S, i) {
   const u = S.uppdrag?.lista?.[i];
   if (!u || !u.klar || u.hamtad) return 0;
   u.hamtad = true; S.cash += u.belon;
+  pass('uppdrag');
   return u.belon;
 }
 export const attHamta = (S) => (S.uppdrag?.lista || []).filter((u) => u.klar && !u.hamtad).length;
