@@ -172,6 +172,8 @@ const ALDER = {
   JANEJ: ['messagingAndChat', 'gambling', 'parentalControls', 'advertising', 'healthOrWellnessTopics', 'unrestrictedWebAccess', 'lootBox', 'socialMedia', 'ageAssurance', 'userGeneratedContent', 'socialMediaAgeRestricted', 'sharedLocation', 'datingAndRelationships'],
   GRAD: ['sexualContentGraphicAndNudity', 'horrorOrFearThemes', 'violenceRealisticProlongedGraphicOrSadistic', 'matureOrSuggestiveThemes', 'violenceCartoonOrFantasy', 'medicalOrTreatmentInformation', 'alcoholTobaccoOrDrugUseOrReferences', 'gamblingSimulated', 'violenceRealistic', 'profanityOrCrudeHumor', 'contests', 'gunsOrOtherWeapons', 'sexualContentOrNudity'],
   UNDANTAG: {},   // fotboll: inget våld, inget spel om pengar → 4+
+  // 1.1: kompisarna ser varandras fritt valda klubb- och liganamn (filter, anmäl och blockera finns, se docs/APPSTORE.md Notes 3)
+  SANT: ['userGeneratedContent'],
 };
 
 async function info() {
@@ -191,7 +193,7 @@ async function info() {
   }
   const ald = await call('GET', `/v1/appInfos/${i.id}/ageRatingDeclaration`);
   const a = ald.data.attributes, ny = {};
-  for (const k of ALDER.JANEJ) ny[k] = false;
+  for (const k of ALDER.JANEJ) ny[k] = (ALDER.SANT || []).includes(k);
   for (const k of ALDER.GRAD) ny[k] = ALDER.UNDANTAG[k] || 'NONE';
   // okända fält i Apples schema som redan har ett värde följer typen på värdet
   for (const [k, v] of Object.entries(a)) {

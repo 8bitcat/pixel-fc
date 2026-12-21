@@ -21,13 +21,13 @@ https://8bitcat.github.io/pixel-fc/privacy.html
 
 2) Purpose and audience: Pixel FC is a cozy football (soccer) club management game for everyone. You manage a fictional village club and climb from the Village League to the Pixel League. All clubs, players and leagues are made up; no real teams, leagues, players or brands are used. There is no gambling, no betting and no loot boxes: every reward is shown in advance.
 
-3) The whole game works offline on one device. There is no chat, no multiplayer and no user-generated content.
+3) The game works offline on one device. The optional Friends feature (the "Friends" button on the club screen) needs the internet: a player can create a club code and share it, a friend can play a friendly against that club, and friends can start a Friends League where our server plays one round a day (empty places are computer teams that friends can take over later). There is no chat and no free-text messages. The only text players choose themselves is the club name and the league name, so for guideline 1.2: names are filtered for offensive words on the server, every other club has "Report or block" (the flag button in Friends, in the friendly preview and in the league), a reported name is hidden at once for the reporter and for everyone after two reports, a blocked club cannot send notifications or friendlies, and a player can leave a league at any time. To test: tap "Friends", then "Create my club code". Typing the friend code PQ6YXG under "Play a friend" loads our test club App Review FC for a friendly. No account and no personal data are used.
 
-4) In-app purchases are in the Shop (the "Shop" button on the left side of the club screen, or Menu > Shop): Everything, Starter Pack, Pro Coach and Scout Network (non-consumable) and Small Purse, Club Purse and The Vault (consumable, in-game money). Restore purchases is at the bottom of the Shop. Nothing can only be reached by paying; purchases make progress faster.
+4) In-app purchases are in the Shop (the "Shop" button on the left side of the club screen, or Menu > Shop): Everything, Starter Pack, Pro Coach and Scout Network (non-consumable) and Small Purse, Club Purse and The Vault (consumable, in-game money), Club Pass of the Month (consumable, extra rewards for the month), and Kit Pack, Ball Pack and Stadium Themes (non-consumable, looks only). The new purchases are rows in the Shop; the Club Pass is also at the top of Goals (the "Goals" button on the club screen). Restore purchases is at the bottom of the Shop. Nothing can only be reached by paying; purchases make progress faster.
 
 5) Notifications are optional. The game asks after the first match whether it may tell you when the team is rested. Local reminders (team rested, training done, daily gift) are never sent at night and can be turned off in Settings. A "your team is waiting" push may be sent from our own server pixelfc.8bitcat.io after several days without playing.
 
-6) External services: our own server pixelfc.8bitcat.io (push tokens only), Apple Push Notification service, anonymous gameplay statistics to our own server stats.8bitcat.io, and game updates from 8bitcat.github.io. In-app purchases go through Apple (StoreKit) only. No ads, no third-party analytics or tracking SDKs.
+6) External services: our own server pixelfc.8bitcat.io (push tokens, and for the optional Friends feature the club code, club name, kit, badge and the squad's made-up players), Apple Push Notification service, anonymous gameplay statistics to our own server stats.8bitcat.io, and game updates from 8bitcat.github.io. In-app purchases go through Apple (StoreKit) only. No ads, no third-party analytics or tracking SDKs.
 
 7) Regional differences: none. The game is in 15 languages and follows the device language. Not offered in China mainland.
 
@@ -44,6 +44,15 @@ Pixel FC: Soccer Club Tycoon
 **Subtitle**
 ```
 Build your club, watch matches
+```
+
+**What's New 1.1**
+```
+Friends: share your club code, play friendlies against your friends' clubs and start a Friends League where a round is played every day. Empty places are computer teams, and friends can join later and take one over.
+
+New looks: the Club Pass of the Month, special kits, match balls and stadium themes.
+
+Also: a safer friends area with report and block, and many small fixes.
 ```
 
 **Promotional Text**
@@ -108,6 +117,15 @@ Pixel FC: Fotbollsklubb Tycoon
 Bygg en klubb, se varje match
 ```
 
+**What's New 1.1**
+```
+Kompisar: dela din klubbkod, spela vänmatcher mot dina vänners klubbar och starta en kompisliga där en omgång spelas varje dag. Tomma platser blir datorlag, och vänner kan gå med senare och ta över ett av dem.
+
+Nytt utseende: Månadens klubbpass, specialdräkter, matchbollar och arenateman.
+
+Dessutom: anmäl och blockera i kompisdelen, och många små rättningar.
+```
+
 **Promotional Text**
 ```
 Börja med en lerig äng och en ko vid målet. Bygg läktare, träna truppen, värva stjärnor och se varje match live när du klättrar mot Pixelligan!
@@ -158,6 +176,15 @@ Pixel FC: Fodboldklub Tycoon
 **Subtitle**
 ```
 Byg din klub, se hver kamp
+```
+
+**What's New 1.1**
+```
+Venner: del din klubkode, spil venskabskampe mod dine venners klubber og start en venneliga, hvor der spilles en runde hver dag. Tomme pladser bliver computerhold, og venner kan være med senere og overtage et af dem.
+
+Nyt udseende: Månedens klubpas, specialtrøjer, kampbolde og stadiontemaer.
+
+Desuden: anmeld og bloker i venneområdet og mange små rettelser.
 ```
 
 **Promotional Text**
@@ -212,6 +239,15 @@ Pixel FC: Fußballverein Tycoon
 Verein aufbauen, Spiele sehen
 ```
 
+**What's New 1.1**
+```
+Freunde: Teile deinen Vereinscode, spiele Freundschaftsspiele gegen die Vereine deiner Freunde und starte eine Freundesliga, in der jeden Tag ein Spieltag gespielt wird. Freie Plätze werden Computerteams, und Freunde können später beitreten und eines übernehmen.
+
+Neue Looks: der Klubpass des Monats, Sondertrikots, Spielbälle und Stadionthemen.
+
+Außerdem: Melden und Blockieren im Freundesbereich und viele kleine Verbesserungen.
+```
+
 **Promotional Text**
 ```
 Starte mit einer matschigen Wiese und einer Kuh am Tor. Baue Tribünen, trainiere dein Team, verpflichte Stars und sieh jedes Spiel live auf dem Weg zur Pixel-Liga!
@@ -262,6 +298,15 @@ Pixel FC: Magnate del Fútbol
 **Subtitle**
 ```
 Crea tu club y mira partidos
+```
+
+**What's New 1.1**
+```
+Amigos: comparte el código de tu club, juega amistosos contra los clubes de tus amigos y crea una liga de amigos con una jornada cada día. Las plazas libres son equipos de la CPU, y tus amigos pueden unirse más tarde y quedarse con uno.
+
+Nuevo aspecto: el pase de club del mes, equipaciones especiales, balones y temas de estadio.
+
+Además: denunciar y bloquear en la zona de amigos, y muchas pequeñas mejoras.
 ```
 
 **Promotional Text**
@@ -316,6 +361,15 @@ Pixel FC: Club de Foot Tycoon
 Crée ton club, vois les matchs
 ```
 
+**What's New 1.1**
+```
+Amis : partage le code de ton club, joue des matchs amicaux contre les clubs de tes amis et lance une ligue entre amis avec une journée chaque jour. Les places libres sont des équipes de l'ordinateur, et tes amis peuvent rejoindre plus tard et en reprendre une.
+
+Nouveaux looks : le pass club du mois, des maillots spéciaux, des ballons et des thèmes de stade.
+
+Aussi : signaler et bloquer dans l'espace amis, et de nombreuses petites corrections.
+```
+
 **Promotional Text**
 ```
 Pars d'un pré boueux avec une vache près du but. Construis des tribunes, entraîne ton équipe, recrute des stars et regarde chaque match en direct vers la Pixel League !
@@ -366,6 +420,15 @@ Pixel FC: Klub Bola Tycoon
 **Subtitle**
 ```
 Bangun klubmu, tonton laga
+```
+
+**What's New 1.1**
+```
+Teman: bagikan kode klubmu, mainkan laga persahabatan melawan klub temanmu, dan buat liga teman dengan satu putaran setiap hari. Tempat kosong diisi tim komputer, dan teman bisa bergabung nanti lalu mengambil alih salah satunya.
+
+Tampilan baru: Pass Klub Bulan Ini, jersey spesial, bola pertandingan, dan tema stadion.
+
+Juga: lapor dan blokir di area teman, serta banyak perbaikan kecil.
 ```
 
 **Promotional Text**
@@ -420,6 +483,15 @@ Pixel FC: Calcio Club Tycoon
 Crea il club, guarda i match
 ```
 
+**What's New 1.1**
+```
+Amici: condividi il codice del tuo club, gioca amichevoli contro i club dei tuoi amici e crea una lega tra amici con una giornata ogni giorno. I posti liberi sono squadre della CPU, e gli amici possono unirsi più tardi e prenderne una.
+
+Nuovi look: il pass club del mese, maglie speciali, palloni e temi per lo stadio.
+
+Inoltre: segnala e blocca nell'area amici, e tante piccole correzioni.
+```
+
 **Promotional Text**
 ```
 Parti da un prato fangoso con una mucca vicino alla porta. Costruisci tribune, allena la rosa, ingaggia campioni e guarda ogni partita dal vivo fino alla Pixel League!
@@ -470,6 +542,15 @@ Pixel FC: Fotballklubb Tycoon
 **Subtitle**
 ```
 Bygg klubben, se hver kamp
+```
+
+**What's New 1.1**
+```
+Venner: del klubbkoden din, spill vennskapskamper mot vennenes klubber og start en vennliga der en runde spilles hver dag. Tomme plasser blir datalag, og venner kan bli med senere og ta over ett av dem.
+
+Nytt utseende: Månedens klubbpass, spesialdrakter, kampballer og stadiontemaer.
+
+Dessuten: meld og blokker i venneområdet, og mange små rettelser.
 ```
 
 **Promotional Text**
@@ -524,6 +605,15 @@ Pixel FC: Voetbalclub Tycoon
 Bouw je club, zie de wedstrijd
 ```
 
+**What's New 1.1**
+```
+Vrienden: deel je clubcode, speel vriendschappelijke wedstrijden tegen de clubs van je vrienden en start een vriendencompetitie met elke dag een speelronde. Lege plaatsen worden computerteams, en vrienden kunnen later meedoen en er een overnemen.
+
+Nieuwe looks: de clubpas van de maand, speciale tenues, wedstrijdballen en stadionthema's.
+
+Ook: melden en blokkeren bij vrienden, en veel kleine verbeteringen.
+```
+
 **Promotional Text**
 ```
 Begin met een modderige wei en een koe bij het doel. Bouw tribunes, train je selectie, contracteer sterren en zie elke wedstrijd live op weg naar de Pixel League!
@@ -574,6 +664,15 @@ Pixel FC: Piłkarski Tycoon
 **Subtitle**
 ```
 Zbuduj klub, oglądaj mecze
+```
+
+**What's New 1.1**
+```
+Znajomi: udostępnij kod klubu, graj mecze towarzyskie z klubami znajomych i załóż ligę znajomych z kolejką każdego dnia. Wolne miejsca zajmują drużyny komputera, a znajomi mogą dołączyć później i przejąć jedną z nich.
+
+Nowy wygląd: karnet klubowy miesiąca, specjalne stroje, piłki meczowe i motywy stadionu.
+
+Poza tym: zgłaszanie i blokowanie w strefie znajomych oraz wiele drobnych poprawek.
 ```
 
 **Promotional Text**
@@ -628,6 +727,15 @@ Pixel FC: Tycoon de Futebol
 Monte seu clube, veja jogos
 ```
 
+**What's New 1.1**
+```
+Amigos: compartilhe o código do seu clube, jogue amistosos contra os clubes dos seus amigos e crie uma liga de amigos com uma rodada por dia. As vagas livres são times da CPU, e amigos podem entrar depois e assumir um deles.
+
+Novo visual: o passe do clube do mês, uniformes especiais, bolas e temas de estádio.
+
+E mais: denunciar e bloquear na área de amigos, e muitas pequenas correções.
+```
+
 **Promotional Text**
 ```
 Comece com um gramado enlameado e uma vaca perto do gol. Construa arquibancadas, treine o elenco, contrate craques e veja cada partida ao vivo rumo à Pixel League!
@@ -678,6 +786,15 @@ Pixel FC: Futbol Kulübü Tycoon
 **Subtitle**
 ```
 Kulübünü kur, maçları izle
+```
+
+**What's New 1.1**
+```
+Arkadaşlar: kulüp kodunu paylaş, arkadaşlarının kulüplerine karşı hazırlık maçları oyna ve her gün bir haftanın oynandığı bir arkadaş ligi kur. Boş yerler bilgisayar takımı olur, arkadaşların sonra katılıp birini devralabilir.
+
+Yeni görünümler: Ayın Kulüp Kartı, özel formalar, maç topları ve stadyum temaları.
+
+Ayrıca: arkadaşlar bölümünde bildir ve engelle, ve birçok küçük düzeltme.
 ```
 
 **Promotional Text**
@@ -732,6 +849,15 @@ Pixel FC: Tycoon Bóng Đá
 Xây CLB, xem từng trận đấu
 ```
 
+**What's New 1.1**
+```
+Bạn bè: chia sẻ mã CLB, đá giao hữu với CLB của bạn bè và lập giải bạn bè, mỗi ngày đá một vòng. Chỗ trống là đội máy, và bạn bè có thể vào sau rồi tiếp quản một đội.
+
+Giao diện mới: thẻ CLB của tháng, áo đấu đặc biệt, bóng thi đấu và chủ đề sân.
+
+Ngoài ra: báo cáo và chặn trong mục bạn bè, cùng nhiều sửa lỗi nhỏ.
+```
+
 **Promotional Text**
 ```
 Bắt đầu từ bãi cỏ lầy lội với chú bò cạnh khung thành. Xây khán đài, rèn luyện đội hình, mua sao và xem từng trận trực tiếp trên đường tới Pixel League!
@@ -782,6 +908,15 @@ Pixel FC: قطب كرة القدم
 **Subtitle**
 ```
 ابنِ ناديك وشاهد المباريات
+```
+
+**What's New 1.1**
+```
+الأصدقاء: شارك رمز ناديك، والعب مباريات ودية ضد أندية أصدقائك، وأنشئ دوري أصدقاء تُلعب فيه جولة كل يوم. الأماكن الفارغة فرق كمبيوتر، ويمكن لأصدقائك الانضمام لاحقًا وتولّي أحدها.
+
+مظهر جديد: بطاقة النادي لهذا الشهر، وأطقم خاصة، وكرات مباريات، وأشكال للملعب.
+
+وأيضًا: الإبلاغ والحظر في قسم الأصدقاء، والكثير من الإصلاحات الصغيرة.
 ```
 
 **Promotional Text**
