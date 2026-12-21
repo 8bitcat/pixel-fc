@@ -591,4 +591,20 @@ I18N.ar = {
  // p5 erbjudandet vid uppflyttning
  "Congratulations on {d}! Buy the Pro Coach or Everything and get {n} extra. Same price.": "مبروك الصعود إلى {d}! اشترِ المدرب المحترف أو الكل واحصل على {n} إضافية. بنفس السعر.",
  "Promotion offer: +{n} in the bank": "عرض الصعود: +{n} في الخزينة",
+ // s2 personalen
+ "Bank {c} · staff wages {w} per match": "الخزينة {c} · رواتب الطاقم {w} لكل مباراة",
+ "Chief scout": "كبير الكشافين",
+ "Coach": "المدرب",
+ "Facilities": "المرافق",
+ "Fitness coach": "مدرب اللياقة",
+ "Fitness {p}% faster": "اللياقة أسرع بنسبة {p}٪",
+ "Fitness {p}% faster, injuries {n} shorter": "اللياقة أسرع بنسبة {p}٪، والإصابات أقصر بـ{n}",
+ "Level {n}: {e}": "المستوى {n}: {e}",
+ "Nobody hired": "لم يُعيَّن أحد",
+ "Staff": "الطاقم",
+ "Staff are paid after every match, like the players. Levels 3–5 need a higher league.": "يتقاضى الطاقم راتبه بعد كل مباراة مثل اللاعبين. المستويات 3–5 تحتاج دوريًا أعلى.",
+ "Training gives {p}% more": "التدريب يمنح {p}٪ أكثر",
+ "Transfer list +{b} rating": "قائمة الانتقالات +{b} في التقييم",
+ "Transfer list +{b} rating, {n} more players": "قائمة الانتقالات +{b} في التقييم، و{n} لاعبين إضافيين",
+ "wage {w} per match": "راتب {w} لكل مباراة",
 };

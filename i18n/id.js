@@ -591,4 +591,20 @@ I18N.id = {
  // p5 erbjudandet vid uppflyttning
  "Congratulations on {d}! Buy the Pro Coach or Everything and get {n} extra. Same price.": "Selamat atas {d}! Beli Pro Coach atau Semua dan dapatkan {n} ekstra. Harga sama.",
  "Promotion offer: +{n} in the bank": "Penawaran promosi: +{n} di kas",
+ // s2 personalen
+ "Bank {c} · staff wages {w} per match": "Kas {c} · gaji staf {w} per laga",
+ "Chief scout": "Kepala pemandu bakat",
+ "Coach": "Pelatih",
+ "Facilities": "Fasilitas",
+ "Fitness coach": "Pelatih fisik",
+ "Fitness {p}% faster": "Kebugaran {p}% lebih cepat",
+ "Fitness {p}% faster, injuries {n} shorter": "Kebugaran {p}% lebih cepat, cedera {n} lebih singkat",
+ "Level {n}: {e}": "Level {n}: {e}",
+ "Nobody hired": "Belum ada yang direkrut",
+ "Staff": "Staf",
+ "Staff are paid after every match, like the players. Levels 3–5 need a higher league.": "Staf digaji setelah setiap laga, seperti pemain. Level 3–5 butuh liga yang lebih tinggi.",
+ "Training gives {p}% more": "Latihan memberi {p}% lebih",
+ "Transfer list +{b} rating": "Daftar transfer +{b} rating",
+ "Transfer list +{b} rating, {n} more players": "Daftar transfer +{b} rating, {n} pemain lagi",
+ "wage {w} per match": "gaji {w} per laga",
 };

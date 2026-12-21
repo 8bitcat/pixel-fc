@@ -591,4 +591,20 @@ I18N.pl = {
  // p5 erbjudandet vid uppflyttning
  "Congratulations on {d}! Buy the Pro Coach or Everything and get {n} extra. Same price.": "Gratulacje awansu: {d}! Kup Pro Coach lub Wszystko i zgarnij {n} ekstra. Ta sama cena.",
  "Promotion offer: +{n} in the bank": "Oferta za awans: +{n} w kasie",
+ // s2 personalen
+ "Bank {c} · staff wages {w} per match": "Kasa {c} · pensje sztabu {w} za mecz",
+ "Chief scout": "Szef skautów",
+ "Coach": "Trener",
+ "Facilities": "Obiekty",
+ "Fitness coach": "Trener przygotowania fizycznego",
+ "Fitness {p}% faster": "Kondycja {p}% szybciej",
+ "Fitness {p}% faster, injuries {n} shorter": "Kondycja {p}% szybciej, kontuzje o {n} krótsze",
+ "Level {n}: {e}": "Poziom {n}: {e}",
+ "Nobody hired": "Nikt nie zatrudniony",
+ "Staff": "Sztab",
+ "Staff are paid after every match, like the players. Levels 3–5 need a higher league.": "Sztab dostaje pensję po każdym meczu, jak zawodnicy. Poziomy 3–5 wymagają wyższej ligi.",
+ "Training gives {p}% more": "Trening daje {p}% więcej",
+ "Transfer list +{b} rating": "Lista transferowa +{b} oceny",
+ "Transfer list +{b} rating, {n} more players": "Lista transferowa +{b} oceny, {n} zawodników więcej",
+ "wage {w} per match": "pensja {w} za mecz",
 };

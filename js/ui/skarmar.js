@@ -645,9 +645,33 @@ export function openVarva(G, tab = 'lista') {
 }
 
 // ---------- Bygg ----------
-export function openBygg(G, focus = null) {
+// personalen (s2): namn och vad nivån ger
+const PN = { tranare: ['Tränare', 'Coach'], fys: ['Fystränare', 'Fitness coach'], scout: ['Scoutchef', 'Chief scout'] };
+function personalEffekt(k, lvl) {
+  if (!lvl) return t('Ingen anställd', 'Nobody hired');
+  if (k === 'tranare') return t('Träningen ger {p} % mer', 'Training gives {p}% more', { p: 12 * lvl });
+  if (k === 'fys') return lvl >= 2 ? t('Konditionen {p} % fortare, skador {n} kortare', 'Fitness {p}% faster, injuries {n} shorter', { p: 20 * lvl, n: Math.floor(lvl / 2) }) : t('Konditionen {p} % fortare', 'Fitness {p}% faster', { p: 20 * lvl });
+  const n = Math.floor(lvl / 2);
+  return n ? t('Transferlistan +{b} i betyg, {n} spelare till', 'Transfer list +{b} rating, {n} more players', { b: Math.round(lvl * 1.5), n }) : t('Transferlistan +{b} i betyg', 'Transfer list +{b} rating', { b: Math.round(lvl * 1.5) });
+}
+function personalRad(S, k) {
+  const I = G0.personalInfo(S, k);
+  const stars = '★'.repeat(I.lvl) + '☆'.repeat(5 - I.lvl);
+  const btn = I.max ? `<span class="liten">${t('Max', 'Max')}</span>` : I.locked ? `<span class="lasrad">${icon('las', 1)} ${esc(divName(I.need))}</span>` : `<button class="knapp ${I.canAfford ? 'gron' : 'av'} liten" id="pe-${k}" data-act="anstall" data-k="${k}">${icon('mynt', 1)} ${num(I.cost)}</button>`;
+  const nasta = I.max ? '' : `<small class="upp">${t('Nivå {n}: {e}', 'Level {n}: {e}', { n: I.lvl + 1, e: personalEffekt(k, I.lvl + 1) })} · ${t('lön {w} per match', 'wage {w} per match', { w: num(I.lonNy) })}</small>`;
+  return `<div class="rad"><span>${icon(G0.PERSONAL[k].icon)}</span><span class="txt"><b>${t(...PN[k])} <span style="color:#a87020">${stars}</span></b><small>${personalEffekt(k, I.lvl)}${I.lvl ? ' · ' + t('lön {w} per match', 'wage {w} per match', { w: num(I.lon) }) : ''}</small>${nasta}</span>${btn}</div>`;
+}
+export function openBygg(G, focus = null, tab = 'bygg') {
   const S = G.S;
   sheet(t('Bygg', 'Build'), 'hammare', (acts) => {
+    acts.tab = (el) => { tab = el.dataset.t; play('click'); rerender(); };
+    acts.anstall = (el) => {
+      const k = el.dataset.k;
+      if (!G0.anstall(S, k)) { play('fel'); const I = G0.personalInfo(S, k); if (I.locked) toast(t('Kräver {d}', 'Requires {d}', { d: divName(I.need) })); else if (!I.max) bristRuta(G, I.cost - S.cash); return; }
+      play('build'); G.persist(); G.st8('personal', { plats: k });
+      toast(t('{b} nivå {n}!', '{b} level {n}!', { b: t(...PN[k]), n: G0.personal(S, k) }));
+      rerender(); refresh(G);
+    };
     acts.bygg = (el) => {
       const k = el.dataset.k;
       if (!G0.build(S, k)) { play('fel'); const I = G0.buildInfo(S, k); if (I.locked) toast(t('Kräver {d}', 'Requires {d}', { d: divName(I.need) })); else if (!I.max) bristRuta(G, I.cost - S.cash); return; }
@@ -656,8 +680,14 @@ export function openBygg(G, focus = null) {
       toast(t('{b} nivå {n}!', '{b} level {n}!', { b: t(...BN[k]), n: S.buildings[k] }));
       rerender(); refresh(G);
     };
+    const tabs = `<div class="flikar">${[['bygg', t('Anläggningen', 'Facilities')], ['personal', t('Personal', 'Staff')]].map(([k, n]) => `<button class="${tab === k ? 'akt' : ''}" data-act="tab" data-t="${k}" id="byggflik-${k}">${n}</button>`).join('')}</div>`;
+    if (tab === 'personal') {
+      return tabs + `<p class="liten">${t('Kassa {c} · personalens lön {w} per match', 'Bank {c} · staff wages {w} per match', { c: num(S.cash), w: num(G0.personalLon(S)) })}</p>` +
+        G0.PERSONAL_ORDER.map((k) => personalRad(S, k)).join('') +
+        `<p class="liten">${t('Personalen får lön efter varje match, som spelarna. Nivå 3–5 kräver en högre serie.', 'Staff are paid after every match, like the players. Levels 3–5 need a higher league.')}</p>`;
+    }
     const order = focus ? [focus, ...G0.BUILD_ORDER.filter((k) => k !== focus)] : G0.BUILD_ORDER;
-    return `<p class="liten">${t('Kassa {c} · intäkt {h} per timme · {a} platser', 'Bank {c} · income {h} per hour · {a} seats', { c: num(S.cash), h: num(G0.incomePerHour(S)), a: num(G0.capacity(S)) })}</p>` +
+    return tabs + `<p class="liten">${t('Kassa {c} · intäkt {h} per timme · {a} platser', 'Bank {c} · income {h} per hour · {a} seats', { c: num(S.cash), h: num(G0.incomePerHour(S)), a: num(G0.capacity(S)) })}</p>` +
       order.map((k) => {
         const I = G0.buildInfo(S, k);
         const stars = '★'.repeat(I.lvl) + '☆'.repeat(5 - I.lvl);
@@ -1085,6 +1115,7 @@ export function matchReport(G, R) {
         ${money.kiosk ? `<div class="rad" style="padding:2px 4px"><span class="txt">${t('Kiosken', 'Kiosk')}</span><b>+${num(money.kiosk)}</b></div>` : ''}
         ${money.prize ? `<div class="rad" style="padding:2px 4px"><span class="txt">${t('Prispengar', 'Prize money')}</span><b>+${num(money.prize)}</b></div>` : ''}
         <div class="rad" style="padding:2px 4px"><span class="txt">${t('Löner', 'Wages')}</span><b style="color:#c23e3a">−${num(money.wages)}</b></div>
+        ${money.staff ? `<div class="rad" style="padding:2px 4px"><span class="txt">${t('Personalen', 'Staff')}</span><b style="color:#c23e3a">−${num(money.staff)}</b></div>` : ''}
         <div class="rad" style="padding:2px 4px"><span class="txt"><b>${t('Totalt', 'Total')}</b></span><b>${money.net >= 0 ? '+' : '−'}${num(Math.abs(money.net))}</b></div>
       </div>
       ${ok}`;

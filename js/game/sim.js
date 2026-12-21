@@ -50,6 +50,37 @@ export function build(S, k) {
   MAL.handelse(S, 'bygg');
   return true;
 }
+// ---------- personalen (s2) ----------
+// Tre anställda med lön per match (en match = en spelvecka). Varje nivå kostar en gång att anställa och höjer lönen.
+// Nivå 3, 4 och 5 kräver samma serie som byggnaderna. Effekterna:
+//   tränare:    träningen ger +12 % per nivå (utöver träningsplanen och Proffstränaren)
+//   fystränare: konditionen kommer tillbaka 20 % fortare per nivå, och från nivå 2 är skadorna en match kortare (nivå 4: två)
+//   scoutchef:  transferlistans spelare är 1,5 bättre per nivå, en spelare till på nivå 2 och 4, och större chans till guld
+export const PERSONAL = {
+  tranare: { icon: 'tranare', cost: [1500, 6000, 30000, 150000, 600000], lon: [0, 25, 100, 450, 2000, 7000] },
+  fys: { icon: 'blixt', cost: [1200, 5000, 25000, 120000, 500000], lon: [0, 20, 80, 380, 1700, 6000] },
+  scout: { icon: 'scout', cost: [1800, 7000, 35000, 170000, 700000], lon: [0, 30, 120, 500, 2200, 8000] },
+};
+export const PERSONAL_ORDER = ['tranare', 'fys', 'scout'];
+export const personal = (S, k) => S.personal?.[k] || 0;
+export const personalLon = (S) => PERSONAL_ORDER.reduce((a, k) => a + PERSONAL[k].lon[personal(S, k)], 0);
+export const fysFaktor = (S) => 1 + 0.2 * personal(S, 'fys');
+export const scoutAntal = (S) => Math.floor(personal(S, 'scout') / 2);
+export function personalInfo(S, k) {
+  const P = PERSONAL[k], lvl = personal(S, k);
+  if (lvl >= 5) return { lvl, max: true, lon: P.lon[lvl] };
+  const cost = P.cost[lvl], need = levelNeedsDiv(lvl + 1);
+  return { lvl, cost, need, lon: P.lon[lvl], lonNy: P.lon[lvl + 1], locked: S.div > need, canAfford: S.cash >= cost };
+}
+export function anstall(S, k) {
+  const I = personalInfo(S, k);
+  if (!I.max && !I.locked && !I.canAfford) ev('kassa_racker_inte', { plats: 'personal_' + k });
+  if (I.max || I.locked || !I.canAfford) return false;
+  S.cash -= I.cost; S.personal = { tranare: 0, fys: 0, scout: 0, ...S.personal, [k]: I.lvl + 1 };
+  news(S, 'personal', { k, lvl: I.lvl + 1 });
+  return true;
+}
+
 export const capacity = (S) => 100 + BUILDINGS.lang.cap[S.buildings.lang] + BUILDINGS.kort.cap[S.buildings.kort];
 // klubbens stjärnor: summan av byggnadernas nivåer, 0–5 stjärnor
 export const clubStars = (S) => Math.min(5, Math.floor(Object.values(S.buildings).reduce((a, b) => a + b, 0) / 8));
@@ -68,6 +99,7 @@ export function newGame(opt = {}) {
     div: 4, season: 1, round: 0, cash: 2000, fans: 150, bestDiv: 4,
     teams: [], fixtures: [], table: {}, cup: null, history: [],
     buildings: { lang: 0, kort: 0, kiosk: 0, klubbhus: 0, traning: 0, akademi: 0, ljus: 0, parkering: 0, butik: 0 },
+    personal: { tranare: 0, fys: 0, scout: 0 },
     squad: [], lineup: [], formation: '4-4-2', tactic: 'bal', tackling: 'norm',
     training: null, transfers: { day: '', list: [] }, youth: { day: '', list: [] },
     lastTick: Date.now(), pending: 0, fitTick: Date.now(),
@@ -155,7 +187,7 @@ export function tick(S, now = Date.now()) {
   S.lastTick = now;
   // konditionen återhämtar sig
   const dtM = Math.max(0, (now - S.fitTick) / MIN);
-  if (dtM > 0) { for (const p of S.squad) p.fit = clamp((p.fit ?? 1) + dtM / FIT_FULL_MIN, 0, 1); S.fitTick = now; }
+  if (dtM > 0) { const f = fysFaktor(S); for (const p of S.squad) p.fit = clamp((p.fit ?? 1) + dtM * f / FIT_FULL_MIN, 0, 1); S.fitTick = now; }
   refreshDaily(S, now);
   if (S.mal) MAL.nyDag(S, now);      // dagens uppdrag byts vid midnatt
   S.now = now;
@@ -167,7 +199,7 @@ export const teamFit = (S) => { const xi = lineupPlayers(S); return xi.length ? 
 export function restedAt(S, now = Date.now()) {
   const xi = lineupPlayers(S); let worst = 0;
   for (const p of xi) worst = Math.max(worst, 0.95 - (p.fit ?? 1));
-  return now + Math.max(0, worst) * FIT_FULL_MIN * MIN;
+  return now + Math.max(0, worst) * FIT_FULL_MIN * MIN / fysFaktor(S);
 }
 
 const dayKey = (ms) => { const d = new Date(ms); return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`; };
@@ -175,12 +207,12 @@ export function refreshDaily(S, now = Date.now(), force = false, opt = {}) {
   const dk = dayKey(now);
   if (force || S.transfers.day !== dk) {
     const r = rng(freshSeed());
-    const lvl = DIVS[S.div].lvl, n = opt.scout ?? S._scout ? 9 : 6;
+    const sc = personal(S, 'scout'), lvl = DIVS[S.div].lvl + Math.round(sc * 1.5), n = (opt.scout ?? S._scout ? 9 : 6) + scoutAntal(S);
     const list = [];
     const posList = ['GK', 'DF', 'DF', 'MF', 'MF', 'FW', 'FW', 'MF', 'DF'];
     for (let i = 0; i < n; i++) {
       const tier = i < 2 ? -8 : i < 5 ? -2 : 4;
-      const gold = (S._scout && i === n - 1) || r.chance(0.04);
+      const gold = (S._scout && i === n - 1) || r.chance(0.04 + 0.02 * sc);
       list.push(makePlayer(r, posList[i % posList.length], lvl + tier, { gold, age: r.int(18, 32), home: S.club.nat, div: S.div }));
     }
     S.transfers = { day: dk, list };
@@ -215,7 +247,7 @@ export const trainingDone = (S, now = Date.now()) => !!S.training && now >= S.tr
 // tar emot träningen: varje spelare blir bättre i det som tränades (mer för unga och för dem långt från sin potential)
 export function finishTraining(S, coach, now = Date.now()) {
   if (!trainingDone(S, now)) return null;
-  const T = TRAININGS[S.training.k], g = BUILDINGS.traning.gain[S.buildings.traning] * (coach ? 1.5 : 1);
+  const T = TRAININGS[S.training.k], g = BUILDINGS.traning.gain[S.buildings.traning] * (coach ? 1.5 : 1) * (1 + 0.12 * personal(S, 'tranare'));
   const r = rng(freshSeed()), out = [], k = S.training.k;
   for (const p of S.squad) {
     if (T.attrs[0] === 'gk' && p.pos !== 'GK') continue;
@@ -356,11 +388,13 @@ export function applyMatch(S, M) {
     report.attendance = att;
   }
   const prize = nm.type === 'cup' ? (win ? 1500 * (5 - S.div) * (nm.cupRound + 1) : 0) : (win ? D.prize : draw ? Math.round(D.prize * 0.4) : 0);
-  const wages = wageBill(S);
-  S.cash += ticket + kiosk + prize - wages;
-  report.money = { ticket, kiosk, prize, wages, net: ticket + kiosk + prize - wages };
-  // supportrarna
-  S.fans = Math.max(50, Math.round(S.fans * (win ? 1.05 : draw ? 1.01 : 0.985) + (win ? 6 : 1)));
+  const wages = wageBill(S), staff = personalLon(S);
+  S.cash += ticket + kiosk + prize - wages - staff;
+  report.money = { ticket, kiosk, prize, wages, staff, net: ticket + kiosk + prize - wages - staff };
+  // supportrarna: tillväxten avtar mot seriens tak (s2), ett överskott ebbar ut med 2 % per match
+  const tak = D.fansTak || Infinity, fyll = S.fans / tak;
+  const g = win ? 0.05 * Math.max(0, 1 - fyll * fyll) : draw ? 0.01 * Math.max(0, 1 - fyll) : -0.015;
+  S.fans = Math.max(50, Math.round(S.fans * (1 + g) * (fyll > 1 ? 0.98 : 1) + (win ? 6 : 1)));
   // spelarna: kondition, form, erfarenhet, mål
   for (const x of R.ratings.filter((q) => q.team === 0)) {
     const p = S.squad.find((q) => q.id === x.id); if (!p) continue;
@@ -392,7 +426,8 @@ export function applyMatch(S, M) {
   for (const p of S.squad) if ((p.yc || 0) >= 5) { p.yc -= 5; p.ban = (p.ban || 0) + 1; const c = report.cards.find((q) => q.id === p.id); if (c) c.five = true; }
   for (const x of (R.injuries || []).filter((q) => q.team === 0)) {
     const p = S.squad.find((q) => q.id === x.id); if (!p) continue;
-    p.inj = Math.max(p.inj || 0, x.games); report.injured.push({ id: p.id, games: x.games });
+    const games = Math.max(1, x.games - Math.floor(personal(S, 'fys') / 2));   // fystränaren kortar skadan (s2)
+    p.inj = Math.max(p.inj || 0, games); report.injured.push({ id: p.id, games });
   }
   S.fitTick = Date.now();
   S.stats.matches++; S.stats.gf += gf; S.stats.ga += ga;
@@ -568,6 +603,7 @@ export function migrate(S, lang, locale = '') {
   for (const p of S.squad) fix(p, S.div);
   for (const p of S.transfers?.list || []) fix(p, S.div);
   for (const p of S.youth?.list || []) fix(p, 4);
+  if (!S.personal) S.personal = { tranare: 0, fys: 0, scout: 0 };   // 0.3: personalen (s2)
   MAL.sakerstall(S);                  // 0.3: säsongsmål och dagens uppdrag
   HIST.sakerstall(S);                 // 0.3: rekord och legendarer räknas härifrån
 }

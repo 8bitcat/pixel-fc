@@ -115,6 +115,25 @@ if (del('upp')) {
   if (igen) errors.push('[test] erbjudandet kom två gånger för samma serie');
 }
 
+// ---------- s2: personalen ----------
+if (del('personal')) {
+  await nyKlubb('S.cash = 12000; S.personal.fys = 2;');
+  await tap('#f-bygg'); await tap('#byggflik-personal');
+  await shot('personal');
+  const fore = await page.evaluate(() => window.__pfc.G.S.cash);
+  await tap('#pe-tranare'); await page.waitForTimeout(300);
+  const efter = await page.evaluate(() => ({ cash: window.__pfc.G.S.cash, p: window.__pfc.G.S.personal }));
+  if (fore - efter.cash !== 1500 || efter.p.tranare !== 1) errors.push('[test] anställningen gick fel: ' + JSON.stringify({ fore, ...efter }));
+  await shot('personal-anstalld');
+  await stang();
+  await spelaTillSlut();
+  await page.evaluate(() => document.querySelector('#ark .bladkropp').scrollTo(0, 9999));
+  await shot('personal-rapport');
+  const lon = await page.evaluate(() => window.__pfc.G.S.lastMatch.money);
+  if (lon.staff !== 105) errors.push('[test] personalens lön blev ' + lon.staff);
+  await tap('#rapport-ok');
+}
+
 const real = errors.filter((e) => !/favicon|ERR_NAME_NOT_RESOLVED|stats8|flerspel|Failed to load resource/i.test(e));
 console.log('skärmbilder:', OUT, `(${n} st)`);
 if (real.length) console.log('KONSOLFEL:\n' + [...new Set(real)].join('\n')); else console.log('inga konsolfel');

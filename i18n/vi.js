@@ -591,4 +591,20 @@ I18N.vi = {
  // p5 erbjudandet vid uppflyttning
  "Congratulations on {d}! Buy the Pro Coach or Everything and get {n} extra. Same price.": "Chúc mừng lên {d}! Mua Pro Coach hoặc Tất cả để nhận thêm {n}. Giá không đổi.",
  "Promotion offer: +{n} in the bank": "Ưu đãi thăng hạng: +{n} vào quỹ",
+ // s2 personalen
+ "Bank {c} · staff wages {w} per match": "Quỹ {c} · lương ban huấn luyện {w} mỗi trận",
+ "Chief scout": "Trưởng tuyển trạch",
+ "Coach": "Huấn luyện viên",
+ "Facilities": "Cơ sở vật chất",
+ "Fitness coach": "HLV thể lực",
+ "Fitness {p}% faster": "Thể lực hồi nhanh hơn {p}%",
+ "Fitness {p}% faster, injuries {n} shorter": "Thể lực nhanh hơn {p}%, chấn thương ngắn hơn {n}",
+ "Level {n}: {e}": "Cấp {n}: {e}",
+ "Nobody hired": "Chưa thuê ai",
+ "Staff": "Ban huấn luyện",
+ "Staff are paid after every match, like the players. Levels 3–5 need a higher league.": "Ban huấn luyện được trả lương sau mỗi trận, như cầu thủ. Cấp 3–5 cần giải đấu cao hơn.",
+ "Training gives {p}% more": "Tập luyện hiệu quả hơn {p}%",
+ "Transfer list +{b} rating": "Danh sách chuyển nhượng +{b} chỉ số",
+ "Transfer list +{b} rating, {n} more players": "Danh sách chuyển nhượng +{b} chỉ số, thêm {n} cầu thủ",
+ "wage {w} per match": "lương {w} mỗi trận",
 };

@@ -591,4 +591,20 @@ I18N.nl = {
  // p5 erbjudandet vid uppflyttning
  "Congratulations on {d}! Buy the Pro Coach or Everything and get {n} extra. Same price.": "Gefeliciteerd met {d}! Koop Pro Coach of Alles en krijg {n} extra. Zelfde prijs.",
  "Promotion offer: +{n} in the bank": "Promotieaanbieding: +{n} in de kas",
+ // s2 personalen
+ "Bank {c} · staff wages {w} per match": "Kas {c} · salaris staf {w} per wedstrijd",
+ "Chief scout": "Hoofdscout",
+ "Coach": "Trainer",
+ "Facilities": "Accommodatie",
+ "Fitness coach": "Conditietrainer",
+ "Fitness {p}% faster": "Conditie {p}% sneller",
+ "Fitness {p}% faster, injuries {n} shorter": "Conditie {p}% sneller, blessures {n} korter",
+ "Level {n}: {e}": "Niveau {n}: {e}",
+ "Nobody hired": "Niemand aangenomen",
+ "Staff": "Staf",
+ "Staff are paid after every match, like the players. Levels 3–5 need a higher league.": "De staf krijgt na elke wedstrijd salaris, net als de spelers. Niveau 3–5 vraagt een hogere competitie.",
+ "Training gives {p}% more": "Training levert {p}% meer op",
+ "Transfer list +{b} rating": "Transferlijst +{b} beoordeling",
+ "Transfer list +{b} rating, {n} more players": "Transferlijst +{b} beoordeling, {n} spelers meer",
+ "wage {w} per match": "salaris {w} per wedstrijd",
 };

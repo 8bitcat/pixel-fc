@@ -591,4 +591,20 @@ I18N.nb = {
  // p5 erbjudandet vid uppflyttning
  "Congratulations on {d}! Buy the Pro Coach or Everything and get {n} extra. Same price.": "Gratulerer med {d}! Kjøp Pro-trener eller Alt, så følger {n} ekstra med. Samme pris.",
  "Promotion offer: +{n} in the bank": "Opprykkstilbud: +{n} i kassen",
+ // s2 personalen
+ "Bank {c} · staff wages {w} per match": "Kasse {c} · personalets lønn {w} per kamp",
+ "Chief scout": "Sjefsspeider",
+ "Coach": "Trener",
+ "Facilities": "Anlegget",
+ "Fitness coach": "Fysisk trener",
+ "Fitness {p}% faster": "Formen {p} % raskere tilbake",
+ "Fitness {p}% faster, injuries {n} shorter": "Formen {p} % raskere, skader {n} kortere",
+ "Level {n}: {e}": "Nivå {n}: {e}",
+ "Nobody hired": "Ingen ansatt",
+ "Staff": "Personal",
+ "Staff are paid after every match, like the players. Levels 3–5 need a higher league.": "Personalet får lønn etter hver kamp, som spillerne. Nivå 3–5 krever en høyere divisjon.",
+ "Training gives {p}% more": "Treningen gir {p} % mer",
+ "Transfer list +{b} rating": "Overgangslisten +{b} i rating",
+ "Transfer list +{b} rating, {n} more players": "Overgangslisten +{b} i rating, {n} spillere til",
+ "wage {w} per match": "lønn {w} per kamp",
 };

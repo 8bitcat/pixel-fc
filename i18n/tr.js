@@ -591,4 +591,20 @@ I18N.tr = {
  // p5 erbjudandet vid uppflyttning
  "Congratulations on {d}! Buy the Pro Coach or Everything and get {n} extra. Same price.": "{d} tebrikler! Pro Antrenör'ü veya Hepsi'ni al, {n} ekstra kazan. Aynı fiyat.",
  "Promotion offer: +{n} in the bank": "Terfi fırsatı: kasaya +{n}",
+ // s2 personalen
+ "Bank {c} · staff wages {w} per match": "Kasa {c} · ekip maaşı maç başına {w}",
+ "Chief scout": "Baş gözlemci",
+ "Coach": "Antrenör",
+ "Facilities": "Tesisler",
+ "Fitness coach": "Kondisyoner",
+ "Fitness {p}% faster": "Kondisyon %{p} daha hızlı",
+ "Fitness {p}% faster, injuries {n} shorter": "Kondisyon %{p} daha hızlı, sakatlıklar {n} daha kısa",
+ "Level {n}: {e}": "Seviye {n}: {e}",
+ "Nobody hired": "Kimse işe alınmadı",
+ "Staff": "Ekip",
+ "Staff are paid after every match, like the players. Levels 3–5 need a higher league.": "Ekip, oyuncular gibi her maçtan sonra maaş alır. Seviye 3–5 daha üst bir lig ister.",
+ "Training gives {p}% more": "Antrenman %{p} daha fazla verir",
+ "Transfer list +{b} rating": "Transfer listesi +{b} puan",
+ "Transfer list +{b} rating, {n} more players": "Transfer listesi +{b} puan, {n} oyuncu daha",
+ "wage {w} per match": "maç başına {w} maaş",
 };
