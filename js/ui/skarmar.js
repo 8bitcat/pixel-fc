@@ -570,7 +570,7 @@ function leagueLadder(S) {
 
 // ---------- Butik ----------
 export function openShop(G, focus = null, from = 'annat') {
-  G.st8('butik_oppnad'); G.st8('butik_oppnad:' + from);
+  try { window.stats8?.butik(from); } catch { /* ingen statistik */ }   // butik_oppnad + plats (stats8 v2, klubb-agenten p1)
   let timer = 0;
   sheet(t('Butik', 'Shop'), 'butik', (acts) => {
     acts.kop = async (el) => {

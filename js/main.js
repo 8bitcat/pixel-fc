@@ -5,6 +5,7 @@ import { installCss } from './ui/gfx.js';
 import * as G0 from './game/sim.js';
 import { makeClubView, pitchLvl } from './view/klubb.js';
 import { makeMatchView } from './view/matchvy.js';
+import { minute as matchMinute } from './game/match.js';
 import { t, num, LANG } from './i18n.js';
 import { VERSION, STATS_APP } from './config.js';
 import { unlockAudio, play, music } from './sound.js';
@@ -51,7 +52,7 @@ resize();
 export const G = {
   S: null, scene: 'klubb', club: makeClubView(), match: null, prog,
   owns, kop,
-  st8(h) { try { window.stats8?.h(h); } catch { /* ingen statistik */ } },
+  st8(h, falt) { try { window.stats8?.h(h, falt); } catch { /* ingen statistik */ } },
   persist() { if (G.S) writeJSON(SAVE, G0.serialize(G.S)); },
   scout: () => owns('scout'), coach: () => owns('coach'),
   toast: (s) => UI.toast(s),
@@ -93,6 +94,7 @@ export const G = {
   },
 };
 window.__pfc = { G, sim: G0 };
+G0.hooks.ev = (namn, falt) => G.st8(namn, falt);     // säsong klar och kassan räckte inte (sim.js)
 G.S_scoutSync = () => { if (G.S) G.S._scout = owns('scout'); };
 
 // stjärnan i startpaketet: anfallaren Zlatko Kvarn, förmåga ~70
@@ -154,6 +156,14 @@ canvas.addEventListener('pointerup', (e) => {
   if (hit) UI.tapPlace(G, hit, wx, wy);
 });
 canvas.addEventListener('pointercancel', () => { drag = null; });
+// statistiken: «Till slut» i matchen (knappen data-m="slut" i skarmar.js). Fångas före knappens egen hanterare, så att
+// minuten är den då spelaren hoppade över. Platsen = kvarten (m0, m15 … m75), en gång per match.
+document.addEventListener('click', (e) => {
+  const M = G.match?.M;
+  if (G.scene !== 'match' || !M || M.done || G.match.hoppad || !e.target.closest?.('[data-m="slut"]')) return;
+  G.match.hoppad = true;
+  G.st8('match_overhoppad', { plats: 'm' + Math.min(75, Math.floor((matchMinute(M) - 1) / 15) * 15) });
+}, true);
 document.addEventListener('pointerdown', unlockAudio, { once: true });
 
 // ---------- appen kommer fram / går undan ----------
