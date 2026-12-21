@@ -96,6 +96,7 @@ const push = await (await fetch(`${SERVER}/test/pushlogg`, { method: 'POST', bod
 kolla(true, `pushloggen: ${(push.logg || []).length} rader (pushar skickas bara till klubbar med token)`);
 
 // ---------- s12: kompisligan ----------
+await A.evaluate(() => localStorage.setItem('pixelfc.ogonblick', 'pa'));
 await A.click('#kf-liga'); await A.waitForTimeout(300);
 await A.fill('#liga-namn', 'Fredagsligan'); await A.click('#k-nyliga');
 await A.waitForSelector('#l-kod', { timeout: 10000 }); await A.waitForTimeout(300);
@@ -125,6 +126,8 @@ kolla(s?.lika, `uppspelad ligamatch (Till slut): ${s?.mal.join('–')} kontroll 
 await A.click('#kr-tillbaka'); await A.waitForSelector('#ark [data-act=se]'); await A.waitForTimeout(300);
 await (await A.$$('#ark [data-act=se]'))[1].click();
 await A.waitForSelector('#m-fart'); await A.click('#m-fart'); await A.click('#m-fart');
+// avgörande ögonblick (s4) är på i Meny, men uppspelningen får aldrig fråga spelaren: servern spelade utan dem
+kolla(await A.evaluate(() => { const M = window.__pfc.G.match.M; M.choose = () => 'x'; return M.choose === null; }), 'uppspelningen har inga avgörande ögonblick, även när de är på i Meny');
 await A.evaluate(() => { window.__pfc.G.match.V.speed = 4; });
 await A.waitForFunction(() => window.__pfc.G.match?.M.pauseHalf, null, { timeout: 120000 }).catch(() => {});
 await A.waitForTimeout(300); await A.bild('A-8-halvtid');
