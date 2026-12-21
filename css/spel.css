@@ -406,3 +406,66 @@ small.upp { font-size: 13px; }
 .rad .arena-nasta { color: #4c8a36; font-weight: 700; }
 .lasrad.krav { flex: 0 1 auto; max-width: 42%; text-align: right; line-height: 1.15; }
 .rad.arena-ny .ik { image-rendering: pixelated; }
+/* ===== akademin (s8, gren rapport/akademi): talangerna, inriktningen och årets kull ===== */
+.akhuvud { margin: 0 0 6px; padding: 2px 0; }
+.valrad.akfokus { grid-template-columns: repeat(5, 1fr); gap: 3px; }
+.akfokus .valk { flex-direction: column; gap: 2px; min-height: 52px; font-size: 12px; padding: 4px 0; }
+.akfokus .valk .pos { min-width: 26px; font-size: 12px; padding: 1px 2px; }
+.akrad { border-bottom: 2px solid rgba(156, 122, 72, .35); }
+.akrad .rad { border-bottom: 0; cursor: pointer; }
+.akrad.oppen { background: rgba(246, 208, 80, .25); }
+.akrad.guld .rad .txt b { color: #a87020; }
+.akrad.dag { padding-bottom: 6px; }
+.akny { display: inline-block; padding: 0 4px; margin-left: 2px; font-size: 11px; line-height: 15px; vertical-align: 2px; background: var(--green); color: var(--cream); }
+.akutv { color: var(--ink2); }
+.akutv.upp { color: var(--green); font-weight: 700; }
+.akmer { padding: 0 6px 8px 42px; }
+.akattr { display: flex; align-items: center; gap: 6px; font-size: 13px; padding: 1px 0; }
+.akattr span:first-child { flex: 1; color: var(--ink2); }
+.akattr .bar { width: 110px; }
+.akattr b { min-width: 26px; text-align: right; }
+.flikar.aksort button { min-height: 34px; font-size: 13px; }
+.kullban { display: flex; flex-direction: column; align-items: center; text-align: center; margin: 0 0 6px; }
+.kullban p { margin: 2px 0; } .kullban .stor { font-size: 22px; }
+.kullgrid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin: 0 0 6px; }
+.kullkort { position: relative; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 8px 4px 6px; text-align: center; background: rgba(255, 255, 255, .3); border: 2px solid rgba(156, 122, 72, .55); animation: kullin .4s steps(4) both; }
+.kullkort b { font-size: 14px; line-height: 1.1; }
+.kullkort small { display: inline-flex; align-items: center; gap: 3px; font-size: 12px; color: var(--ink2); }
+.kullkort small .pos { min-width: 24px; font-size: 11px; padding: 0 2px; }
+.kullsiffror { display: flex; gap: 10px; margin-top: 2px; }
+.kullsiffror > span { display: flex; flex-direction: column; align-items: center; }
+.kullsiffror small { font-size: 11px; }
+.ovr.pot { background: var(--green); color: var(--cream); }
+.kullkort.guld { background: rgba(246, 208, 80, .5); border: 3px solid #a87020; box-shadow: inset 0 0 0 2px #fff0a0; animation: kullin .4s steps(4) both, kullglod 1s steps(2) 1.2s infinite; }
+.kullguld { position: absolute; top: -10px; left: 50%; transform: translateX(-50%); white-space: nowrap; padding: 0 6px; font-size: 12px; line-height: 18px; background: #a87020; color: #fff0a0; box-shadow: 0 0 0 2px #2a1c1e; }
+@keyframes kullin { from { opacity: 0; transform: translateY(24px); } }
+@keyframes kullglod { 50% { box-shadow: inset 0 0 0 2px #fff0a0, 0 0 0 3px #f6d050; } }
+.akpotn { font-weight: 700; color: var(--ink); }
+/* ===== världscupen (s9, gren rapport/akademi): skylten, lottningen och pokalen ===== */
+#vc-skylt { position: fixed; top: calc(var(--safe-t) + 56px); left: 50%; transform: translateX(-50%); height: 34px; border-width: 8px; font-size: 13px; color: var(--gold); gap: 4px; max-width: calc(100% - 180px); overflow: hidden; z-index: 2; }
+#vc-skylt span { overflow: hidden; text-overflow: ellipsis; }
+.tabell tr.vc td:first-child { box-shadow: inset 4px 0 0 var(--gold); } .tabell tr.vc td { color: #a87020; }
+.vchuvud { display: flex; align-items: center; gap: 10px; margin: 0 0 6px; }
+.vchuvud .txt b { display: block; font-size: 18px; } .vchuvud .txt small { font-size: 13px; color: var(--ink2); }
+.vcstor { image-rendering: pixelated; flex: none; }
+.vcstor.hopp { animation: vchopp 1.2s steps(3) infinite; }
+@keyframes vchopp { 50% { transform: translateY(-6px); } }
+.vcfest { display: flex; flex-direction: column; align-items: center; }
+.vcfest p { margin: 4px 0; }
+.vcguld { color: #a87020 !important; font-weight: 700; }
+.vcrunda .rubrik { margin: 6px 0 2px; }
+.vcgrid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 4px; }
+.vcgrid.r2 { grid-template-columns: minmax(0, 1fr); max-width: 260px; margin: 0 auto; }
+.vcmatch { min-width: 0; overflow: hidden; background: rgba(255, 255, 255, .25); border: 2px solid rgba(156, 122, 72, .5); padding: 2px 3px; }
+.vcmatch.tom { display: flex; align-items: center; justify-content: center; min-height: 44px; font-size: 12px; color: var(--ink2); text-align: center; }
+.vclag { display: flex; align-items: center; gap: 3px; font-size: 12px; line-height: 20px; min-width: 0; }
+.vclag span { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.vclag b { min-width: 14px; text-align: right; }
+.vclag.vinn span { font-weight: 700; color: var(--ink); }
+.vclag.forl { opacity: .55; }
+.vclag.jag { background: rgba(246, 208, 80, .5); }
+.vclag[data-act] { cursor: pointer; }
+.malrad.vcmal { cursor: pointer; border-color: rgba(168, 112, 32, .6); }
+.pokalsumma.fyra { grid-template-columns: repeat(4, 1fr); gap: 4px; }
+.pokalsumma.fyra small { font-size: 11px; }
+.pokalkort.pk-vc { background: rgba(246, 208, 80, .35); border-color: rgba(168, 112, 32, .7); box-shadow: inset 0 0 0 2px rgba(120, 184, 216, .45); }
