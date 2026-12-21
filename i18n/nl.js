@@ -1,5 +1,16 @@
 // Nederlands – Pixel FC. Nyckeln = engelskan i koden (tools/i18n-lista.mjs).
 I18N.nl = {
+ // s4: avgörande ögonblick (rapport/moment)
+ "Penalty!": "Penalty!",
+ "Free kick!": "Vrije trap!",
+ "One on one!": "Alleen voor de keeper!",
+ "Tap the goal where {n} should shoot": "Tik in het doel waar {n} moet schieten",
+ "{n} shoots. Tap where the keeper should dive": "{n} schiet. Tik waar de keeper moet duiken",
+ "A corner is hard to save but easy to miss. The better the shooter, the closer the ball goes to your aim.": "Een hoek is moeilijk te stoppen, maar makkelijk te missen. Hoe beter de schutter, hoe dichter de bal bij je doel komt.",
+ "Left, middle or right: guess right and the keeper saves more often.": "Links, midden of rechts: raad goed en de keeper stopt vaker.",
+ "If you don't tap, the computer chooses.": "Tik je niet, dan kiest de computer.",
+ "Decisive moments": "Beslissende momenten",
+ "Penalties, free kicks and one-on-ones: you choose": "Penalty's, vrije trappen en alleen voor de keeper: jij kiest",
  // apprapporten 21 dec: skärmarna (rapport/skarmar)
  "+{n} right now": "+{n} op dit moment",
  "1 day in a row": "1 dag op rij",

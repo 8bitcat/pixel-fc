@@ -1,5 +1,16 @@
 // Bahasa Indonesia – Pixel FC. Nyckeln = engelskan i koden (tools/i18n-lista.mjs).
 I18N.id = {
+ // s4: avgörande ögonblick (rapport/moment)
+ "Penalty!": "Penalti!",
+ "Free kick!": "Tendangan bebas!",
+ "One on one!": "Satu lawan satu!",
+ "Tap the goal where {n} should shoot": "Ketuk gawang di tempat {n} harus menembak",
+ "{n} shoots. Tap where the keeper should dive": "{n} menembak. Ketuk ke mana kiper harus melompat",
+ "A corner is hard to save but easy to miss. The better the shooter, the closer the ball goes to your aim.": "Sudut gawang sulit ditangkap tapi mudah meleset. Makin bagus penembaknya, makin dekat bola ke bidikanmu.",
+ "Left, middle or right: guess right and the keeper saves more often.": "Kiri, tengah atau kanan: tebak dengan benar dan kiper lebih sering menyelamatkan.",
+ "If you don't tap, the computer chooses.": "Kalau tidak mengetuk, komputer yang memilih.",
+ "Decisive moments": "Momen penentu",
+ "Penalties, free kicks and one-on-ones: you choose": "Penalti, tendangan bebas dan satu lawan satu: kamu yang pilih",
  // apprapporten 21 dec: skärmarna (rapport/skarmar)
  "+{n} right now": "+{n} langsung",
  "1 day in a row": "1 hari berturut-turut",

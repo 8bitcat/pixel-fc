@@ -1,5 +1,16 @@
 // Norsk bokmål – Pixel FC. Nyckeln = engelskan i koden (tools/i18n-lista.mjs).
 I18N.nb = {
+ // s4: avgörande ögonblick (rapport/moment)
+ "Penalty!": "Straffe!",
+ "Free kick!": "Frispark!",
+ "One on one!": "Alene med keeper!",
+ "Tap the goal where {n} should shoot": "Trykk i målet der {n} skal skyte",
+ "{n} shoots. Tap where the keeper should dive": "{n} skyter. Trykk der keeperen skal kaste seg",
+ "A corner is hard to save but easy to miss. The better the shooter, the closer the ball goes to your aim.": "Et hjørne er vanskelig å redde, men lett å bomme på. Jo bedre skytter, desto nærmere siktet går ballen.",
+ "Left, middle or right: guess right and the keeper saves more often.": "Venstre, midten eller høyre: gjett riktig, så redder keeperen oftere.",
+ "If you don't tap, the computer chooses.": "Trykker du ikke, velger datamaskinen.",
+ "Decisive moments": "Avgjørende øyeblikk",
+ "Penalties, free kicks and one-on-ones: you choose": "Straffer, frispark og alene med keeper: du velger selv",
  // apprapporten 21 dec: skärmarna (rapport/skarmar)
  "+{n} right now": "+{n} akkurat nå",
  "1 day in a row": "1 dag på rad",

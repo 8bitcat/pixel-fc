@@ -1,5 +1,16 @@
 // Türkçe – Pixel FC. Nyckeln = engelskan i koden (tools/i18n-lista.mjs).
 I18N.tr = {
+ // s4: avgörande ögonblick (rapport/moment)
+ "Penalty!": "Penaltı!",
+ "Free kick!": "Serbest vuruş!",
+ "One on one!": "Kaleciyle karşı karşıya!",
+ "Tap the goal where {n} should shoot": "{n} nereye vursun? Kaleye dokun",
+ "{n} shoots. Tap where the keeper should dive": "{n} vuruyor. Kalecinin atlayacağı yere dokun",
+ "A corner is hard to save but easy to miss. The better the shooter, the closer the ball goes to your aim.": "Köşeyi kurtarmak zor ama ıskalamak kolay. Oyuncu ne kadar iyiyse top nişana o kadar yakın gider.",
+ "Left, middle or right: guess right and the keeper saves more often.": "Sol, orta ya da sağ: doğru tahmin et, kaleci daha sık kurtarsın.",
+ "If you don't tap, the computer chooses.": "Dokunmazsan bilgisayar seçer.",
+ "Decisive moments": "Kritik anlar",
+ "Penalties, free kicks and one-on-ones: you choose": "Penaltı, serbest vuruş ve karşı karşıya: sen seç",
  // apprapporten 21 dec: skärmarna (rapport/skarmar)
  "+{n} right now": "Hemen +{n}",
  "1 day in a row": "Üst üste 1 gün",

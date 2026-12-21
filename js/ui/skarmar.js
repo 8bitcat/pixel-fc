@@ -17,6 +17,7 @@ import { APP_STORE_ID, BUNDLE, VERSION } from '../config.js';
 import { guide } from './guide.js';
 import { clearCache as clearClubArt } from '../view/klubb.js';
 import * as MV from '../view/matchvy.js';
+import * as Ogon from './ogonblick.js';
 
 const $ = (s, el = document) => el.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -830,6 +831,7 @@ export function openSettings(G) {
     acts.ljud = () => { setMuted(!isMuted()); rerender(); };
     acts.musik = () => { setMusicOff(!isMusicOff()); if (!isMusicOff()) music('meny'); rerender(); };
     acts.notis = () => { setNotis(!notisOn()); rerender(); };
+    acts.ogon = () => { Ogon.setOgon(!Ogon.ogonPa()); rerender(); };
     acts.sprak = (el) => setLang(el.value || el.dataset.l);
     acts.guide = () => { closeSheet(); guide.restart(G); };
     acts.drakt = () => openKitEditor(G);
@@ -849,6 +851,7 @@ export function openSettings(G) {
     return `<div class="rad"><span>${icon('ljud')}</span><span class="txt"><b>${t('Ljud', 'Sound')}</b></span><button class="knapp liten ${isMuted() ? '' : 'gron'}" data-act="ljud">${onoff(!isMuted())}</button></div>
       <div class="rad"><span>${icon('musik')}</span><span class="txt"><b>${t('Bakgrundsljud', 'Background sound')}</b><small>${t('Ett lag som tränar på stadion', 'A team training at the stadium')}</small></span><button class="knapp liten ${isMusicOff() ? '' : 'gron'}" data-act="musik">${onoff(!isMusicOff())}</button></div>
       <div class="rad"><span>${icon('notis')}</span><span class="txt"><b>${t('Notiser', 'Notifications')}</b><small>${t('Utvilat lag, full kassa, dagens gåva', 'Team rested, safe full, daily gift')}</small></span><button class="knapp liten ${notisOn() ? 'gron' : ''}" data-act="notis">${onoff(notisOn())}</button></div>
+      <div class="rad"><span>${icon('boll')}</span><span class="txt"><b>${t('Avgörande ögonblick', 'Decisive moments')}</b><small>${t('Straff, frispark och friläge: du väljer själv', 'Penalties, free kicks and one-on-ones: you choose')}</small></span><button class="knapp liten ${Ogon.ogonPa() ? 'gron' : ''}" data-act="ogon">${onoff(Ogon.ogonPa())}</button></div>
       <div class="rad"><span>${icon('sprak')}</span><span class="txt"><b>${t('Språk', 'Language')}</b></span><select data-act="sprak" onchange="this.click()" style="font:inherit;font-size:15px;padding:6px;background:#fff8ec;color:#4a2c1e;border:3px solid #7c4a2a">${SPRAK.map((s) => `<option value="${s.id}" ${s.id === LANG ? 'selected' : ''}>${s.namn}</option>`).join('')}</select></div>
       <div class="grid2" style="margin-top:6px">
         <button class="knapp" data-act="drakt">${icon('troja')} ${t('Dräkt och märke', 'Kit and badge')}</button>
@@ -918,6 +921,7 @@ export function mountMatch(G) {
   // resultatrutan i lagens färger, och ditt lag med klubbmärket och guld (u4, m4)
   const rad = (mine, b) => `<span class="lag ${mine ? 'egen' : ''} ${b ? 'b' : ''}" ${mine ? 'id="m-min-lag"' : ''}>${trojf(G.match.kits[mine ? 0 : 1])}${mine ? crest(G.S.club.kit, G.S.club.crest, 1) : ''}<span class="lagn">${esc(mine ? G.S.club.name : meta.oppName)}</span></span>`;
   if (V) V.speed = sparadFart();
+  Ogon.koppla(G);   // avgörande ögonblick: straff, frispark och friläge väljer spelaren själv (s4)
   root.innerHTML = `
   <div id="mhud">
     <div class="tavla">${rad(home, false)}<span class="res" id="m-res0">0</span><span class="min" id="m-min">1'</span>
@@ -937,7 +941,8 @@ export function mountMatch(G) {
     if (el.dataset.m === 'fart') { V.speed = V.speed === 1 ? 2 : V.speed === 2 ? 4 : 1; el.innerHTML = fartHtml(V.speed); try { localStorage.setItem(FART, String(V.speed)); } catch { /* ok */ } }
     if (el.dataset.m === 'taktik') tacticsSheet(G, false);
     if (el.dataset.m === 'slut') {
-      // räkna fram resten (samma motor, samma resultat som om man tittat)
+      // räkna fram resten (samma motor, samma resultat som om man tittat); inga val, datorn tar ögonblicken som förut
+      Ogon.stang(G);
       playAll(G.match.M, { onHalf: () => {} });
       V.lastEv = Math.max(0, G.match.M.events.length - 1);
       $('#kommentar').textContent = t('Slutsignal', 'Full time');

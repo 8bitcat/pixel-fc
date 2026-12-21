@@ -1,5 +1,16 @@
 // Italiano – Pixel FC. Nyckeln = engelskan i koden (tools/i18n-lista.mjs).
 I18N.it = {
+ // s4: avgörande ögonblick (rapport/moment)
+ "Penalty!": "Rigore!",
+ "Free kick!": "Punizione!",
+ "One on one!": "Solo davanti al portiere!",
+ "Tap the goal where {n} should shoot": "Tocca la porta dove {n} deve tirare",
+ "{n} shoots. Tap where the keeper should dive": "{n} tira. Tocca dove deve tuffarsi il portiere",
+ "A corner is hard to save but easy to miss. The better the shooter, the closer the ball goes to your aim.": "Un angolo è difficile da parare ma facile da sbagliare. Più è bravo il tiratore, più la palla va vicino alla mira.",
+ "Left, middle or right: guess right and the keeper saves more often.": "Sinistra, centro o destra: indovina e il portiere para più spesso.",
+ "If you don't tap, the computer chooses.": "Se non tocchi, sceglie il computer.",
+ "Decisive moments": "Momenti decisivi",
+ "Penalties, free kicks and one-on-ones: you choose": "Rigori, punizioni e uno contro uno: scegli tu",
  // apprapporten 21 dec: skärmarna (rapport/skarmar)
  "+{n} right now": "+{n} adesso",
  "1 day in a row": "1 giorno di fila",
