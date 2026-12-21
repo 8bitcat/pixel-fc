@@ -588,4 +588,7 @@ I18N.pl = {
  "{n} games": "{n} meczów",
  "{n} in a row": "{n} z rzędu",
  "{p} pts, goals {a}–{b}": "{p} pkt, bramki {a}–{b}",
+ // p5 erbjudandet vid uppflyttning
+ "Congratulations on {d}! Buy the Pro Coach or Everything and get {n} extra. Same price.": "Gratulacje awansu: {d}! Kup Pro Coach lub Wszystko i zgarnij {n} ekstra. Ta sama cena.",
+ "Promotion offer: +{n} in the bank": "Oferta za awans: +{n} w kasie",
 };

@@ -87,6 +87,34 @@ if (del('pokal')) {
   await nyKlubb(); await page.mouse.click(pos.x, pos.y); await page.waitForTimeout(400); await shot('pokal-tomt'); await stang();
 }
 
+// ---------- p5: erbjudandet vid uppflyttning ----------
+if (del('upp')) {
+  await nyKlubb();
+  // spela fram till säsongsslutet, se till att klubben vinner serien och att sista matchen var en förlust
+  await page.evaluate(() => { const { G, sim } = window.__pfc, S = G.S; while (sim.nextMatch(S).type !== 'seasonEnd') { const M = sim.prepareMatch(S); sim.playAll(M); sim.applyMatch(S, M); } S.table.me.pts += 60; S.lastMatch = { ...S.lastMatch, win: false, draw: false }; S.mal.fira = []; G.persist(); G.refresh(); });
+  await tap('#spela'); await page.waitForTimeout(500);
+  await shot('upp-sasongsslut');
+  await tap('#ark [data-act=ok]'); await page.waitForTimeout(500);
+  await tap('#mal-ok'); await page.waitForTimeout(3500);
+  const efterForlust = await page.evaluate(() => ({ butik: !!document.querySelector('#upp-erbj'), upp: JSON.parse(localStorage.getItem('pixelfc.upp') || '{}') }));
+  if (efterForlust.butik || efterForlust.upp.vantar !== 3) errors.push('[test] erbjudandet visades efter en förlust eller väntar inte: ' + JSON.stringify(efterForlust));
+  await shot('upp-efter-forlust');
+  // nästa match blir inte en förlust: erbjudandet kommer
+  await page.evaluate(() => { const { G } = window.__pfc; G.S.lastMatch = { ...G.S.lastMatch, win: true }; G.persist(); });
+  await page.waitForSelector('#upp-erbj', { timeout: 8000 }); await page.waitForTimeout(400);
+  await shot('upp-erbjudande');
+  const fore = await page.evaluate(() => window.__pfc.G.S.cash);
+  await tap('#upp-kop-coach'); await page.waitForTimeout(600);
+  const efter = await page.evaluate(() => ({ cash: window.__pfc.G.S.cash, upp: JSON.parse(localStorage.getItem('pixelfc.upp')), panel: !!document.querySelector('#upp-erbj') }));
+  if (efter.cash - fore !== 10000 || !efter.upp.aktiv.kopt || efter.panel) errors.push('[test] bonusen kom inte rätt: ' + JSON.stringify({ fore, ...efter }));
+  console.log(`bonus: ${fore} → ${efter.cash} (+${efter.cash - fore})`);
+  await shot('upp-kopt');
+  await stang();
+  // samma serie igen ger inget nytt erbjudande
+  const igen = await page.evaluate(() => import('./js/uppflytt.js').then((U) => U.uppflyttad(3)));
+  if (igen) errors.push('[test] erbjudandet kom två gånger för samma serie');
+}
+
 const real = errors.filter((e) => !/favicon|ERR_NAME_NOT_RESOLVED|stats8|flerspel|Failed to load resource/i.test(e));
 console.log('skärmbilder:', OUT, `(${n} st)`);
 if (real.length) console.log('KONSOLFEL:\n' + [...new Set(real)].join('\n')); else console.log('inga konsolfel');

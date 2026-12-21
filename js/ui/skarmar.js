@@ -13,6 +13,7 @@ import { PRODUCTS, ORDER, owns } from '../kop.js';
 import { buy, restore, priceText, canBuy, sold } from '../shop.js';
 import { giftReady, preview, claim, CARDS, streakNow, gv } from '../gavor.js';
 import { offerActive, offerLeft, fmtLeft, maybeOffer } from '../offer.js';
+import * as UPP from '../uppflytt.js';
 import { askOnce, declineAsk, notisOn, setNotis } from '../notify.js';
 import { APP_STORE_ID, BUNDLE, VERSION } from '../config.js';
 import { guide } from './guide.js';
@@ -359,7 +360,7 @@ export function refresh(G) {
   dot('f-traning', !S.training || G0.trainingDone(S));
   dot('f-varva', S.youth.list.length > 0);
   dot('f-bygg', G0.BUILD_ORDER.some((b) => { const I = G0.buildInfo(S, b); return !I.max && !I.locked && I.canAfford && I.lvl < 1; }));
-  dot('b-butik', offerActive());
+  dot('b-butik', offerActive() || UPP.uppAktiv());
   const kas = document.getElementById('b-kassa');
   if (kas) { kas.style.display = G0.incomePerHour(S) > 0 ? '' : 'none'; set('b-kassa-n', num(Math.floor(S.pending))); dot('b-kassa', G0.pendingFull(S) || S.pending > G0.incomePerHour(S)); }
   KM.tick(G);   // firar klara mål och prickar Mål (s1)
@@ -787,14 +788,14 @@ export function openShop(G, focus = null, from = 'annat', kassorForst = false) {
       else if (r === 'error') { play('fel'); toast(t('Köpet gick inte igenom', 'The purchase did not go through')); }
     };
     acts.aterstall = async () => { const n = await restore(); toast(n === 'web' ? t('Köp finns i appen', 'Purchases are in the app') : n === 'error' ? t('Kunde inte återställa', 'Could not restore') : t('{n} köp återställda', '{n} purchases restored', { n })); rerender(); };
-    clearInterval(timer); if (offerActive()) timer = setInterval(() => { if (!sheetOpen('butik')) return clearInterval(timer); const el = $('#erbj-tid'); if (el) el.textContent = fmtLeft(offerLeft()); }, 1000);
-    const erbj = offerActive();
+    const erbj = offerActive(), upp = UPP.uppAktiv();
+    clearInterval(timer); if (erbj || upp) timer = setInterval(() => { if (!sheetOpen('butik')) return clearInterval(timer); const el = $('#erbj-tid'); if (el) el.textContent = fmtLeft(offerLeft()); const u = $('#upp-tid'); if (u) u.textContent = fmtLeft(UPP.uppKvar()); }, 1000);
     const row = (k) => {
       const P = PRODUCTS[k], own = P.once && owns(k);
       // Allt: vad den sparar mot de tre köpen var för sig. Startpaketet: «Bäst för nya klubbar», eftersom ingen har köpt
       // något än (p6), och «+5 000 just nu» medan erbjudandet gäller (u10). Kassorna: vad de räcker till i Bygg.
       const spara = k === 'allt' ? sparaPa() : '';
-      const badge = k === 'allt' ? `<small class="bricka guld">${spara ? t('Spara {p}', 'Save {p}', { p: esc(spara) }) : t('Bästa köp', 'Best value')}</small>` : k === 'starter' ? (erbj ? `<small class="bricka rod">${t('+{n} just nu', '+{n} right now', { n: num(5000) })}</small>` : `<small class="bricka gron">${t('Bäst för nya klubbar', 'Best for new clubs')}</small>`) : '';
+      const badge = upp && (k === 'allt' || k === 'coach') && !own ? `<small class="bricka rod">${t('+{n} just nu', '+{n} right now', { n: num(UPP.UPP_BONUS) })}</small>` : k === 'allt' ? `<small class="bricka guld">${spara ? t('Spara {p}', 'Save {p}', { p: esc(spara) }) : t('Bästa köp', 'Best value')}</small>` : k === 'starter' ? (erbj ? `<small class="bricka rod">${t('+{n} just nu', '+{n} right now', { n: num(5000) })}</small>` : `<small class="bricka gron">${t('Bäst för nya klubbar', 'Best for new clubs')}</small>`) : '';
       let racker = '';
       if (P.cash && !P.once) { const r = kassaRacker(G.S, P.cash); racker = r.all ? t('Räcker till allt som går att bygga just nu', 'Enough for everything you can build right now') : r.n ? t('Räcker till {n} utbyggnader i Bygg just nu', 'Enough for {n} upgrades in Build right now', { n: r.n }) : ''; }
       return `<div class="rad" id="bu-${k}" style="${focus === k ? 'background:rgba(246,208,80,.45)' : ''}${k === 'allt' ? ';padding:10px 4px' : ''}"><span>${icon(P.icon, k === 'allt' ? 3 : 2)}</span><span class="txt"><b>${t(...P.name)} ${badge}</b><small>${t(...P.desc)}</small>${racker ? `<small class="upp">= ${racker}</small>` : ''}</span>${own ? `<b style="color:#4c8a36">✓ ${t('Ditt', 'Owned')}</b>` : `<button class="knapp gron liten" data-act="kop" data-k="${k}">${esc(priceText(k))}</button>`}</div>`;
@@ -802,7 +803,11 @@ export function openShop(G, focus = null, from = 'annat', kassorForst = false) {
     // kassorna först när butiken öppnas från bollmynten eller från «Kassan räcker inte» (p2, p4)
     const kas = ['kassa1', 'kassa2', 'kassa3'], ord = kassorForst ? [...kas, ...ORDER.filter((k) => !kas.includes(k))] : ORDER;
     // erbjudandet har en egen köpknapp med priset, och siffrorna bryts aldrig mitt i (u10)
-    return (erbj ? `<div class="panel mork erbj"><span>${icon('stjarna', 2)}</span><span class="txt"><b>${t('Erbjudande: Startpaketet + {n} extra', 'Offer: Starter Pack + {n} extra', { n: `<span class="hel">${num(5000)}</span>` })}</b><small>${t('{n} i kassan och stjärnan Zlatko Kvarn', '{n} in the bank and the star Zlatko Kvarn', { n: `<span class="hel">${num(20000)}</span>` })}</small><small>${t('Gäller i', 'Ends in')} <span id="erbj-tid">${fmtLeft(offerLeft())}</span></small></span><button class="knapp gron" data-act="kop" data-k="starter" id="erbj-kop">${esc(priceText('starter'))}</button></div>` : '') +
+    // erbjudandet vid uppflyttning (p5): Proffstränaren och Allt med 10 000 extra i 48 timmar, samma pris
+    const uk = upp ? UPP.uppKop() : [];
+    const uppPanel = upp ? `<div class="panel mork erbj uppe" id="upp-erbj"><span>${icon('pokal', 2)}</span><span class="txt"><b>${t('Uppflyttningserbjudande: +{n} i kassan', 'Promotion offer: +{n} in the bank', { n: `<span class="hel">${num(UPP.UPP_BONUS)}</span>` })}</b><small>${t('Grattis till {d}! Köp Proffstränaren eller Allt så följer {n} extra med. Samma pris.', 'Congratulations on {d}! Buy the Pro Coach or Everything and get {n} extra. Same price.', { d: esc(divName(UPP.uppDiv() ?? G.S.div)), n: `<span class="hel">${num(UPP.UPP_BONUS)}</span>` })}</small><small>${t('Gäller i', 'Ends in')} <span id="upp-tid">${fmtLeft(UPP.uppKvar())}</span></small>
+      <span class="uppknappar">${uk.map((k) => `<button class="knapp gron liten" data-act="kop" data-k="${k}" id="upp-kop-${k}">${t(...PRODUCTS[k].name)} · ${esc(priceText(k))}</button>`).join('')}</span></span></div>` : '';
+    return uppPanel + (erbj ? `<div class="panel mork erbj"><span>${icon('stjarna', 2)}</span><span class="txt"><b>${t('Erbjudande: Startpaketet + {n} extra', 'Offer: Starter Pack + {n} extra', { n: `<span class="hel">${num(5000)}</span>` })}</b><small>${t('{n} i kassan och stjärnan Zlatko Kvarn', '{n} in the bank and the star Zlatko Kvarn', { n: `<span class="hel">${num(20000)}</span>` })}</small><small>${t('Gäller i', 'Ends in')} <span id="erbj-tid">${fmtLeft(offerLeft())}</span></small></span><button class="knapp gron" data-act="kop" data-k="starter" id="erbj-kop">${esc(priceText('starter'))}</button></div>` : '') +
       ord.filter((k) => sold(k)).map(row).join('') +
       `<p class="mitt"><button class="knapp liten" data-act="aterstall">${t('Återställ köp', 'Restore purchases')}</button></p><p class="liten mitt">${t('Engångsköp och kassor – inga prenumerationer. Köpen följer ditt Apple-konto.', 'One-time purchases and purses – no subscriptions. Purchases follow your Apple account.')}</p>`;
   }, { name: 'butik', onClose: () => clearInterval(timer) });
@@ -1180,7 +1185,7 @@ export function seasonEnd(G) {
   if (r.up) { G.st8('uppflyttning'); G.happy('uppflyttning'); }
   if (r.champion) G.st8('serieseger');
   sheet(r.up ? t('Uppflyttning!', 'Promoted!') : r.down ? t('Nedflyttning', 'Relegated') : t('Säsongen är slut', 'Season over'), r.up || r.champion ? 'pokal' : 'tabell', (acts) => {
-    acts.ok = () => { closeSheet(); refresh(G); KM.nySasong(G); };
+    acts.ok = () => { closeSheet(); refresh(G); if (r.up) UPP.uppflyttad(S.div); KM.nySasong(G); };
     return `<div class="belon"><p class="stor">${t('{p} plats', '{p} place', { p: ordinal(r.pos) })}</p><p>${esc(before)}${r.champion ? ' · ' + t('Seriesegrare!', 'Champions!') : ''}</p>
       ${r.up ? `<p><b>${t('Nästa säsong spelar ni i {d}!', 'Next season you play in {d}!', { d: divName(S.div) })}</b></p>` : r.down ? `<p>${t('Nästa säsong: {d}. Kom igen!', 'Next season: {d}. Come on!', { d: divName(S.div) })}</p>` : ''}
       <p>${icon('mynt')} ${t('Säsongsbelöning {n}', 'Season reward {n}', { n: num(r.reward) })}</p>

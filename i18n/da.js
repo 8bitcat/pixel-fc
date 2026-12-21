@@ -588,4 +588,7 @@ I18N.da = {
  "{n} games": "{n} kampe",
  "{n} in a row": "{n} i træk",
  "{p} pts, goals {a}–{b}": "{p} point, mål {a}–{b}",
+ // p5 erbjudandet vid uppflyttning
+ "Congratulations on {d}! Buy the Pro Coach or Everything and get {n} extra. Same price.": "Tillykke med {d}! Køb Pro-træner eller Alt, så følger {n} ekstra med. Samme pris.",
+ "Promotion offer: +{n} in the bank": "Oprykningstilbud: +{n} i kassen",
 };

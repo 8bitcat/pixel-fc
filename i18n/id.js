@@ -588,4 +588,7 @@ I18N.id = {
  "{n} games": "{n} laga",
  "{n} in a row": "{n} beruntun",
  "{p} pts, goals {a}–{b}": "{p} poin, gol {a}–{b}",
+ // p5 erbjudandet vid uppflyttning
+ "Congratulations on {d}! Buy the Pro Coach or Everything and get {n} extra. Same price.": "Selamat atas {d}! Beli Pro Coach atau Semua dan dapatkan {n} ekstra. Harga sama.",
+ "Promotion offer: +{n} in the bank": "Penawaran promosi: +{n} di kas",
 };

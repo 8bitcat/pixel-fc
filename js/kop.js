@@ -45,6 +45,12 @@ export function grantProduct(k) {
   // erbjudandet (offer.js): startpaketet eller Allt inom 72 timmar ger 5 000 extra, samma pris
   let bonus = 0;
   try { const o = JSON.parse(localStorage.getItem('pixelfc.offer') || '{}'); if ((k === 'starter' || k === 'allt') && !kop.own.starter && !kop.own.allt && o.until > Date.now()) bonus = 5000; } catch { /* ingen lagring */ }
+  // erbjudandet vid uppflyttning (uppflytt.js, p5): Proffstränaren eller Allt inom 48 timmar ger 10 000 extra, samma pris,
+  // en gång per erbjudande
+  try {
+    const U = JSON.parse(localStorage.getItem('pixelfc.upp') || '{}');
+    if ((k === 'coach' || k === 'allt') && U.aktiv && !U.aktiv.kopt && U.aktiv.until > Date.now()) { bonus += 10000; U.aktiv.kopt = true; localStorage.setItem('pixelfc.upp', JSON.stringify(U)); }
+  } catch { /* ingen lagring */ }
   if (p.once) kop.own[k] = true;
   const cash = (p.cash || 0) + bonus;
   const s = getSave();

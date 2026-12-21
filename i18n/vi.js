@@ -588,4 +588,7 @@ I18N.vi = {
  "{n} games": "{n} trận",
  "{n} in a row": "{n} trận liên tiếp",
  "{p} pts, goals {a}–{b}": "{p} điểm, bàn thắng {a}–{b}",
+ // p5 erbjudandet vid uppflyttning
+ "Congratulations on {d}! Buy the Pro Coach or Everything and get {n} extra. Same price.": "Chúc mừng lên {d}! Mua Pro Coach hoặc Tất cả để nhận thêm {n}. Giá không đổi.",
+ "Promotion offer: +{n} in the bank": "Ưu đãi thăng hạng: +{n} vào quỹ",
 };

@@ -588,4 +588,7 @@ I18N.tr = {
  "{n} games": "{n} maç",
  "{n} in a row": "üst üste {n}",
  "{p} pts, goals {a}–{b}": "{p} puan, gol {a}–{b}",
+ // p5 erbjudandet vid uppflyttning
+ "Congratulations on {d}! Buy the Pro Coach or Everything and get {n} extra. Same price.": "{d} tebrikler! Pro Antrenör'ü veya Hepsi'ni al, {n} ekstra kazan. Aynı fiyat.",
+ "Promotion offer: +{n} in the bank": "Terfi fırsatı: kasaya +{n}",
 };

@@ -8,7 +8,8 @@ import * as SIM from '../game/sim.js';
 import { ikoner } from '../view/pokalart.js';
 import { openPokal } from './pokalskap.js';
 import { play } from '../sound.js';
-import { sheet, closeSheet, ruta, stangRuta, toast, divName, BN, refresh } from './skarmar.js';
+import { sheet, closeSheet, ruta, stangRuta, toast, divName, BN, refresh, openShop } from './skarmar.js';
+import * as UPP from '../uppflytt.js';
 
 ikoner();   // målblocket m.fl. i PFA.ikon innan någon ikon ritas
 const $ = (s) => document.querySelector(s);
@@ -154,7 +155,12 @@ export function tick(G) {
   // firandet väntar tills inget ark, ingen ruta och ingen guide har synts på 1,2 s (annars stänger nästa ark rutan)
   const nu = performance.now();
   if ($('#ark.oppen') || $('#ruta.oppen') || $('#guide.pa') || !guideKlar() || $('#toast.syns')) { lugn = nu; return; }
-  if (!S.mal?.fira?.length || nu - lugn < 1200) return;
+  if (nu - lugn < 1200) return;
+  // erbjudandet vid uppflyttning (p5) kommer när det är lugnt, efter de nya målen och aldrig direkt efter en förlust
+  if (!S.mal?.fira?.length) {
+    if (UPP.redo(S) && UPP.starta()) { lugn = nu; G.st8?.('uppflyttning_erbjudande'); openShop(G, 'coach', 'uppflyttning'); play('fanfare'); }
+    return;
+  }
   lugn = nu;
   const f = S.mal.fira.shift(); G.persist();
   fira(G, f);

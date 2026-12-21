@@ -588,4 +588,7 @@ I18N.nl = {
  "{n} games": "{n} wedstrijden",
  "{n} in a row": "{n} op rij",
  "{p} pts, goals {a}–{b}": "{p} ptn, doelpunten {a}–{b}",
+ // p5 erbjudandet vid uppflyttning
+ "Congratulations on {d}! Buy the Pro Coach or Everything and get {n} extra. Same price.": "Gefeliciteerd met {d}! Koop Pro Coach of Alles en krijg {n} extra. Zelfde prijs.",
+ "Promotion offer: +{n} in the bank": "Promotieaanbieding: +{n} in de kas",
 };

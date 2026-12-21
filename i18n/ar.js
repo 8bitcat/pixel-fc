@@ -588,4 +588,7 @@ I18N.ar = {
  "{n} games": "{n} مباريات",
  "{n} in a row": "{n} متتالية",
  "{p} pts, goals {a}–{b}": "{p} نقطة، الأهداف {a}–{b}",
+ // p5 erbjudandet vid uppflyttning
+ "Congratulations on {d}! Buy the Pro Coach or Everything and get {n} extra. Same price.": "مبروك الصعود إلى {d}! اشترِ المدرب المحترف أو الكل واحصل على {n} إضافية. بنفس السعر.",
+ "Promotion offer: +{n} in the bank": "عرض الصعود: +{n} في الخزينة",
 };

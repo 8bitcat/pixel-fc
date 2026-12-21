@@ -588,4 +588,7 @@ I18N.nb = {
  "{n} games": "{n} kamper",
  "{n} in a row": "{n} på rad",
  "{p} pts, goals {a}–{b}": "{p} poeng, mål {a}–{b}",
+ // p5 erbjudandet vid uppflyttning
+ "Congratulations on {d}! Buy the Pro Coach or Everything and get {n} extra. Same price.": "Gratulerer med {d}! Kjøp Pro-trener eller Alt, så følger {n} ekstra med. Samme pris.",
+ "Promotion offer: +{n} in the bank": "Opprykkstilbud: +{n} i kassen",
 };

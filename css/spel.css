@@ -367,3 +367,7 @@ small.upp { font-size: 13px; }
 .pokalkort b { font-size: 14px; } .pokalkort small { font-size: 12px; color: var(--ink2); }
 .rad.legend .plats { min-width: 18px; text-align: center; color: var(--ink2); }
 .rad.legend.borta { opacity: .75; }
+/* erbjudandet vid uppflyttning (p5) */
+.erbj.uppe { align-items: flex-start; }
+.erbj .uppknappar { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.erbj .uppknappar .knapp { flex: 1 1 auto; white-space: nowrap; }
