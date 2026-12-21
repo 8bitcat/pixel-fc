@@ -1023,7 +1023,7 @@ export function matchEvent(G, e) {
     case 'yellow': txt = t('Gult kort: {n}', 'Yellow card: {n}', { n: e.name }); big = true; cls = 'gulkort'; break;
     case 'red': txt = e.second ? t('Andra gula – rött kort! {n} åker ut', 'Second yellow – red card! {n} is sent off', { n: e.name }) : t('RÖTT KORT! {n} åker ut', 'RED CARD! {n} is sent off', { n: e.name }); big = true; cls = 'rodkort'; play(mine ? 'bu' : 'hej', { delay: 0.2 }); break;
     case 'injury': txt = t('{n} är skadad', '{n} is injured', { n: e.name }); big = true; break;
-    case 'freekick': if (e.danger) { txt = t('Frispark i skottläge för {lag}. Muren ställer upp', 'Free kick in shooting range for {lag}. The wall lines up', { lag: mine ? myName : opp }); big = true; } break;
+    case 'freekick': if (e.danger) { txt = t('Frispark i skottläge för {lag}. Muren ställer upp', 'Free kick in shooting range for {lag}. The wall lines up', { lag: mine ? myName : opp }); big = true; cls = 'frisp'; } break;
     case 'penalty': txt = t('STRAFF till {lag}!', 'PENALTY to {lag}!', { lag: mine ? myName : opp }); big = true; play('ooh', { delay: 0.3 }); break;
     case 'wall': txt = t('I muren!', 'Into the wall!'); play('ooh'); break;
     case 'throw': if (Math.random() < 0.55) txt = t('Inkast till {lag}', 'Throw-in to {lag}', { lag: mine ? myName : opp }); break;

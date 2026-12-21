@@ -118,6 +118,7 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 #kommentar { position: fixed; left: 0; right: 0; bottom: calc(var(--safe-b) + 64px); margin: 0 auto; padding: 0 8px; max-width: 520px; text-align: center; font-size: 15px; color: var(--cream); text-shadow: 0 2px 0 #2a1c1e, 2px 0 0 #2a1c1e, -2px 0 0 #2a1c1e, 0 -2px 0 #2a1c1e; min-height: 20px; pointer-events: none; }
 #kommentar.mal { font-size: 26px; color: var(--gold); animation: puls .5s steps(2) 4; }
 #kommentar.gulkort, #kommentar.rodkort { font-size: 20px; color: var(--cream); animation: puls .5s steps(2) 3; }
+#kommentar.frisp { font-size: 18px; color: var(--gold); animation: puls .5s steps(2) 3; }
 #kommentar.gulkort::before, #kommentar.rodkort::before { content: ''; display: inline-block; width: 10px; height: 14px; margin-right: 8px; vertical-align: -1px; border: 2px solid #2a1c1e; background: #f6d050; box-shadow: inset -2px -2px 0 #c89a2a; }
 #kommentar.rodkort::before { background: #d84a3a; box-shadow: inset -2px -2px 0 #9a2a26; }
 /* små kort och skadekors i text (pixelplatta, ingen gradient) */
