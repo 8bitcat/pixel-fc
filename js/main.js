@@ -74,7 +74,7 @@ export const G = {
     const M = G0.prepareMatch(S);
     if (!M) { UI.seasonEnd(G); return; }
     S._scout = owns('scout');
-    G.match = { M, V: makeMatchView(M, { pitchLvl: pitchLvl(S), onEvent: (e) => UI.matchEvent(G, e) }) };
+    G.match = { M, V: makeMatchView(M, { pitchLvl: pitchLvl(S), arena: arenaOf(S, M), onEvent: (e) => UI.matchEvent(G, e) }) };
     G.scene = 'match';
     play('bell');
     UI.mountMatch(G);
@@ -93,8 +93,18 @@ export const G = {
     UI.matchReport(G, R);
   },
 };
-window.__pfc = { G, sim: G0 };
+window.__pfc = { G, sim: G0, makeMatchView, arenaOf: (S, M) => arenaOf(S, M) };
 G0.hooks.ev = (namn, falt) => G.st8(namn, falt);     // säsong klar och kassan räckte inte (sim.js)
+// läktarna och publiken runt matchplanen: hemma våra egna byggen och supportrar (fler platser = fler åskådare),
+// borta en arena som passar serien
+function arenaOf(S, M) {
+  if (M.meta?.home) {
+    const cap = G0.capacity(S), att = Math.min(cap, S.fans);
+    return { lang: S.buildings.lang, kort: S.buildings.kort, ljus: S.buildings.ljus, fyll: att / cap, folk: att, kit: S.club.kit, home: 0 };
+  }
+  const d = Math.max(0, Math.min(4, S.div | 0));
+  return { lang: [5, 4, 3, 1, 0][d], kort: [4, 3, 2, 1, 0][d], ljus: [4, 3, 2, 0, 0][d], fyll: 0.75, folk: [6000, 2500, 900, 250, 90][d], kit: M.teams[1].kit, home: 1 };
+}
 G.S_scoutSync = () => { if (G.S) G.S._scout = owns('scout'); };
 
 // stjärnan i startpaketet: anfallaren Zlatko Kvarn, förmåga ~70
@@ -122,7 +132,8 @@ function frame(now) {
     V.draw(ctx, cw, ch, K, pads[0], pads[1]);
     UI.matchTick(G);
     if (M.done && !G.match.endT) G.match.endT = now;
-    if (G.match?.endT && now - G.match.endT > 1600 && !G.match.ended) { G.match.ended = true; UI.matchFinal(G); }
+    // efter slutsignalen jublar vinnarna och förlorarna sätter sig en stund innan rapporten kommer
+    if (G.match?.endT && now - G.match.endT > 3400 && !G.match.ended) { G.match.ended = true; UI.matchFinal(G); }
   } else if (G.S) {
     if (!G.club.centered) { G.club.center(cw / K, ch / K, 60 * dpr / K, 170 * dpr / K); G.club.centered = true; }
     G.club.update(dt, G.S);
