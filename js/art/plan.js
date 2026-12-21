@@ -114,6 +114,10 @@ function ram(P, x, ty, S, n){
   for(const px of [x, x + w - 1]){ P.rect(px, ty, 1, MH + 1, px === x ? S[0] : S[1]); P.px(px, ty + MH, S[2]); }
   if(n === 0){ for(let i = 5; i < w - 2; i += 9) P.px(x + i, ty + 1, S[2]); }
 }
+// gräset utanför planbilden (runt arenan i matchen), samma ton och fläckar som planens kant så att skarven inte syns
+PFA.plankant = (n, x, y) => { n = Math.max(0, Math.min(4, n | 0)); const flack = [0.035, 0.025, 0.015, 0.015, 0.008][n] * (n < 4 ? 1.6 : 1);
+  let c = n === 0 ? mix(G0, PAL.gras[2], 0.12) : n === 4 ? mix(G0, PAL.gras[2], 0.55) : mix(G0, PAL.gras[2], 0.3); const h = hash(x, y, 11 + n);
+  if(h < flack) c = mix(c, PAL.gras[0], 0.4); else if(h > 1 - flack) c = mix(c, PAL.gras[3], 0.3); return c; };
 PFA.plan = (niva = 0) => { niva = Math.max(0, Math.min(4, niva | 0)); return memo('plan|' + niva, () => ritaPlan(niva)); };
 // bara ribban och stolparna, att rita OVANPÅ spelarna på plats PFA.MAL.upp / PFA.MAL.ner
 PFA.malram = (upp = true, niva = 2) => { niva = Math.max(0, Math.min(4, niva | 0)); return memo('malram|' + (niva === 0 ? 0 : 1), () => {

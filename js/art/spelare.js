@@ -61,7 +61,7 @@ PFA._ = { Mat, ramp, memo, lager, CREAM, SKUGGA };
 // ---------- färger ----------
 const HAR = [[0x6a5c70, 0x3c3242, 0x241c2a], [0x7c5236, 0x5a3820, 0x3a2212], [0xc09060, 0x8e5e36, 0x5e3a20], [0xffe9a0, 0xf2c860, 0xc89438], [0xffb85c, 0xe8822e, 0xb4541e], [0xf2f0ec, 0xcfccd4, 0xa09cac]];
 const BOOT = [0x6e585c, 0x43302f, 0x2a1c1e], GLOVE = [0xfff8ec, 0xf0e4cc, 0xd0bc9c];
-const ANIM = { idle: 2, run: 4, kick: 3, cheer: 4, sad: 2, dive: 3, fall: 2, shout: 2 };
+const ANIM = { idle: 2, run: 4, kick: 3, cheer: 4, sad: 2, dive: 3, fall: 2, shout: 2, hold: 1, throw: 2, flyg: 4, sitt: 2, slide: 2, kort: 1, klapp: 2 };
 PFA.ANIM = ANIM;
 
 function material(M, kit, look, o){
@@ -203,6 +203,28 @@ function pose(anim, f, v){
     case 'fall': p.by = 4; p.lean = f === 0 ? -1 : -2; p.hy = f; p.face = f ? 'sad' : '';
       p.legs = [{ abs: [10, 20, 13 - f, 20] }, { abs: [9, 19, 13, 18 + f] }]; p.arms = f === 0 ? [[-3, 4], [3, 1]] : [[-4, 4], [2, 3]];
       break;
+    // keepern håller bollen mot bröstet med båda händerna
+    case 'hold': if(S){ p.arms = [[3, -2], [3, -3]]; } else { p.arms = [[3, -2], [-3, -2]]; } break;
+    // inkast: ruta 0 bollen bakom huvudet med armarna upp, ruta 1 kastet framåt
+    case 'throw':
+      if(S){ p.arms = f === 0 ? [[-2, -13], [-1, -13]] : [[4, -9], [4, -8]]; p.lean = f === 0 ? -1 : 1; p.over = true; p.legs = f === 0 ? [{ dx: -1 }, { dx: 2 }] : [{ dx: 1 }, { dx: -2, lift: 1 }]; }
+      else { p.arms = f === 0 ? [[1, -12], [-1, -12]] : [[1, -9], [-1, -9]]; p.over = true; if(f === 0) p.by = 1; }
+      break;
+    // målfirande: springer med armarna rakt ut som ett flygplan
+    case 'flyg': p.face = 'glad'; p.by = f & 1 ? -1 : 0;
+      if(S){ p.lean = 1; p.legs = [[{ dx: 3 }, { dx: -3, lift: 1 }], [{ dx: 0 }, { dx: 2, lift: 2 }], [{ dx: -3, lift: 1 }, { dx: 3 }], [{ dx: 2, lift: 2 }, { dx: 0 }]][f]; p.arms = [[5, -3], [-5, -3]]; }
+      else { p.legs = [[{}, { lift: 2 }], [{}, { lift: 1 }], [{ lift: 2 }, {}], [{ lift: 1 }, {}]][f]; p.arms = [[-3, -3], [3, -3]]; }
+      break;
+    // sitter på gräset efter förlusten, med armarna på knäna
+    case 'sitt': p.by = 4; p.face = 'sad'; p.hy = f; p.legs = [{ lift: -1, dx: -1 }, { lift: -1, dx: 1 }]; p.arms = [[1, 3], [-1, 3]]; break;
+    // glidtackling: ligger lågt med det främre benet sträckt mot bollen
+    case 'slide': p.by = 5; p.lean = -2; p.hy = 1; p.face = 'rop';
+      p.legs = [{ abs: [9, 20, 15 - (f ? 0 : 1), 20] }, { abs: [8, 20, 10, 18] }]; p.arms = [[-4, 3], [-2, -3 - f]];
+      break;
+    // domaren håller upp kortet med raka armen
+    case 'kort': p.arms = [[0, 0], [1, -13]]; p.over = true; break;
+    // tränaren applåderar
+    case 'klapp': p.face = f ? 'glad' : ''; p.arms = f === 0 ? [[3, -3], [-3, -3]] : [[2, -3], [-2, -3]]; break;
     case 'dive':
       if(f === 0){ p.by = 1; p.arms = [[-1, -3], [1, -4]]; p.legs = [{ dx: -1 }, { dx: 1 }]; }
       else { p.arms = [[0, -9], [0, -9]]; p.skjuv = f === 1 ? 0.34 : 0.4; p.face = 'rop';
@@ -241,8 +263,9 @@ function byggSida(M, m, o, p){
 function figur(o){
   const n = ANIM[o.anim] || 1, f = ((o.frame | 0) % n + n) % n, M = Mat(16, 22), m = material(M, o.kit, o.look, o);
   let dir = o.dir | 0, anim = o.anim;
-  if(anim === 'cheer' || anim === 'shout') dir = dir === 1 ? 1 : 0;                 // jublar mot kameran (eller bort)
-  if(anim === 'fall' || anim === 'dive') dir = dir === 0 ? 3 : dir === 1 ? 2 : dir; // faller och kastar sig alltid i sidled
+  if(anim === 'cheer' || anim === 'shout' || anim === 'sitt' || anim === 'klapp') dir = dir === 1 ? 1 : 0;   // jublar mot kameran (eller bort)
+  if(anim === 'kort') dir = 0;                                                                              // kortet visas mot kameran
+  if(anim === 'fall' || anim === 'dive' || anim === 'slide') dir = dir === 0 ? 3 : dir === 1 ? 2 : dir;    // faller, glider och kastar sig i sidled
   if(anim === 'dive'){ const p = pose(anim, f, 'f'); byggFram(M, m, o, p, false); if(p.skjuv) M.skjuv(p.skjuv, 12, f === 2 ? 1 : 0); if(dir === 2) M.flip(); return M.canvas(); }
   if(dir >= 2){ byggSida(M, m, o, pose(anim, f, 's')); if(dir === 2) M.flip(); }
   else byggFram(M, m, o, pose(anim, f, dir === 1 ? 'b' : 'f'), dir === 1);
@@ -251,15 +274,15 @@ function figur(o){
 const kitNyckel = k => [k.shirt, k.shirt2, k.shorts, k.socks, k.pattern].join(','), lookNyckel = l => [l.skin | 0, l.hair | 0, l.hairCol | 0, l.beard ? 1 : 0].join(',');
 const STDKIT = { shirt: 0x67a63e, shirt2: 0xfff8ec, shorts: 0xfff8ec, socks: 0x67a63e, pattern: 'stripes' }, STDLOOK = { skin: 0, hair: 0, hairCol: 2, beard: 0 };
 
-PFA.spelare = (kit, look, anim = 'idle', dir = 0, frame = 0, keeper = false) => { kit = kit || STDKIT; look = look || STDLOOK; if(!ANIM[anim] || anim === 'shout') anim = 'idle'; if(anim === 'dive' && !keeper) anim = 'fall';
+PFA.spelare = (kit, look, anim = 'idle', dir = 0, frame = 0, keeper = false) => { kit = kit || STDKIT; look = look || STDLOOK; if(!ANIM[anim] || anim === 'shout' || anim === 'kort' || anim === 'klapp') anim = 'idle'; if(anim === 'dive' && !keeper) anim = 'fall';
   const n = ANIM[anim]; frame = ((frame | 0) % n + n) % n;
   return memo('sp|' + kitNyckel(kit) + '|' + lookNyckel(look) + '|' + anim + '|' + (dir | 0) + '|' + frame + '|' + (keeper ? 1 : 0), () => figur({ kit, look, anim, dir, frame, keeper: !!keeper })); };
 
 const DOMKIT = { shirt: 0x3c3242, shirt2: 0xf6d050, shorts: 0x3c3242, socks: 0x3c3242, pattern: 'domare' }, DOMLOOK = { skin: 2, hair: 1, hairCol: 0, beard: 0 };
-PFA.domare = (anim = 'idle', dir = 0, frame = 0) => { if(!ANIM[anim] || anim === 'shout' || anim === 'dive') anim = 'idle'; const n = ANIM[anim]; frame = ((frame | 0) % n + n) % n;
+PFA.domare = (anim = 'idle', dir = 0, frame = 0) => { if(!ANIM[anim] || !['idle', 'run', 'kort'].includes(anim)) anim = 'idle'; const n = ANIM[anim]; frame = ((frame | 0) % n + n) % n;
   return memo('dom|' + anim + '|' + (dir | 0) + '|' + frame, () => figur({ kit: DOMKIT, look: DOMLOOK, anim, dir, frame })); };
 const TRKIT = { shirt: 0x3d6cb8, shirt2: 0xfff8ec, shorts: 0x4e5a74, socks: 0x4e5a74, pattern: 'jacka' }, TRLOOK = { skin: 0, hair: 0, hairCol: 5, beard: 1 };
-PFA.tranare = (anim = 'idle', frame = 0) => { if(anim !== 'cheer' && anim !== 'shout') anim = 'idle'; const n = ANIM[anim]; frame = ((frame | 0) % n + n) % n;
+PFA.tranare = (anim = 'idle', frame = 0) => { if(!['cheer', 'shout', 'klapp', 'idle'].includes(anim)) anim = 'idle'; const n = ANIM[anim]; frame = ((frame | 0) % n + n) % n;
   return memo('tr|' + anim + '|' + frame, () => figur({ kit: TRKIT, look: TRLOOK, anim, dir: 0, frame, tranare: true, keps: 0xc23e3a })); };
 
 // ---------- markskugga ----------

@@ -30,10 +30,40 @@ export function createMatch(teamA, teamB, seed) {
     pl: [], off: [], events: [], stats: [0, 1].map(() => ({ shots: 0, onT: 0, poss: 0, corners: 0, fouls: 0, yellows: 0, reds: 0, throws: 0, dribbles: 0, drAtt: 0, fk: 0, passes: 0, passOk: 0, tkl: 0, tklOk: 0 })), an: {},
     cards: {}, injuries: [],
     restart: null, kickTeam: 1, done: false, celebrate: null, subsLeft: [3, 3], lastScorer: null,
+    // bara för synen (påverkar aldrig slumpen eller resultatet): domaren, de som går av planen, målfirandet
+    ref: { x: W / 2 + 8, y: L / 2 + 5, vx: 0, vy: 0, anim: 'idle', at: 0, dir: 0, card: null, cardT: 0, goCard: null },
+    walkers: [], cel: null, post: null,
   };
+  // dräkterna som faktiskt bärs: bortalaget (lag 1) byter till reservdräkt när dräkterna liknar varandra
+  M.kits = [teamA.kit, teamA.kit && teamB.kit ? awayKit(teamA.kit, teamB.kit) : teamB.kit];
+  M.kit1 = M.kits[1]; M.kitAlt = M.kits[1] !== teamB.kit;
   for (let ti = 0; ti < 2; ti++) setupTeam(M, ti);
   kickoffReset(M, 1, true);
   return M;
+}
+
+// ---------- dräkterna ----------
+// upplevd färg på avstånd: tröjans två färger blandade efter mönstret, avstånd med «redmean» (närmare ögat än rak RGB)
+const rgb = (c) => [(c >> 16) & 255, (c >> 8) & 255, c & 255];
+const SHARE2 = { plain: 0, stripes: 0.5, hoops: 0.5, halves: 0.5, kvartar: 0.5, tunna: 0.33, sash: 0.25, band: 0.2, mittrand: 0.2, v: 0.15, axlar: 0.2 };
+function seen(k) { const a = rgb(k.shirt), b = rgb(k.shirt2 ?? k.shirt), w = SHARE2[k.pattern] ?? 0.3; return a.map((v, i) => v * (1 - w) + b[i] * w); }
+function cdist(a, b) { const r = (a[0] + b[0]) / 2, d = a.map((v, i) => v - b[i]); return Math.sqrt((2 + r / 256) * d[0] * d[0] + 4 * d[1] * d[1] + (2 + (255 - r) / 256) * d[2] * d[2]); }
+export function kitDist(a, b) { return Math.min(cdist(seen(a), seen(b)), cdist(rgb(a.shirt), rgb(b.shirt)) * 1.15); }
+// bortalagets dräkt: den egna om den skiljer sig nog, annars den omvända, annars en reservfärg som syns mot hemmalaget
+export function awayKit(home, away) {
+  const LIM = 190;
+  if (kitDist(home, away) > LIM) return away;
+  const c2 = away.shirt2 ?? away.shirt;
+  const cand = [
+    { ...away, shirt: c2, shirt2: away.shirt, shorts: away.shirt, socks: c2 },
+    { shirt: 0xfff8ec, shirt2: away.shirt, shorts: away.shirt, socks: 0xfff8ec, pattern: 'sash' },
+    { shirt: 0x3d4a7a, shirt2: 0xfff8ec, shorts: 0xfff8ec, socks: 0x3d4a7a, pattern: 'axlar' },
+    { shirt: 0xf6d050, shirt2: 0x3c3242, shorts: 0x3c3242, socks: 0xf6d050, pattern: 'band' },
+    { shirt: 0xc23e3a, shirt2: 0xfff8ec, shorts: 0xfff8ec, socks: 0xc23e3a, pattern: 'plain' },
+  ];
+  let best = cand[0], bd = -1;
+  for (const k of cand) { const d = kitDist(home, k); if (d > LIM) return k; if (d > bd) { bd = d; best = k; } }
+  return best;
 }
 
 function effSkill(p, k) {
@@ -77,13 +107,15 @@ function ev(M, type, team, s, extra = {}) {
   M.events.push(e);
   return e;
 }
-export const minute = (M) => Math.min(90, Math.floor((M.t / DUR) * 90) + 1);
+export const minute = (M) => Math.min(M.half === 1 ? 45 : 90, Math.floor((M.t / DUR) * 90) + 1);
 
 // ---------- avspark ----------
 function kickoffReset(M, team, instant) {
   M.state = 'kickoff'; M.stateT = instant ? 0.6 : 2.2; M.kickTeam = team; M.koWait = 0;
   const b = M.ball; b.x = W / 2; b.y = L / 2; b.z = 0; b.vx = b.vy = b.vz = 0; b.owner = null; b.pass = null; b.shot = null;
+  M.restart = null;
   for (const s of M.pl) {
+    s.throwHold = false; s.throwT = 0; s.slideT = 0; s.diveT = 0; s.holdT = 0;
     // egen planhalva; laget som inte sparkar av står utanför mittcirkeln (9,15 m)
     const sy = Math.min(s.slot.y * 0.85, s.team === team ? 0.46 : 0.4);
     const w = toWorld(s.team, s.slot.x, sy);
@@ -119,13 +151,14 @@ export function step(M) {
     // nödutgång (fastnat): ställ den som är kvar på fel sida på sin plats
     if (M.koWait > 12) { for (const s of M.pl) if (s !== M.kicker) { s.x = s.home.x; s.y = s.home.y; } ready = true; }
     if (M.stateT <= 0 && ready) { M.state = 'play'; give(M, M.kicker); M.kicker.decide = 0.15; }
+    refStep(M); walkersStep(M);
     return;
   }
   if (M.state === 'goal') {
-    for (const s of M.pl) { s.vx *= 0.8; s.vy *= 0.8; s.x += s.vx * DT; s.y += s.vy * DT;
-      s.anim = s.team === M.celebrate ? 'cheer' : 'sad'; s.at += DT; }
-    rollBall(M);
-    if (M.stateT <= 0) kickoffReset(M, 1 - M.celebrate, false);
+    celebrateStep(M);
+    netBall(M);
+    refStep(M); walkersStep(M);
+    if (M.stateT <= 0) { M.cel = null; kickoffReset(M, 1 - M.celebrate, false); }
     return;
   }
   if (M.state === 'half') {
@@ -137,9 +170,12 @@ export function step(M) {
   // domaren lägger till tid: klockan står still medan en frispark eller straff ställs upp
   const stopped = M.state === 'restart' && M.restart && (M.restart.kind === 'freekick' || M.restart.kind === 'penalty');
   if (!stopped) M.t += DT;
-  // halvtid och slut
-  if (M.half === 1 && M.t >= DUR / 2) { M.state = 'half'; M.stateT = 0.01; M.pauseHalf = true; ev(M, 'half', -1, null); return; }
-  if (M.t >= DUR) { M.done = true; ev(M, 'end', -1, null); finish(M); return; }
+  // halvtid och slut: ett anfall eller skott som pågår får bli klart först (högst 7 sekunder till)
+  const lim = M.half === 1 ? DUR / 2 : DUR;
+  if (M.t >= lim && !(M.t < lim + 7 && busy(M))) {
+    if (M.half === 1) { M.state = 'half'; M.stateT = 0.01; M.pauseHalf = true; M.walkers = []; ev(M, 'half', -1, null); return; }
+    M.done = true; ev(M, 'end', -1, null); finish(M); return;
+  }
 
   // trötthet
   for (const s of M.pl) {
@@ -161,6 +197,17 @@ export function step(M) {
   else playStep(M);
 
   for (const s of M.pl) anim(s);
+  refStep(M); walkersStep(M);
+}
+// pågår något farligt just nu? (skott på väg, straff, hörna, farlig frispark, bollen på sista tredjedelen)
+function busy(M) {
+  const b = M.ball, R = M.restart;
+  if (b.shot && !b.shot.done) return true;
+  if (M.state === 'restart' && R && (R.kind === 'penalty' || R.kind === 'corner' || (R.kind === 'freekick' && R.danger))) return true;
+  if (M.state !== 'play') return false;
+  if (b.owner) return progress(b.owner.team, b.owner.y) > 0.7;
+  const tm = b.pass ? b.pass.team : b.last;
+  return progress(tm, b.y) > 0.72;
 }
 
 // spela till slut (för matcher man inte tittar på, och resten av en match man hoppar över)
@@ -320,14 +367,14 @@ function openness(M, ti, x, y) {
   return bd;
 }
 
-function pass(M, s) {
-  const b = M.ball;
-  const cands = M.pl.filter((o) => o.team === s.team && o !== s);
+function pass(M, s, opt = {}) {
+  const b = M.ball, thr = !!opt.throwIn;
+  const cands = M.pl.filter((o) => o.team === s.team && o !== s && (!thr || (Math.abs(o.x - s.x) > 4 && !o.keeper)));
   let best = null, bs = -1e9;
   const sp = progress(s.team, s.y);
   for (const o of cands) {
     const d = dist(o.x, o.y, s.x, s.y);
-    if (d < 4 || d > 38) continue;
+    if (d < 4 || d > (thr ? 24 : 38)) continue;
     const fwd = progress(s.team, o.y) - sp;
     const open = Math.min(8, openness(M, s.team, o.x, o.y));
     // hur nära passningslinjen står motståndarna
@@ -339,15 +386,16 @@ function pass(M, s) {
   if (!best) return false;
   const pas = sk(s, 'pas');
   const d = dist(best.x, best.y, s.x, s.y);
-  let speed = clamp(8 + d * 0.42, 9, 21);
+  let speed = thr ? clamp(7 + d * 0.32, 8, 13) : clamp(8 + d * 0.42, 9, 21);
   const tt = d / speed;
   let tx = best.x + best.vx * tt * 0.8, ty = best.y + best.vy * tt * 0.8;
   const err = Math.pow((100 - pas) / 100, 1.4) * (1.6 + d * 0.11) * M.teams[s.team].err;
   tx += M.r.norm() * err; ty += M.r.norm() * err;
   // felpass: för hårt och snett ut mot kanten, så att bollen ofta går ut (inkast)
-  const over = !s.keeper && M.r() < 0.12 * M.teams[s.team].err * (1.45 - pas / 100);
+  const over = !s.keeper && M.r() < 0.12 * M.teams[s.team].err * (1.45 - pas / 100) && !thr;
   if (over) { ty += (ty - s.y) * 0.3; tx = W / 2 + Math.sign(best.x - W / 2 || 1) * (W / 2 + 1 + M.r() * 8); }
   if (over) speed *= 1.45;
+  if (thr) tx = clamp(tx, 4, W - 4);   // inkastet går alltid in mot planen
   kick(M, s, tx, ty, speed, d > 28 || (lane0(M, s, best) < 1.5 && d > 16) ? 2.5 + d * 0.06 : 0);
   b.pass = { from: s, to: best, team: s.team, t: M.t };
   M.stats[s.team].passes++; an(M, s).pa++;
@@ -483,6 +531,12 @@ function tryTackle(M, pr, own) {
   if (d > 2.1) return;
   pr.tackleCd = 0.6;
   M.stats[pr.team].tkl++; an(M, pr).ta++;
+  // glidtackling med benet före (oftare med hårda tacklingar); bara synen, slumpen rörs inte
+  const tkName = M.teams[pr.team].tackling, every = tkName === 'hard' ? 1 : tkName === 'safe' ? 3 : 2;
+  if ((M.stats[pr.team].tkl + pr.i) % every === 0) {
+    pr.slideT = 0.42; pr.at = 0; pr.dir = own.x < pr.x ? 2 : 3;
+    const dd = Math.max(0.3, d); pr.vx = (own.x - pr.x) / dd * 6.5; pr.vy = (own.y - pr.y) / dd * 6.5;
+  }
   const df = sk(pr, 'def'), at = (sk(own, 'att') + sk(own, 'spd')) / 2, TK = TACKLE[M.teams[pr.team].tackling];
   // frispark: oftare när försvararen är sämre än anfallaren, och oftare med hårda tacklingar
   const inBox = Math.abs(own.y - ownGoalY(pr.team)) < BOX_Y && Math.abs(own.x - W / 2) < BOX_HALF;
@@ -515,6 +569,7 @@ function foul(M, pr, own) {
     M.stats[ti].yellows++; pr.card = 'y'; pr.cardT = 2.4; pr.rating -= 0.3;
     ev(M, 'yellow', ti, pr, { n });
     if (n >= 2) sendOff(M, pr, true);
+    else M.ref.goCard = { s: pr, c: 'y' };
   }
   // den som blev fälld kan bli skadad
   if (M.r() < 0.025 * TK.card) injure(M, own);
@@ -529,6 +584,9 @@ function sendOff(M, s, second) {
   ev(M, 'red', ti, s, { second });
   const i = M.pl.indexOf(s); if (i >= 0) M.pl.splice(i, 1);
   M.off.push(s);
+  // domaren springer fram och visar kortet, sedan går spelaren av mot närmaste sidlinje
+  M.ref.goCard = { s, c: 'r' };
+  M.walkers.push({ s, p: s.p, team: ti, keeper: s.keeper, x: s.x, y: s.y, tx: s.x < W / 2 ? -2.8 : W + 2.8, speed: 2.1, at: 0, waitRef: true, card: 'r', sad: true });
   if (M.ball.owner === s) M.ball.owner = null;
   s.subPending = null;
 }
@@ -537,11 +595,11 @@ function injure(M, s) {
   if (s.hurt || s.subPending) return;
   const games = 1 + Math.floor(M.r() * M.r() * 5);   // 1–5 matcher, oftast 1–2
   M.injuries.push({ team: ti, id: s.p.id, games });
-  s.injT = 2.6; s.hurt = true;
+  s.injT = 2.6; s.hurt = true; s.fallT = 2.4; s.anim = 'fall'; s.at = 0;   // ligger kvar på marken
   ev(M, 'injury', ti, s, { games });
-  // byte efter en stund om det finns byten kvar, annars spelar spelaren vidare haltande
+  // byte efter en stund om det finns byten kvar (den skadade haltar av, inbytaren springer in), annars spelar spelaren vidare haltande
   const np = M.subsLeft[ti] > 0 ? bestBench(M, ti, s.slot.pos) : null;
-  if (np) s.subPending = { np, t: 2.2 };
+  if (np) s.subPending = { np, t: 2.4 };
 }
 function bestBench(M, ti, pos) {
   const T = M.teams[ti], on = new Set([...M.pl, ...M.off].map((q) => q.p.id));
@@ -567,7 +625,7 @@ function setupWall(M, R) {
   const n = d < 20 ? 4 : d < 26 ? 3 : 2, ux = (gx - R.x) / d, uy = (gy - R.y) / d;
   const c = { x: R.x + ux * 9.15, y: R.y + uy * 9.15 };
   const def = M.pl.filter((s) => s.team !== R.team && !s.keeper).sort((a, b) => dist(a.x, a.y, c.x, c.y) - dist(b.x, b.y, c.x, c.y)).slice(0, n);
-  R.wall = def.map((s, k) => ({ s, x: c.x - uy * (k - (n - 1) / 2) * 0.75, y: c.y + ux * (k - (n - 1) / 2) * 0.75 }));
+  R.wall = def.map((s, k) => ({ s, x: c.x - uy * (k - (n - 1) / 2) * 1.35, y: c.y + ux * (k - (n - 1) / 2) * 1.35 }));   // axel mot axel, så att varje spelare syns
   R.wallPt = c;
 }
 const fkVal = (s) => sk(s, 'att') * 0.6 + sk(s, 'pas') * 0.4;
@@ -582,7 +640,8 @@ function keeperStep(M, k) {
     const ex = clamp(b.x + b.vx * tt, W / 2 - GOAL_HALF - 1, W / 2 + GOAL_HALF + 1);
     const reach = sh.outcome === 'save' ? ex : k.x + (ex - k.x) * 0.55;
     moveTo(k, reach, gy + (k.team === 0 ? -1 : 1), 1.4);
-    if (Math.abs(ex - k.x) > 1.2 && tt < 0.5) { k.anim = 'dive'; k.diveDir = ex < k.x ? 2 : 3; }
+    // kastar sig när bollen är nära och inte kommer rakt på (bildrutorna hålls i 0,8 s, se anim)
+    if (!(k.diveT > 0) && Math.abs(ex - k.x) > 0.6 && tt < 0.5) { k.diveT = 0.8; k.at = 0; k.anim = 'dive'; k.diveDir = ex < k.x ? 2 : 3; k.vx += (ex < k.x ? -1 : 1) * 3; }
     return;
   }
   // står på linjen och följer bollen, går ut lite när bollen kommer nära
@@ -596,7 +655,7 @@ function keeperStep(M, k) {
 }
 function ownerStepKeeper(M, k) {
   const b = M.ball;
-  k.vx *= 0.7; k.vy *= 0.7;
+  k.vx *= 0.7; k.vy *= 0.7; k.holdT = 0.12;   // håller bollen med båda armarna
   b.x = k.x; b.y = k.y + (k.team === 0 ? -0.6 : 0.6);
   k.decide -= DT;
   if (k.decide > 0) return;
@@ -625,28 +684,72 @@ function goal(M, ti) {
   const b = M.ball, sh = b.shot;
   const scorer = sh?.from || b.lastP;
   M.score[ti]++;
-  b.vx *= 0.2; b.vy *= 0.2; b.y = ti === 0 ? -1.2 : L + 1.2;
+  // bollen bromsar in i nätet och ligger kvar där (nätet buktar ut i vyn)
+  b.x = clamp(b.x, W / 2 - GOAL_HALF + 0.35, W / 2 + GOAL_HALF - 0.35); b.y = ti === 0 ? -0.4 : L + 0.4;
+  b.vx *= 0.15; b.vy = (ti === 0 ? -1 : 1) * 3.2; b.z = Math.min(b.z, 1.6); b.vz = 0;
   b.owner = null; b.shot = null; b.pass = null;
+  M.net = { x: b.x, team: ti, t: M.t };
   if (scorer && scorer.team === ti) {
     scorer.goals++; scorer.rating += 1;
     if (scorer.assistFrom && scorer.assistFrom.team === ti) { scorer.assistFrom.assists++; scorer.assistFrom.rating += 0.5; }
   }
   M.lastScorer = scorer;
   ev(M, 'goal', ti, scorer?.team === ti ? scorer : null, { score: M.score.slice(), assist: scorer?.assistFrom?.p?.id ?? null, own: scorer && scorer.team !== ti });
-  M.state = 'goal'; M.stateT = 3.2; M.celebrate = ti;
+  M.state = 'goal'; M.stateT = 4.4; M.celebrate = ti;
+  // målfirandet: målskytten springer mot närmaste hörnflagga med armarna ute, två lagkamrater följer efter
+  M.cel = null;
+  if (scorer && scorer.team === ti && M.pl.includes(scorer)) {
+    const gy = goalY(ti), mates = M.pl.filter((s) => s.team === ti && s !== scorer && !s.keeper).sort((a, c) => dist(a.x, a.y, scorer.x, scorer.y) - dist(c.x, c.y, scorer.x, scorer.y)).slice(0, 2);
+    M.cel = { s: scorer, mates, cx: scorer.x < W / 2 ? 1.2 : W - 1.2, cy: gy + (ti === 0 ? 1.6 : -1.6) };
+  }
+  for (const s of M.pl) { s.at = 0; s.kickT = 0; s.slideT = 0; s.diveT = 0; s.holdT = 0; s.throwHold = false; }
 }
+// bollen i nätet: bromsar snabbt och stannar innan bakväggen
+function netBall(M) {
+  const b = M.ball, top = M.celebrate === 0;
+  b.x += b.vx * DT; b.y += b.vy * DT; b.vx *= 0.8; b.vy *= 0.8;
+  if (b.z > 0) { b.vz -= 9.8 * DT * 1.4; b.z = Math.max(0, b.z + b.vz * DT); }
+  b.y = top ? clamp(b.y, -2.2, -0.3) : clamp(b.y, L + 0.3, L + 2.2);
+  b.spin += Math.hypot(b.vx, b.vy) * DT;
+}
+function celebrateStep(M) {
+  const C = M.cel;
+  for (const s of M.pl) {
+    s.at += DT;
+    if (C && s === C.s) {
+      const d = dist(s.x, s.y, C.cx, C.cy);
+      if (d > 1.2) { moveToFree(s, C.cx, C.cy, 1.05); s.anim = 'flyg'; s.dir = Math.abs(s.vx) > Math.abs(s.vy) * 1.2 ? (s.vx < 0 ? 2 : 3) : (s.vy < 0 ? 1 : 0); }
+      else { s.vx *= 0.7; s.vy *= 0.7; s.anim = 'cheer'; }
+      continue;
+    }
+    const k = C ? C.mates.indexOf(s) : -1;
+    if (k >= 0) {
+      // springer mot hörnflaggan och samlas runt målskytten
+      const near = dist(C.s.x, C.s.y, C.cx, C.cy) < 6, bx0 = near ? C.cx : C.s.x, by0 = near ? C.cy : C.s.y;
+      const tx = clamp(bx0 + (bx0 < W / 2 ? 1.5 : -1.5) * (k ? 1 : 0.4), 0.5, W - 0.5), ty = by0 + (M.celebrate === 0 ? 1 : -1) * (k ? 0.6 : 1.6);
+      if (dist(s.x, s.y, tx, ty) > 1) { moveToFree(s, tx, ty, 1.25); s.anim = 'run'; s.dir = Math.abs(s.vx) > Math.abs(s.vy) * 1.2 ? (s.vx < 0 ? 2 : 3) : (s.vy < 0 ? 1 : 0); }
+      else { s.vx *= 0.7; s.vy *= 0.7; s.anim = 'cheer'; }
+      continue;
+    }
+    s.vx *= 0.8; s.vy *= 0.8; s.x += s.vx * DT; s.y += s.vy * DT;
+    s.anim = s.team === M.celebrate ? 'cheer' : 'sad';
+  }
+}
+// som moveTo, men för firandet och slutsignalen (ingen glidning eller fall)
+function moveToFree(s, tx, ty, eff) { s.fallT = 0; s.slideT = 0; moveTo(s, tx, ty, eff); }
 function setRestart(M, team, x, y, kind) {
   const b = M.ball;
   b.owner = null; b.pass = null; b.shot = null; b.x = x; b.y = y; b.z = 0; b.vx = b.vy = b.vz = 0;
   M.state = 'restart';
   // tagaren: närmaste spelare i laget (keepern tar insparken)
   let taker;
-  const mates = M.pl.filter((s) => s.team === team && !s.keeper);
+  let mates = M.pl.filter((s) => s.team === team && !s.keeper && !s.hurt && !s.subPending);   // den skadade ligger kvar och tar inte frisparken
+  if (!mates.length) mates = M.pl.filter((s) => s.team === team && !s.keeper);
   if (kind === 'goalkick') taker = M.pl.find((s) => s.keeper && s.team === team);
   else if (kind === 'penalty') taker = mates.slice().sort((a, c) => sk(c, 'att') - sk(a, 'att'))[0];
   else if (kind === 'freekick') { const near = mates.filter((s) => dist(s.x, s.y, x, y) < 26); taker = (near.length ? near : mates).slice().sort((a, c) => fkVal(c) - fkVal(a))[0]; }
   else taker = mates.slice().sort((a, c) => dist(a.x, a.y, x, y) - dist(c.x, c.y, x, y))[0];
-  M.restart = { team, x, y, kind, taker, wait: kind === 'freekick' ? 1.5 : kind === 'penalty' ? 2.0 : 0.5 };
+  M.restart = { team, x, y, kind, taker, wait: kind === 'freekick' ? 1.5 : kind === 'penalty' ? 2.0 : kind === 'throw' ? 0.7 : 0.5, hold: 0 };
   if (kind === 'freekick') setupWall(M, M.restart);
 }
 function throwIn(M, team, x, y) { M.stats[team].throws++; ev(M, 'throw', team, null); setRestart(M, team, x < W / 2 ? 0.5 : W - 0.5, y, 'throw'); }
@@ -668,7 +771,7 @@ function restartStep(M) {
       continue;
     }
     const w = R.wall && R.wall.find((q) => q.s === s);
-    if (w) { moveTo(s, w.x, w.y, 1.1); continue; }
+    if (w) { moveTo(s, w.x, w.y, 1.15); continue; }
     if (R.kind === 'penalty') {
       const gy = goalY(R.team), into = BOX_Y + 2 + (s.i % 4) * 1.6;
       moveTo(s, W / 2 + ((s.i * 7) % 11 - 5) * 3, gy + (R.team === 0 ? into : -into), 0.9);
@@ -676,15 +779,24 @@ function restartStep(M) {
     }
     if ((R.kind === 'corner' || (R.kind === 'freekick' && R.danger)) && s.slot.pos !== 'GK') {
       const gy = goalY(R.team), into = s.team === R.team ? 7 + (s.i % 4) * 2.5 : 6 + (s.i % 4) * 2;
-      const tx = W / 2 + ((s.i * 7) % 11 - 5) * 2.2;
-      moveTo(s, tx, gy + (R.team === 0 ? into : -into), 0.85);
+      let tx = W / 2 + ((s.i * 7) % 11 - 5) * 2.2, ty = gy + (R.team === 0 ? into : -into);
+      // ingen ställer sig i muren: den som skulle stå där går ett par meter närmare målet
+      if (R.wall && R.wall.some((q) => dist(q.x, q.y, tx, ty) < 2.6)) ty += (gy - ty) > 0 ? 3 : -3;
+      moveTo(s, tx, ty, 0.85);
       continue;
     }
     moveTo(s, s.tx, s.ty, 0.8);
   }
-  if (dist(R.taker.x, R.taker.y, R.x, R.y) < 1.2) {
+  // frispark i skottläge: muren ska stå på rad först; kort: domaren ska ha visat kortet först (högst 6 s)
+  let ready = dist(R.taker.x, R.taker.y, R.x, R.y) < 1.2;
+  R.hold += DT;
+  if (ready && R.hold < 6) {
+    if (R.wall && R.wall.some((q) => M.pl.includes(q.s) && dist(q.s.x, q.s.y, q.x, q.y) > 0.7)) ready = false;
+    if (M.ref.goCard || M.ref.cardT > 0.2) ready = false;
+  }
+  if (ready) {
     R.wait -= DT;
-    if (R.kind === 'throw') b.z = 3.4;   // inkastaren håller bollen över huvudet
+    if (R.kind === 'throw') { R.taker.throwHold = true; b.x = R.taker.x; b.y = R.taker.y + 0.05; b.z = 4.6; }   // bollen över huvudet med båda händerna
     if (R.wait <= 0) {
       M.state = 'play'; give(M, R.taker); b.x = R.x; b.y = R.y;
       if (R.kind === 'penalty') shoot(M, R.taker, 11, 99, { pen: true });
@@ -695,7 +807,8 @@ function restartStep(M) {
         if (M.r() < pS) shoot(M, R.taker, d, 99, { wall: R.wallPt });
         else if (!pass(M, R.taker)) R.taker.decide = 0.1;
       } else if (R.kind === 'throw') {
-        if (pass(M, R.taker)) { b.z = 2.4; b.vz = Math.max(b.vz, 2.6); } else R.taker.decide = 0.1;
+        R.taker.throwHold = false;
+        if (pass(M, R.taker, { throwIn: true })) { b.z = 2.4; b.vz = Math.max(b.vz, 2.6); R.taker.kickT = 0; R.taker.throwT = 0.35; } else { R.taker.decide = 0.1; b.z = 0; }
       } else if (R.kind === 'corner') {
         // inlägg mot en medspelare i straffområdet
         const box = M.pl.filter((s) => s.team === R.team && !s.keeper && Math.abs(s.y - goalY(R.team)) < 16).sort(() => M.r() - 0.5);
@@ -710,6 +823,12 @@ function restartStep(M) {
 
 // ---------- rörelse och animation ----------
 function moveTo(s, tx, ty, eff) {
+  if (s.fallT > 0 || s.slideT > 0) {   // ligger kvar (eller glider in i tacklingen) i stället för att springa vidare
+    const fr = s.slideT > 0 ? 0.9 : 0.75;
+    s.vx *= fr; s.vy *= fr;
+    s.x = clamp(s.x + s.vx * DT, -2, W + 2); s.y = clamp(s.y + s.vy * DT, -3, L + 3);
+    return;
+  }
   const dx = tx - s.x, dy = ty - s.y, d = Math.hypot(dx, dy);
   let sp = topSpeed(s) * eff;
   if (d < 3) sp *= d / 3;   // saktar in vid målet
@@ -720,12 +839,64 @@ function moveTo(s, tx, ty, eff) {
 }
 function anim(s) {
   s.at += DT;
-  if (s.kickT > 0) { s.kickT -= DT; s.anim = 'kick'; return; }
-  if (s.fallT > 0) { s.fallT -= DT; s.anim = 'fall'; return; }
-  if (s.anim === 'dive' && s.at < 0.6) return;
+  // alla tider räknas ner varje steg, sedan väljs bilden i tur och ordning
+  const dive = s.diveT > 0, thr = s.throwT > 0, kick = s.kickT > 0, slide = s.slideT > 0, fall = s.fallT > 0, hold = s.holdT > 0;
+  for (const k of ['diveT', 'throwT', 'kickT', 'slideT', 'fallT', 'holdT']) if (s[k] > 0) s[k] -= DT;
+  if (dive) { s.anim = 'dive'; return; }
+  if (thr) { s.anim = 'throw'; s.throwF = 1; return; }
+  if (s.throwHold) { s.anim = 'throw'; s.throwF = 0; s.dir = s.x < W / 2 ? 3 : 2; return; }
+  if (kick) { s.anim = 'kick'; return; }
+  if (slide) { s.anim = 'slide'; return; }
+  if (fall) { s.anim = 'fall'; return; }
+  if (hold) { s.anim = 'hold'; return; }
   const sp = Math.hypot(s.vx, s.vy);
   s.anim = sp > 0.6 ? 'run' : 'idle';
   if (sp > 0.3) s.dir = Math.abs(s.vx) > Math.abs(s.vy) * 1.2 ? (s.vx < 0 ? 2 : 3) : (s.vy < 0 ? 1 : 0);
+}
+
+// ---------- domaren och de som går av (bara synen: rör aldrig slumpen) ----------
+function refStep(M) {
+  const R = M.ref, b = M.ball, rs = M.restart;
+  R.at += DT;
+  if (R.cardT > 0) { R.cardT -= DT; R.vx = R.vy = 0; R.anim = 'kort'; R.dir = 0; if (R.cardT <= 0) { R.card = null; R.at = 0; } return; }
+  let tx, ty, top = 6.5;
+  if (R.goCard) {
+    // springer fram till spelaren och ställer sig bredvid, mot kameran
+    const s = R.goCard.s; tx = s.x + (R.x < s.x ? -1.7 : 1.7); ty = s.y + 0.7; top = 7.8;
+    if (dist(R.x, R.y, tx, ty) < 0.6) { R.card = R.goCard.c; R.cardT = 1.9; R.goCard = null; R.anim = 'kort'; R.dir = 0; R.vx = R.vy = 0; return; }
+  } else if (M.state === 'restart' && rs && (rs.kind === 'freekick' || rs.kind === 'penalty')) { tx = rs.x + (rs.x < W / 2 ? 6 : -6); ty = rs.y - 1.5; }   // vid sidan av bollen
+  else if (M.state === 'kickoff') { tx = W / 2 + 9; ty = L / 2 + 4; }
+  else { tx = b.x + (b.x < W / 2 ? 9 : -9); ty = b.y + 5; }
+  tx = clamp(tx, 1, W - 1); ty = clamp(ty, 2, L - 2);
+  const dx = tx - R.x, dy = ty - R.y, d = Math.hypot(dx, dy), sp = Math.min(d * 1.5, top);
+  R.vx = d > 0.1 ? dx / d * sp : 0; R.vy = d > 0.1 ? dy / d * sp : 0;
+  R.x += R.vx * DT; R.y += R.vy * DT;
+  R.anim = sp > 0.6 ? 'run' : 'idle';
+  if (sp > 0.3) R.dir = Math.abs(R.vx) > Math.abs(R.vy) * 1.2 ? (R.vx < 0 ? 2 : 3) : (R.vy < 0 ? 1 : 0);
+}
+function walkersStep(M) {
+  for (const w of M.walkers) {
+    w.at += DT;
+    if (w.waitRef && (M.ref.goCard || M.ref.cardT > 0)) { w.moving = false; continue; }
+    w.waitRef = false; w.moving = true;
+    const dx = w.tx - w.x; w.x += Math.sign(dx) * Math.min(Math.abs(dx), w.speed * DT);
+  }
+  M.walkers = M.walkers.filter((w) => Math.abs(w.tx - w.x) > 0.05);
+}
+// efter slutsignalen (vyn kör den tills rapporten kommer): vinnarna jublar, förlorarna sätter sig, oavgjort = alla står
+export function afterStep(M, dt) {
+  if (!M.done) return;
+  if (!M.post) { M.post = { t: 0, w: M.score[0] > M.score[1] ? 0 : M.score[0] < M.score[1] ? 1 : -1 }; for (const s of M.pl) { s.at = 0; s.kickT = s.slideT = s.diveT = s.holdT = s.throwT = 0; s.throwHold = false; } }
+  const P = M.post; P.t += dt;
+  for (const s of M.pl) {
+    s.vx *= 0.85; s.vy *= 0.85; s.x += s.vx * dt; s.y += s.vy * dt; s.at += dt;
+    if (P.w < 0) s.anim = 'idle';
+    else if (s.team === P.w) s.anim = 'cheer';
+    else s.anim = P.t > 0.35 + (s.i % 5) * 0.2 ? 'sitt' : 'sad';
+  }
+  const b = M.ball; if (!b.owner) { b.vx *= 0.9; b.vy *= 0.9; b.x += b.vx * dt; b.y += b.vy * dt; b.z = Math.max(0, b.z - dt * 4); }
+  const R = M.ref; R.vx = R.vy = 0; R.anim = 'idle'; R.dir = 0; R.at += dt;
+  for (const w of M.walkers) { w.at += dt; w.x += Math.sign(w.tx - w.x) * Math.min(Math.abs(w.tx - w.x), w.speed * dt); }
 }
 
 // ---------- slutet ----------
@@ -748,6 +919,12 @@ export function substitute(M, team, i, np, injury = false) {
   M.subsLeft[team]--;
   const T = M.teams[team]; T.used.add(s.p.id); T.used.add(np.id);
   ev(M, 'sub', team, s, { inName: `${np.fn[0]}. ${np.ln}`, inId: np.id, injury });
+  // under spelet: den som byts ut går (eller haltar) av mot närmaste sidlinje, inbytaren springer in från bänken
+  if (M.state === 'play' || M.state === 'restart' || M.state === 'goal' || M.state === 'kickoff') {
+    M.walkers.push({ s: null, p: s.p, team, keeper: s.keeper, x: s.x, y: s.y, tx: s.x < W / 2 ? -2.8 : W + 2.8, speed: injury ? 1.7 : 2.6, at: 0, hurt: injury });
+    if (M.ball.owner === s) M.ball.owner = null;
+    s.x = -0.6; s.y = L / 2 + (team === 0 ? 4 : -4); s.vx = 0; s.vy = 0; s.fallT = 0; s.slideT = 0; s.diveT = 0; s.holdT = 0; s.throwHold = false;
+  }
   s.hurt = false; s.injT = 0; s.card = null; s.cardT = 0; s.subPending = null;
   s.p = np; s.fam = posFit(np.pos, s.slot.pos); s.rating = 6; s.goals = 0; s.assists = 0; s.tackles = 0; s.saves = 0;
   return true;
