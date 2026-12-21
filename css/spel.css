@@ -343,3 +343,43 @@ small.upp { font-size: 13px; }
 #ogon .og-tid i { display: block; height: 100%; width: 100%; background: var(--gold); box-shadow: inset 0 -2px 0 #c89a2a; }
 #ogon .og-hjalp { font-size: 12px; line-height: 1.2; color: #f2e0b8; padding: 0 6px; }
 #ogon.keeper .og-rubrik { color: #ff9a84; }
+/* ===== säsongsdelarna (gren rapport/sasong): mål och uppdrag (s1), pokalskåpet (s3), erbjudandet (p5), personalen (s2) ===== */
+.malrub { display: flex; align-items: baseline; justify-content: space-between; gap: 6px; }
+.malrub small { font-size: 12px; font-weight: 400; color: var(--ink2); }
+.mallista { display: flex; flex-direction: column; gap: 4px; margin-bottom: 4px; }
+.malrad { display: flex; align-items: center; gap: 8px; padding: 6px; background: rgba(255, 255, 255, .25); border: 2px solid rgba(156, 122, 72, .45); }
+.malrad .txt { flex: 1; min-width: 0; } .malrad .txt b { display: block; font-size: 15px; }
+.malrad .txt small { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--ink2); margin-top: 2px; }
+.malrad .txt small.fel { color: var(--red); }
+.malrad.klar { background: rgba(76, 138, 54, .2); border-color: rgba(76, 138, 54, .6); }
+.malrad.miss { opacity: .6; }
+.malrad.liten { padding: 2px 4px; gap: 6px; font-size: 14px; background: none; border: 0; }
+.malik { position: relative; flex: none; display: inline-flex; margin-right: 4px; }
+.malik .bock { position: absolute; right: -8px; bottom: -6px; width: 16px; height: 16px; font-size: 12px; }
+.bock { display: inline-flex; align-items: center; justify-content: center; width: 20px; height: 20px; background: var(--green); color: var(--cream); font-size: 14px; box-shadow: 0 0 0 2px #2a1c1e; }
+.kryss { color: var(--red); font-size: 16px; }
+.malrad .belon { display: inline-flex; align-items: center; gap: 2px; flex: none; font-size: 13px; white-space: nowrap; color: var(--ink); }
+.malrad .knapp.liten { flex: none; flex-direction: column; gap: 0; min-width: 70px; line-height: 1; }
+.malrad .knapp.liten .hel { display: inline-flex; align-items: center; gap: 2px; font-size: 12px; }
+.bar.malbar { width: 72px; flex: none; }
+.malbelon { display: inline-flex; align-items: center; gap: 4px; font-size: 18px; }
+#b-mal .ik { image-rendering: pixelated; }
+.konfetti { position: fixed; inset: 0; z-index: 60; pointer-events: none; overflow: hidden; }
+.konfetti i { position: absolute; top: -8px; width: 4px; height: 4px; box-shadow: 0 0 0 2px rgba(42, 28, 30, .35); animation: konf 1.8s steps(14) forwards; }
+@keyframes konf { to { transform: translate(var(--x), 105vh); } }
+/* pokalskåpet (s3) */
+.pokalsumma { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin: 2px 0 8px; }
+.pokalsumma div { display: flex; flex-direction: column; align-items: center; padding: 6px 2px; background: rgba(255, 255, 255, .25); border: 2px solid rgba(156, 122, 72, .45); }
+.pokalsumma b { font-size: 20px; } .pokalsumma small { font-size: 12px; color: var(--ink2); text-align: center; }
+.pokalgrid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.pokalkort { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 8px 4px; text-align: center; background: rgba(246, 208, 80, .22); border: 2px solid rgba(168, 112, 32, .55); }
+.pokalkort.pk-upp { background: rgba(180, 188, 204, .3); border-color: rgba(124, 134, 152, .6); }
+.pokalkort b { font-size: 14px; } .pokalkort small { font-size: 12px; color: var(--ink2); }
+.rad.legend .plats { min-width: 18px; text-align: center; color: var(--ink2); }
+.rad.legend.borta { opacity: .75; }
+/* erbjudandet vid uppflyttning (p5) */
+.erbj.uppe { align-items: flex-start; }
+.erbj .uppknappar { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.erbj .uppknappar .knapp { flex: 1 1 auto; white-space: nowrap; }
+/* kassorna växer med serien (p7) */
+.rad small.vaxer { color: #a87020; font-weight: 700; }

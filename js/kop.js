@@ -16,6 +16,12 @@ export const PRODUCTS = {
   kassa3: { usd: '$9.99', cash: 80000, name: ['Kassavalvet', 'The Vault'], desc: ['80 000 i kassan', '80,000 in the bank'], icon: 'kassa' },
 };
 export const ORDER = ['allt', 'starter', 'coach', 'scout', 'kassa1', 'kassa2', 'kassa3'];
+// kassorna växer med serien (p7, 21 dec): samma skala som Dagens gåva, Byserien ×1 … Pixelligan ×6. Priset och
+// produkt-id:t är oförändrade; texten i App Store säger «10 000–60 000 …» (docs/kopstexter-p7.json).
+export const kassaMul = (div) => [6, 4, 2.6, 1.6, 1][div] ?? 1;
+export const KASSOR = ['kassa1', 'kassa2', 'kassa3'];
+// vad köpet ger i kassan för klubben S (engångsköpen och en saknad sparfil: grundbeloppet)
+export const kassaBelopp = (k, S) => { const p = PRODUCTS[k]; if (!p?.cash) return 0; return p.once || !S ? p.cash : Math.round(p.cash * kassaMul(S.div)); };
 
 function read() {
   try { const k = JSON.parse(localStorage.getItem(KOP_KEY) || '{}'); return { own: k.own || {}, tx: k.tx || [], cash: k.cash || 0, star: k.star || 0 }; } catch { return { own: {}, tx: [], cash: 0, star: 0 }; }
@@ -45,9 +51,15 @@ export function grantProduct(k) {
   // erbjudandet (offer.js): startpaketet eller Allt inom 72 timmar ger 5 000 extra, samma pris
   let bonus = 0;
   try { const o = JSON.parse(localStorage.getItem('pixelfc.offer') || '{}'); if ((k === 'starter' || k === 'allt') && !kop.own.starter && !kop.own.allt && o.until > Date.now()) bonus = 5000; } catch { /* ingen lagring */ }
+  // erbjudandet vid uppflyttning (uppflytt.js, p5): Proffstränaren eller Allt inom 48 timmar ger 10 000 extra, samma pris,
+  // en gång per erbjudande
+  try {
+    const U = JSON.parse(localStorage.getItem('pixelfc.upp') || '{}');
+    if ((k === 'coach' || k === 'allt') && U.aktiv && !U.aktiv.kopt && U.aktiv.until > Date.now()) { bonus += 10000; U.aktiv.kopt = true; localStorage.setItem('pixelfc.upp', JSON.stringify(U)); }
+  } catch { /* ingen lagring */ }
   if (p.once) kop.own[k] = true;
-  const cash = (p.cash || 0) + bonus;
   const s = getSave();
+  const cash = kassaBelopp(k, s) + bonus;
   if (cash) { if (s) s.cash += cash; else kop.cash += cash; }
   // stjärnan kommer med startpaketet (och Allt)
   if ((k === 'starter' || (k === 'allt' && !kop.own.starter))) { if (!(s && addStar(s))) kop.star = 1; }

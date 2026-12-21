@@ -3,12 +3,14 @@ import { rng, clamp } from './rng.js';
 import { pickNation, pickName } from './nationer.js';
 
 // 0 = högst. Spelaren börjar i Byserien (4). `lvl` = ungefärlig förmåga hos lagen i serien.
+// Biljetten planar ut i de högsta serierna (s2, 21 dec: förut 22/14/9) och supportrarna har ett mjukt tak per serie
+// (`fansTak`): tillväxten avtar mot taket och ett överskott ebbar sakta ut. Annars växte kassan till tiotals miljoner.
 export const DIVS = [
-  { id: 'pixelligan', name: 'Pixelligan', lvl: 76, ticket: 22, prize: 9000, promo: 0 },
-  { id: 'riksettan', name: 'Riksettan', lvl: 64, ticket: 14, prize: 4200, promo: 60000 },
-  { id: 'regionen', name: 'Regionen', lvl: 53, ticket: 9, prize: 1800, promo: 25000 },
-  { id: 'distriktet', name: 'Distriktet', lvl: 43, ticket: 6, prize: 800, promo: 9000 },
-  { id: 'byserien', name: 'Byserien', lvl: 28, ticket: 4, prize: 350, promo: 3500 },
+  { id: 'pixelligan', name: 'Pixelligan', lvl: 76, ticket: 12, prize: 9000, promo: 0, fansTak: 90000 },
+  { id: 'riksettan', name: 'Riksettan', lvl: 64, ticket: 10, prize: 4200, promo: 60000, fansTak: 35000 },
+  { id: 'regionen', name: 'Regionen', lvl: 53, ticket: 8, prize: 1800, promo: 25000, fansTak: 12000 },
+  { id: 'distriktet', name: 'Distriktet', lvl: 43, ticket: 6, prize: 800, promo: 9000, fansTak: 4000 },
+  { id: 'byserien', name: 'Byserien', lvl: 28, ticket: 4, prize: 350, promo: 3500, fansTak: 1500 },
 ];
 export const TEAMS_PER_DIV = 8;
 export const ROUNDS = (TEAMS_PER_DIV - 1) * 2;   // dubbelmöte = 14 omgångar
@@ -122,8 +124,11 @@ export function ovr(p) {
 }
 // betyget på en viss plats i laget, med avdraget för fel plats
 export const ovrAt = (p, slot) => Math.round(ovr({ ...p, pos: slot }) * posFit(p.pos, slot));
-export const value = (p) => Math.round((Math.pow(Math.max(10, ovr(p)) / 10, 4) * 4 * (p.age < 24 ? 1.35 : p.age > 30 ? 0.65 : 1) * (p.gold ? 1.5 : 1)) / 5) * 5;
-export const wage = (p) => Math.max(5, Math.round(Math.pow(Math.max(10, ovr(p)), 1.9) / 40));
+// värde och lön växer med serien (s2): över betyg 40 tillkommer en faktor, så att en spelare för Pixelligan
+// (betyg 90) kostar ca 18 gånger mer än förut och får ca 7 gånger högre lön. Byseriens spelare kostar som förut.
+const topp = (o, k) => 1 + Math.pow(Math.max(0, o - 40), 2) / k;
+export const value = (p) => { const o = Math.max(10, ovr(p)); return Math.round((Math.pow(o / 10, 4) * 4 * topp(o, 140) * (p.age < 24 ? 1.35 : p.age > 30 ? 0.65 : 1) * (p.gold ? 1.5 : 1)) / 5) * 5; };
+export const wage = (p) => { const o = Math.max(10, ovr(p)); return Math.max(5, Math.round(Math.pow(o, 1.9) / 40 * topp(o, 400))); };
 
 let pid = 0;
 export const setPid = (n) => { pid = Math.max(pid, n | 0); };

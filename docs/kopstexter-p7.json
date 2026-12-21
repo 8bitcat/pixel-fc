@@ -1,0 +1,196 @@
+{
+ "_om": "Nya beskrivningar för kassorna (p7, 21 dec): innehållet växer med serien (×1 Byserien, ×1,6 Distriktet, ×2,6 Regionen, ×4 Riksettan, ×6 Pixelligan). Produkt-id, typ och pris är oförändrade; bara beskrivningen (högst 55 tecken) byts i App Store Connect. Namnen står med för fullständighetens skull och ändras inte. Samma språkkoder som store/iap-sprak.json plus en-US och sv.",
+ "_multiplikator": {
+  "Byserien": 1,
+  "Distriktet": 1.6,
+  "Regionen": 2.6,
+  "Riksettan": 4,
+  "Pixelligan": 6
+ },
+ "kassa1": {
+  "en-US": [
+   "Small Purse",
+   "10,000–60,000 for your club, more in higher leagues"
+  ],
+  "sv": [
+   "Liten kassa",
+   "10 000–60 000 till din klubb, mer i högre serier"
+  ],
+  "da": [
+   "Lille pung",
+   "10.000–60.000 til din klub, mere i højere rækker"
+  ],
+  "de-DE": [
+   "Kleiner Geldbeutel",
+   "10.000–60.000 für deinen Verein, mehr in höheren Ligen"
+  ],
+  "es-ES": [
+   "Bolsa pequeña",
+   "10.000–60.000 para tu club, más en ligas superiores"
+  ],
+  "fr-FR": [
+   "Petite bourse",
+   "10 000–60 000 pour ton club, plus en haut"
+  ],
+  "id": [
+   "Dompet Kecil",
+   "10.000–60.000 untuk klubmu, lebih di liga atas"
+  ],
+  "it": [
+   "Borsa piccola",
+   "10.000–60.000 al tuo club, di più in alto"
+  ],
+  "no": [
+   "Liten pung",
+   "10 000–60 000 til klubben din, mer i høyere divisjoner"
+  ],
+  "nl-NL": [
+   "Kleine beurs",
+   "10.000–60.000 voor je club, meer in hogere klassen"
+  ],
+  "pl": [
+   "Mała sakiewka",
+   "10 000–60 000 dla klubu, więcej w wyższych ligach"
+  ],
+  "pt-BR": [
+   "Bolsa Pequena",
+   "10.000–60.000 para o seu clube, mais em séries altas"
+  ],
+  "tr": [
+   "Küçük Kese",
+   "Kulübün için 10.000–60.000, üst liglerde daha fazla"
+  ],
+  "vi": [
+   "Ví nhỏ",
+   "10.000–60.000 cho CLB, nhiều hơn ở giải cao"
+  ],
+  "ar-SA": [
+   "المحفظة الصغيرة",
+   "10,000–60,000 لناديك، أكثر في الدوريات الأعلى"
+  ]
+ },
+ "kassa2": {
+  "en-US": [
+   "Club Purse",
+   "25,000–150,000 for your club, more in higher leagues"
+  ],
+  "sv": [
+   "Kassa",
+   "25 000–150 000 till din klubb, mer i högre serier"
+  ],
+  "da": [
+   "Klubpung",
+   "25.000–150.000 til din klub, mere i højere rækker"
+  ],
+  "de-DE": [
+   "Vereinskasse",
+   "25.000–150.000 für deinen Verein, mehr in höheren Ligen"
+  ],
+  "es-ES": [
+   "Bolsa del club",
+   "25.000–150.000 para tu club, más en ligas superiores"
+  ],
+  "fr-FR": [
+   "Bourse du club",
+   "25 000–150 000 pour ton club, plus en haut"
+  ],
+  "id": [
+   "Dompet Klub",
+   "25.000–150.000 untuk klubmu, lebih di liga atas"
+  ],
+  "it": [
+   "Borsa del club",
+   "25.000–150.000 al tuo club, di più in alto"
+  ],
+  "no": [
+   "Klubbpung",
+   "25 000–150 000 til klubben din, mer i høyere divisjoner"
+  ],
+  "nl-NL": [
+   "Clubbeurs",
+   "25.000–150.000 voor je club, meer in hogere klassen"
+  ],
+  "pl": [
+   "Sakiewka klubu",
+   "25 000–150 000 dla klubu, więcej w wyższych ligach"
+  ],
+  "pt-BR": [
+   "Bolsa do clube",
+   "25.000–150.000 para o seu clube, mais em séries altas"
+  ],
+  "tr": [
+   "Kulüp Kesesi",
+   "Kulübün için 25.000–150.000, üst liglerde daha fazla"
+  ],
+  "vi": [
+   "Ví câu lạc bộ",
+   "25.000–150.000 cho CLB, nhiều hơn ở giải cao"
+  ],
+  "ar-SA": [
+   "محفظة النادي",
+   "25,000–150,000 لناديك، أكثر في الدوريات الأعلى"
+  ]
+ },
+ "kassa3": {
+  "en-US": [
+   "The Vault",
+   "80,000–480,000 for your club, more in higher leagues"
+  ],
+  "sv": [
+   "Kassavalvet",
+   "80 000–480 000 till din klubb, mer i högre serier"
+  ],
+  "da": [
+   "Hvælvingen",
+   "80.000–480.000 til din klub, mere i højere rækker"
+  ],
+  "de-DE": [
+   "Der Tresor",
+   "80.000–480.000 für deinen Verein, mehr in höheren Ligen"
+  ],
+  "es-ES": [
+   "La Cámara",
+   "80.000–480.000 para tu club, más en ligas superiores"
+  ],
+  "fr-FR": [
+   "Le Coffre-fort",
+   "80 000–480 000 pour ton club, plus en haut"
+  ],
+  "id": [
+   "Brankas",
+   "80.000–480.000 untuk klubmu, lebih di liga atas"
+  ],
+  "it": [
+   "Il Caveau",
+   "80.000–480.000 al tuo club, di più in alto"
+  ],
+  "no": [
+   "Hvelvet",
+   "80 000–480 000 til klubben din, mer i høyere divisjoner"
+  ],
+  "nl-NL": [
+   "De Kluis",
+   "80.000–480.000 voor je club, meer in hogere klassen"
+  ],
+  "pl": [
+   "Skarbiec",
+   "80 000–480 000 dla klubu, więcej w wyższych ligach"
+  ],
+  "pt-BR": [
+   "O Cofre",
+   "80.000–480.000 para o seu clube, mais em séries altas"
+  ],
+  "tr": [
+   "Kasa Dairesi",
+   "Kulübün için 80.000–480.000, üst liglerde daha fazla"
+  ],
+  "vi": [
+   "Hầm Két",
+   "80.000–480.000 cho CLB, nhiều hơn ở giải cao"
+  ],
+  "ar-SA": [
+   "القبو",
+   "80,000–480,000 لناديك، أكثر في الدوريات الأعلى"
+  ]
+ }
+}
