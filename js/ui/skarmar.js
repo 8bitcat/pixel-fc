@@ -16,6 +16,7 @@ import { askOnce, declineAsk, notisOn, setNotis } from '../notify.js';
 import { APP_STORE_ID, BUNDLE, VERSION } from '../config.js';
 import { guide } from './guide.js';
 import { clearCache as clearClubArt } from '../view/klubb.js';
+import * as MV from '../view/matchvy.js';
 
 const $ = (s, el = document) => el.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -84,10 +85,11 @@ const fitBar = (f) => `<span class="bar ${f < 0.6 ? 'low' : f < 0.85 ? 'mid' : '
 const formTxt = (f) => (f >= 1 ? '▲▲' : f >= 0.4 ? '▲' : f <= -1 ? '▼▼' : f <= -0.4 ? '▼' : '–');
 
 // ---------- arket ----------
-let cur = null;
+let cur = null, closeT = 0;
 export function sheet(title, ic, render, opts = {}) {
   ensureLayers();
   const a = $('#ark');
+  clearTimeout(closeT); a.classList.remove('stanger'); stangRuta();
   a.innerHTML = `<div class="blad panel"><div class="bladhuvud">${ic ? icon(ic) : ''}<h2>${esc(title)}</h2>${opts.noClose ? '' : `<button class="knapp liten stang" data-act="stang" aria-label="${t('Stäng', 'Close')}">✕</button>`}</div><div class="bladkropp"></div></div>`;
   a.classList.add('oppen');
   if (opts.noClose) a.dataset.las = '1'; else delete a.dataset.las;
@@ -105,15 +107,41 @@ export function sheet(title, ic, render, opts = {}) {
   play('open');
   return S;
 }
+// arket glider ner när det stängs (apprapporten a12). Innehållet ligger kvar under glidningen men utan id:n och tryck,
+// så att guiden och koden ser arket som stängt direkt. Öppnas ett nytt ark under tiden avbryts glidningen.
 export function closeSheet() {
   const a = $('#ark'); if (!a) return;
   const was = cur; cur = null;
-  a.classList.remove('oppen'); a.innerHTML = '';
+  stangRuta();
+  if (a.classList.contains('oppen')) {
+    a.classList.remove('oppen'); a.classList.add('stanger');
+    for (const e of a.querySelectorAll('[id]')) e.removeAttribute('id');
+    clearTimeout(closeT); closeT = setTimeout(() => { a.classList.remove('stanger'); a.innerHTML = ''; }, 200);
+  } else a.innerHTML = '';
   was?.opts.onClose?.();
   guide.check();
 }
 export const sheetOpen = (name) => !!cur && (!name || cur.name === name);
 const rerender = () => cur?.render();
+
+// en liten ruta mitt på skärmen ovanpå arket (fråga före Sälj, «Sätt in i elvan?», «Kassan räcker inte»).
+// acts[k] körs för knappar med data-r="k". Ett tryck utanför rutan stänger den.
+export function ruta(html, acts = {}) {
+  ensureLayers();
+  let d = $('#ruta');
+  if (!d) { d = document.createElement('div'); d.id = 'ruta'; document.body.appendChild(d); }
+  d.innerHTML = `<div class="panel">${html}</div>`;
+  d.classList.add('oppen');
+  d.onclick = (e) => {
+    const el = e.target.closest('[data-r]');
+    if (!el) { if (e.target === d) { play('click'); stangRuta(); } return; }
+    play('click');
+    if (el.dataset.r === 'stang') { stangRuta(); return; }
+    acts[el.dataset.r]?.(el);
+  };
+  guide.check();
+}
+export function stangRuta() { const d = $('#ruta'); if (d) { d.classList.remove('oppen'); d.innerHTML = ''; } }
 
 // ---------- ny klubb: land och namn → tröja och färger → klubbmärke ----------
 // st = { nat, name, c1, c2, pat, form, sym }. Samma redigerare används från Meny (utan landet) för att byta dräkt.
@@ -140,10 +168,13 @@ function kitSteps(st, step, acts, done) {
     <p><b>${t('Symbol', 'Symbol')}</b></p>
     <div class="valgrid sma">${Array.from({ length: CREST_SYMBOLS }, (_, i) => `<button class="kort ${st.sym === i ? 'akt' : ''}" data-act="sym" data-i="${i}">${crest(k, [st.form, i], 2)}</button>`).join('')}</div>`;
 }
+// namnförslaget på spelarens språk (apprapporten m2: «Meadow FC» föreslogs även på svenska). Ängen = klubbens äng.
+const KLUBBNAMN = { sv: 'Ängsby IF', en: MY_NAMES[0], da: 'Engby BK', nb: 'Engvik IL', de: 'SV Wiesental', nl: 'VV De Weide', fr: 'AS Les Prés', es: 'CD Praderas',
+  it: 'US Prato Verde', pt: 'EC Campina', pl: 'LKS Polana', tr: 'Çayırköy SK', id: 'PS Padang Hijau', vi: 'FC Dong Co', ar: 'نادي المرج' };
 export function newClubScreen(G) {
   const nat0 = nationForLang(LANG, navigator.language || '');
   const k0 = MY_KITS[0];
-  const st = { nat: nat0, name: t(MY_NAMES[0], MY_NAMES[0]), c1: k0.shirt, c2: k0.shirt2, pat: k0.pattern, form: 0, sym: 0 };
+  const st = { nat: nat0, name: KLUBBNAMN[LANG] || MY_NAMES[0], c1: k0.shirt, c2: k0.shirt2, pat: k0.pattern, form: 0, sym: 0 };
   let step = 0;
   const root = ui();
   root.innerHTML = '';
@@ -167,9 +198,10 @@ export function newClubScreen(G) {
         <p><b>${t('Vilket land spelar klubben i?', 'Which country does the club play in?')}</b><br><small class="liten">${t('Spelarna får namn från landet. Högre upp i serierna blir det fler utländska spelare.', 'Players get names from the country. Higher up the leagues there are more foreign players.')}</small></p>
         <div class="valgrid land">${NATIONS.map((n) => `<button class="kort ${st.nat === n ? 'akt' : ''}" data-act="nat" data-n="${n}">${flag(n, true)}<small>${esc(natName(n))}</small></button>`).join('')}</div>`;
     } else body = kitSteps(st, step === 1 ? 'troja' : 'marke', acts);
+    // Nästa står fast längst ner, så att den alltid syns (apprapporten u1)
     const nav = step < 2
-      ? `<p class="grid2">${step ? `<button class="knapp" data-act="bak">${t('Tillbaka', 'Back')}</button>` : '<span></span>'}<button class="knapp gron" data-act="nasta" id="ny-nasta">${t('Nästa', 'Next')} ▶</button></p>`
-      : `<p class="grid2"><button class="knapp" data-act="bak">${t('Tillbaka', 'Back')}</button><button class="knapp gron" data-act="start" style="min-height:56px">${icon('boll')} ${t('Starta klubben', 'Start the club')}</button></p>`;
+      ? `<div class="fot grid2">${step ? `<button class="knapp" data-act="bak">${t('Tillbaka', 'Back')}</button>` : '<span></span>'}<button class="knapp gron" data-act="nasta" id="ny-nasta">${t('Nästa', 'Next')} ▶</button></div>`
+      : `<div class="fot grid2"><button class="knapp" data-act="bak">${t('Tillbaka', 'Back')}</button><button class="knapp gron" data-act="start" style="min-height:56px">${icon('boll')} ${t('Starta klubben', 'Start the club')}</button></div>`;
     return head + body + nav;
   }, { noClose: true, name: 'ny' });
 }
@@ -186,7 +218,7 @@ function openKitEditor(G) {
       G.persist(); clearClubArt(); play('star'); toast(t('Ny dräkt!', 'New kit!')); closeSheet(); refresh(G);
     };
     return clubPreview(st) + `<div class="flikar"><button class="${step === 'troja' ? 'akt' : ''}" data-act="steg" data-s="troja">${t('Tröja', 'Shirt')}</button><button class="${step === 'marke' ? 'akt' : ''}" data-act="steg" data-s="marke">${t('Klubbmärke', 'Badge')}</button></div>` +
-      kitSteps(st, step, acts) + `<p><button class="knapp gron" data-act="spara" style="width:100%;min-height:52px">${icon('stjarna')} ${t('Spara', 'Save')}</button></p>`;
+      kitSteps(st, step, acts) + `<div class="fot"><button class="knapp gron" data-act="spara" style="width:100%;min-height:52px">${icon('stjarna')} ${t('Spara', 'Save')}</button></div>`;
   }, { name: 'drakt' });
 }
 
@@ -197,7 +229,7 @@ export function mountClub(G) {
   root.innerHTML = `
   <div id="hud">
     <div class="chip klubbrad" data-g="klubb"><span id="h-crest"></span><span style="min-width:0"><div class="namn" id="h-namn"></div><div class="serie" id="h-serie"></div></span><i class="pil"></i></div>
-    <div class="chip" id="h-kassa">${icon('mynt')}<span></span></div>
+    <div class="chip" id="h-kassa" data-g="mynt">${icon('mynt')}<span></span></div>
     <div class="chip" id="h-fans">${icon('hjarta')}<span></span></div>
   </div>
   <div id="sidoknappar" class="v">
@@ -225,7 +257,7 @@ export function mountClub(G) {
     const k = el.dataset.g;
     ({ spela: () => playPressed(G), laget: () => openLaget(G), traning: () => openTraning(G), varva: () => openVarva(G), bygg: () => openBygg(G),
       tabell: () => openTabell(G), gava: () => openGava(G), butik: () => openShop(G, null, 'hud'), inst: () => openSettings(G), fler: () => openFler(G),
-      kassaskap: () => collect(G), klubb: () => openTabell(G) })[k]?.();
+      kassaskap: () => collect(G), klubb: () => openTabell(G), mynt: () => openShop(G, null, 'mynt', true) })[k]?.();
   };
   refresh(G);
   fitLabels(root);
@@ -241,13 +273,32 @@ function fitLabels(root) {
     }
   });
 }
+// en rad som ska rymmas på en rad: krymp texten (högst till min) tills den får plats
+function fitText(el, max, min) {
+  if (!el) return;
+  requestAnimationFrame(() => { el.style.fontSize = ''; for (let f = max; f >= min && el.scrollWidth > el.clientWidth + 1; f -= 0.5) el.style.fontSize = f + 'px'; });
+}
 function playPressed(G) {
   const nm = G0.nextMatch(G.S);
   if (nm.type === 'seasonEnd') { seasonEnd(G); return; }
   const fit = G0.teamFit(G.S);
   if (fit < 0.8 && !G._tiredOk) {
     let timer = 0;
+    // medan laget vilar: vad spelaren kan göra under tiden (m10) – värva någon som gör laget bättre, dagens gåva, träning
+    const underTiden = () => {
+      const S = G.S; G0.refreshDaily(S);
+      const rader = [];
+      const kand = S.transfers.list.map((p) => ({ p, w: svagastIElvan(S, p.pos) })).filter((x) => x.w && ovr(x.p) > x.w.o).sort((a, b) => value(a.p) - value(b.p))[0];
+      if (kand) rader.push(`<button class="knapp" data-act="u-varva" style="width:100%">${icon('scout', 1)} ${t('Värva: {n} ({a}) är bättre än {m} ({b})', 'Transfers: {n} ({a}) is better than {m} ({b})', { n: esc(shortName(kand.p)), a: ovr(kand.p), m: esc(shortName(kand.w.p)), b: kand.w.o })}</button>`);
+      else rader.push(`<button class="knapp" data-act="u-varva" style="width:100%">${icon('scout', 1)} ${t('Titta på dagens spelare i Värva', "See today's players in Transfers")}</button>`);
+      if (giftReady()) rader.push(`<button class="knapp" data-act="u-gava" style="width:100%">${icon('gava', 1)} ${t('Dagens gåva väntar', "Today's gift is waiting")}</button>`);
+      if (!S.training) rader.push(`<button class="knapp" data-act="u-traning" style="width:100%">${icon('kon', 1)} ${t('Träna laget under tiden', 'Train the team meanwhile')}</button>`);
+      return `<p class="rubrik">${t('Under tiden', 'Meanwhile')}</p><div class="undertiden">${rader.join('')}</div>`;
+    };
     sheet(t('Laget är trött', 'The team is tired'), 'blixt', (acts) => {
+      acts['u-varva'] = () => openVarva(G);
+      acts['u-gava'] = () => openGava(G);
+      acts['u-traning'] = () => openTraning(G);
       acts.ja = () => { closeSheet(); G._tiredOk = true; G.playMatch(); G._tiredOk = false; };
       acts.byt = () => { G0.autoLineup(G.S); G.persist(); closeSheet(); G.playMatch(); };
       acts.spela = () => { closeSheet(); G.playMatch(); };
@@ -260,7 +311,7 @@ function playPressed(G) {
           <p class="mitt stor">${rested ? t('Laget är utvilat!', 'The team is rested!') : t('Utvilat om {tid}', 'Rested in {tid}', { tid: fmtTime(left) })}</p></div>
         <p>${t('Trötta spelare springer långsammare och tappar bollen. Konditionen kommer tillbaka av sig själv, även när appen är stängd.', 'Tired players run slower and lose the ball. Fitness comes back by itself, even when the app is closed.')}</p>
         ${rested ? `<p><button class="knapp gron" data-act="spela" style="width:100%;min-height:52px">${icon('spela')} ${t('Spela match', 'Play match')}</button></p>` : `<p><button class="knapp gul" data-act="byt" style="width:100%">${icon('troja')} ${t('Ställ upp de piggaste och spela', 'Pick the freshest and play')}</button></p>
-        <p><button class="knapp" data-act="ja" style="width:100%">${icon('spela')} ${t('Spela ändå', 'Play anyway')}</button></p>`}`;
+        <p><button class="knapp" data-act="ja" style="width:100%">${icon('spela')} ${t('Spela ändå', 'Play anyway')}</button></p>${underTiden()}`}`;
     }, { name: 'trott', onClose: () => clearInterval(timer) });
     return;
   }
@@ -279,11 +330,14 @@ export function tapPlace(G, hit, wx, wy) {
 }
 export function refresh(G) {
   const S = G.S; if (!S || !$('#hud')) return;
-  const set = (id, v) => { const el = document.getElementById(id); if (el && el.innerHTML !== v) el.innerHTML = v; };
+  const set = (id, v) => { const el = document.getElementById(id); if (el && el.dataset.v !== v) { el.innerHTML = v; el.dataset.v = v; return true; } return false; };
   set('h-crest', crest(S.club.kit, S.club.crest, 2));
   set('h-namn', esc(S.club.name));
-  set('h-serie', `${divName(S.div)} · ${ordinal(G0.myPos(S))}`);
-  set('h-kassa', `${icon('mynt')}<span>${num(S.cash)}</span>`);
+  // före första omgången: «Ny säsong» i stället för en placering som ingen match har gett (m15)
+  const ny = S.round === 0 && !(S.cup?.playedAt?.length);
+  if (set('h-serie', `${divName(S.div)} · ${ny ? t('Ny säsong', 'New season') : ordinal(G0.myPos(S))}`)) fitText(document.getElementById('h-serie'), 13, 9);
+  // bollmynten öppnar butiken med kassorna först (p4)
+  set('h-kassa', `${icon('mynt')}<span>${num(S.cash)}</span><b class="plus">+</b>`);
   set('h-fans', `${icon('hjarta')}<span>${num(S.fans)}</span>`);
   const nm = G0.nextMatch(S);
   if (nm.type === 'seasonEnd') { set('spela-t', t('Säsongen är slut', 'Season over')); set('spela-s', t('Se tabellen och starta nästa säsong', 'See the table and start next season')); }
@@ -306,17 +360,39 @@ export function refresh(G) {
 }
 
 // ---------- Laget ----------
+// rubriken över en spellista: vad stapeln och siffran är (apprapporten u5: «Kondition» vid stapeln)
+const kolHuvud = (rub) => `<div class="kolhuvud"><b>${rub}</b><span class="kh-k">${t('Kondition', 'Fitness')}</span><span class="kh-b">${t('Betyg', 'Rating')}</span></div>`;
+// taktikvalen ser likadana ut under Laget och i matchen (u4): tre rutor, guld för det valda, och vad valet gör under
+const TACD = { def: ['Djupare försvar, färre skott emot – och färre egna.', 'Deeper defence, fewer shots against – and fewer of your own.'], bal: ['Som vanligt.', 'The usual.'], att: ['Högt upp, fler skott – men öppet bakåt.', 'High up, more shots – but open at the back.'] };
+function taktikVal(tactic, tackling) {
+  const val = (act, keys, names, now, ik) => `<div class="valrad">${keys.map((k) => `<button class="valk ${now === k ? 'akt' : ''}" data-act="${act}" data-t="${k}" id="${act}-${k}">${ik(k)}<span>${t(...names[k])}</span></button>`).join('')}</div>`;
+  const tk = tackling || 'norm';
+  return `<p class="rubrik">${t('Taktik', 'Tactics')}</p>` + val('tac', ['def', 'bal', 'att'], TACN, tactic, (k) => icon(TACI[k], 1)) + `<p class="liten valtxt">${t(...TACD[tactic] || TACD.bal)}</p>` +
+    `<p class="rubrik">${t('Tacklingar', 'Tackling')}</p>` + val('tk', ['safe', 'norm', 'hard'], TKN, tk, (k) => (k === 'hard' ? KORT('y') : k === 'safe' ? icon('skold', 1) : icon('vag', 1))) + `<p class="liten valtxt">${t(...TKD[tk])}</p>`;
+}
+// ett ansikte på den lilla planen i Uppställning: porträtt, betyg, efternamn och konditionsstapel
+function planSpelare(S, s, p, i, pick) {
+  const top = 88 - ((s.y - 0.04) / 0.58) * 76, left = 2 + s.x * 96;
+  if (!p) return `<button class="ps" data-act="slot" data-i="${i}" style="left:${left}%;top:${top}%"><span class="pos ${s.pos}">${posName(s.pos)}</span></button>`;
+  const bad = p.pos !== s.pos, out = G0.unavailable(p);
+  return `<button class="ps ${pick === i ? 'akt' : ''} ${bad || out ? 'fel' : ''}" data-act="slot" data-i="${i}" style="left:${left}%;top:${top}%"><img class="px" src="${portraitUrl(S.club.kit, p.look)}" width="32" height="32" alt=""><span class="ovr ${p.gold ? 'guld' : ''} ${bad ? 'rod' : ''}">${ovrAt(p, s.pos)}</span><span class="nm">${out ? (p.ban > 0 ? KORT('r') : SKADA) + ' ' : ''}${esc(p.ln)}</span>${fitBar(p.fit ?? 1)}</button>`;
+}
 export function openLaget(G, tab = 'trupp') {
   const S = G.S;
-  let pickSlot = -1;
+  let pickSlot = -1, allBench = false;
   sheet(t('Laget', 'Team'), 'troja', (acts) => {
     acts.tab = (el) => { tab = el.dataset.t; pickSlot = -1; play('click'); rerender(); };
+    acts.hela = () => { allBench = true; play('click'); rerender(); };
     acts.spelare = (el) => openPlayer(G, +el.dataset.id, () => openLaget(G, tab));
     acts.form = (el) => { G0.setFormation(S, el.dataset.f); G.persist(); play('click'); rerender(); };
     acts.tac = (el) => { S.tactic = el.dataset.t; G.persist(); play('click'); rerender(); };
     acts.tk = (el) => { S.tackling = el.dataset.t; G.persist(); play('click'); rerender(); };
     acts.auto = () => { G0.autoLineup(S); G.persist(); play('place'); toast(t('Bästa elvan är vald', 'Best XI picked')); rerender(); };
-    acts.slot = (el) => { pickSlot = +el.dataset.i === pickSlot ? -1 : +el.dataset.i; play('click'); rerender(); };
+    acts.slot = (el) => {
+      pickSlot = +el.dataset.i === pickSlot ? -1 : +el.dataset.i; allBench = false; play('click'); rerender();
+      // bytena står direkt under planen: rulla dit så att de syns utan att leta (u5)
+      if (pickSlot >= 0) requestAnimationFrame(() => $('#ark .bytbank')?.scrollIntoView?.({ block: 'nearest' }));
+    };
     acts.in = (el) => {
       if (pickSlot < 0) return;
       const pos = slots(S.formation)[pickSlot].pos, p = S.squad.find((q) => q.id === +el.dataset.id);
@@ -327,30 +403,38 @@ export function openLaget(G, tab = 'trupp') {
     };
     const tabs = `<div class="flikar">${[['trupp', t('Trupp', 'Squad')], ['elva', t('Uppställning', 'Line-up')], ['taktik', t('Taktik', 'Tactics')]].map(([k, n]) => `<button id="lt-${k}" class="${tab === k ? 'akt' : ''}" data-act="tab" data-t="${k}">${n}</button>`).join('')}</div>`;
     if (tab === 'trupp') {
-      const rows = S.squad.slice().sort((a, b) => 'GDMF'.indexOf(a.pos[0]) - 'GDMF'.indexOf(b.pos[0]) || ovr(b) - ovr(a));
+      // elvan och bänken under var sin rubrik (u5)
+      const byPos = (a, b) => 'GDMF'.indexOf(a.pos[0]) - 'GDMF'.indexOf(b.pos[0]) || ovr(b) - ovr(a);
+      const xi = S.squad.filter((p) => S.lineup.includes(p.id)).sort(byPos), bench = S.squad.filter((p) => !S.lineup.includes(p.id)).sort(byPos);
       return tabs + `<p class="liten">${t('{n} spelare · styrka {s} · löner {w} per match', '{n} players · rating {s} · wages {w} per match', { n: S.squad.length, s: G0.squadStr(S), w: num(G0.wageBill(S)) })}</p>` +
-        rows.map((p) => playerRow(S, p, `data-act="spelare" data-id="${p.id}"`)).join('');
+        kolHuvud(t('Elvan', 'Starting XI')) + xi.map((p) => playerRow(S, p, `data-act="spelare" data-id="${p.id}"`)).join('') +
+        (bench.length ? kolHuvud(t('Bänken', 'Bench')) + bench.map((p) => playerRow(S, p, `data-act="spelare" data-id="${p.id}"`)).join('') : '');
     }
     if (tab === 'elva') {
+      // uppställningen som en liten plan (u5): tryck på en spelare så kommer de bästa bytena direkt under planen
       const sl = slots(S.formation), xi = G0.lineupPlayers(S);
-      const bench = S.squad.filter((p) => !S.lineup.includes(p.id)).sort((a, b) => ovr(b) - ovr(a));
       const wrong = G0.wrongPlaces(S), pickPos = pickSlot >= 0 ? sl[pickSlot].pos : null;
+      let byt = '';
+      if (pickSlot >= 0) {
+        const ut = xi[pickSlot];
+        const bench = S.squad.filter((p) => !S.lineup.includes(p.id)).sort((a, b) => (G0.unavailable(a) - G0.unavailable(b)) || ovrAt(b, pickPos) - ovrAt(a, pickPos));
+        const visa = allBench ? bench : bench.slice(0, 3);
+        byt = `<div class="bytbank"><p class="rubrik">${ut ? t('Byt ut {n} ({p}) mot:', 'Replace {n} ({p}) with:', { n: esc(shortName(ut)), p: posName(pickPos) }) : t('Välj vem som ska in:', 'Choose who comes in:')}</p>` +
+          (visa.length ? visa.map((p) => playerRow(S, p, `data-act="in" data-id="${p.id}"`, pickPos)).join('') : `<p class="tom">${t('Bänken är tom.', 'The bench is empty.')}</p>`) +
+          (!allBench && bench.length > visa.length ? `<p class="mitt"><button class="knapp liten" data-act="hela">${t('Visa hela bänken ({n})', 'Show the whole bench ({n})', { n: bench.length })}</button></p>` : '') + '</div>';
+      }
       return tabs + `<div class="flikar">${FORMATION_IDS.map((f) => `<button class="${S.formation === f ? 'akt' : ''}" data-act="form" data-f="${f}">${f}</button>`).join('')}</div>` +
+        `<div class="elvarad"><span class="liten">${pickSlot < 0 ? t('Tryck på en spelare för att byta.', 'Tap a player to swap.') : t('Siffran är betyget på den här platsen.', 'The number is the rating in this position.')}</span><button class="knapp liten gul" data-act="auto">${icon('stjarna', 1)} ${t('Bästa elvan', 'Best XI')}</button></div>` +
         (wrong.length ? `<div class="varning">⚠ ${t('{n} spelare står på fel plats och spelar sämre:', '{n} players are out of position and play worse:', { n: wrong.length })} ${wrong.map((w) => `<b>${esc(shortName(w.p))}</b> (${posName(w.p.pos)} → ${posName(w.slot)}, −${Math.round((1 - w.fit) * 100)} %)`).join(', ')}</div>` : '') +
-        `<p class="liten">${pickSlot < 0 ? t('Tryck på en plats för att byta spelare.', 'Tap a position to change player.') : t('Välj vem som ska in. Siffran är betyget på den här platsen.', 'Choose who comes in. The number is the rating in this position.')} <button class="knapp liten" data-act="auto">${t('Bästa elvan', 'Best XI')}</button></p>` +
-        sl.map((s, i) => { const p = xi[i], bad = p && p.pos !== s.pos; return `<div class="rad ${bad ? 'felplats' : ''}" data-act="slot" data-i="${i}" style="${pickSlot === i ? 'background:rgba(246,208,80,.5)' : ''}"><span class="pos ${s.pos}">${posName(s.pos)}</span>${p ? `<img class="px" src="${portraitUrl(S.club.kit, p.look)}" width="32" height="32"><span class="txt"><b>${flag(p.nat)} ${esc(shortName(p))}</b>${G0.unavailable(p) ? `<small class="fel">${outTxt(p)} · ${t('byts ut före matchen', 'replaced before the match')}</small>` : ''}${bad ? `<small class="fel">⚠ ${t('{a} som {b}: −{d} %', '{a} as {b}: −{d}%', { a: posLong(p.pos), b: posLong(s.pos), d: Math.round((1 - posFit(p.pos, s.pos)) * 100) })}</small>` : ''}</span>${fitBar(p.fit)}<span class="ovr ${p.gold ? 'guld' : ''} ${bad ? 'rod' : ''}">${ovrAt(p, s.pos)}</span>` : `<span class="txt">–</span>`}</div>`; }).join('') +
-        (pickSlot >= 0 ? `<p><b>${t('Bänken', 'Bench')}</b></p>` + bench.sort((a, b) => ovrAt(b, pickPos) - ovrAt(a, pickPos)).map((p) => playerRow(S, p, `data-act="in" data-id="${p.id}"`, pickPos)).join('') : '');
+        `<div class="plan"><i class="pl-mitt"></i><i class="pl-box"></i>${sl.map((s, i) => planSpelare(S, s, xi[i], i, pickSlot)).join('')}</div>` + byt;
     }
     // taktik
-    return tabs + `<p>${t('Taktiken gäller från avspark. I halvtid kan du ändra den.', 'Tactics apply from kick-off. You can change them at half-time.')}</p>` +
-      ['def', 'bal', 'att'].map((k) => `<div class="rad"><span class="txt"><b>${icon(TACI[k])} ${t(...TACN[k])}</b><small>${t(...({ def: ['Djupare försvar, färre skott emot – och färre egna.', 'Deeper defence, fewer shots against – and fewer of your own.'], bal: ['Som vanligt.', 'The usual.'], att: ['Högt upp, fler skott – men öppet bakåt.', 'High up, more shots – but open at the back.'] })[k])}</small></span><button class="knapp ${S.tactic === k ? 'gron' : ''} liten" data-act="tac" data-t="${k}">${S.tactic === k ? '✓' : t('Välj', 'Pick')}</button></div>`).join('') +
-      `<p class="rubrik">${t('Tacklingar', 'Tackling')}</p>` +
-      ['safe', 'norm', 'hard'].map((k) => `<div class="rad" id="tk-${k}"><span class="txt"><b>${k === 'hard' ? KORT('y') + ' ' : ''}${t(...TKN[k])}</b><small>${t(...TKD[k])}</small></span><button class="knapp ${(S.tackling || 'norm') === k ? 'gron' : ''} liten" data-act="tk" data-t="${k}">${(S.tackling || 'norm') === k ? '✓' : t('Välj', 'Pick')}</button></div>`).join('');
+    return tabs + `<p>${t('Taktiken gäller från avspark. I halvtid kan du ändra den.', 'Tactics apply from kick-off. You can change them at half-time.')}</p>` + taktikVal(S.tactic, S.tackling);
   }, { name: 'laget' });
 }
 function playerRow(S, p, attr, atPos = null) {
   const bad = atPos && p.pos !== atPos;
-  return `<div class="rad" ${attr}><span class="pos ${p.pos}">${posName(p.pos)}</span><img class="px" src="${portraitUrl(S.club.kit, p.look)}" width="32" height="32"><span class="txt"><b>${p.gold ? icon('guld', 1) + ' ' : ''}${esc(fullName(p))}</b><small>${flag(p.nat)} ${G0.unavailable(p) ? `<span class="fel">${outTxt(p)}</span> · ` : ''}${bad ? `<span class="fel">⚠ ${t('som {b}: −{d} %', 'as {b}: −{d}%', { b: posLong(atPos), d: Math.round((1 - posFit(p.pos, atPos)) * 100) })}</span> · ` : ''}${t('{a} år', 'age {a}', { a: p.age })} · ${t('form', 'form')} ${formTxt(p.form)}${(p.caps || 0) > 0 ? ' · ' + t('{n} landskamper', '{n} caps', { n: p.caps }) : ''}${S.lineup.includes(p.id) ? ' · ' + t('i elvan', 'in XI') : ''}</small></span>${fitBar(p.fit ?? 1)}<span class="ovr ${p.gold ? 'guld' : ''} ${bad ? 'rod' : ''}">${atPos ? ovrAt(p, atPos) : ovr(p)}</span></div>`;
+  return `<div class="rad" ${attr}><span class="pos ${p.pos}">${posName(p.pos)}</span><img class="px" src="${portraitUrl(S.club.kit, p.look)}" width="32" height="32"><span class="txt"><b>${p.gold ? icon('guld', 1) + ' ' : ''}${esc(fullName(p))}</b><small>${flag(p.nat)} ${G0.unavailable(p) ? `<span class="fel">${outTxt(p)}</span> · ` : ''}${bad ? `<span class="fel">⚠ ${t('som {b}: −{d} %', 'as {b}: −{d}%', { b: posLong(atPos), d: Math.round((1 - posFit(p.pos, atPos)) * 100) })}</span> · ` : ''}${t('{a} år', 'age {a}', { a: p.age })} · ${t('form', 'form')} ${formTxt(p.form)}${(p.caps || 0) > 0 ? ' · ' + t('{n} landskamper', '{n} caps', { n: p.caps }) : ''}</small></span>${fitBar(p.fit ?? 1)}<span class="ovr ${p.gold ? 'guld' : ''} ${bad ? 'rod' : ''}">${atPos ? ovrAt(p, atPos) : ovr(p)}</span></div>`;
 }
 const ATTRN = { att: ['Avslut', 'Shooting'], pas: ['Passning', 'Passing'], def: ['Försvar', 'Defending'], spd: ['Fart', 'Pace'], gk: ['Målvakt', 'Goalkeeping'] };
 const dec = (n) => (Math.round(n * 10) / 10).toLocaleString(LANG === 'ar' ? 'ar' : LANG, { maximumFractionDigits: 1 });
@@ -367,14 +451,29 @@ export function openPlayer(G, id, back, from = 'squad') {
   const p = list.find((q) => q.id === id); if (!p) return;
   let rename = false;
   sheet(fullName(p), null, (acts) => {
+    // Sälj frågar först, med priset och vad laget förlorar (apprapporten u6)
     acts.salj = () => {
-      if (!G0.sell(S, id)) { play('fel'); toast(S.squad.length <= G0.SQUAD_MIN ? t('Truppen behöver minst {n} spelare', 'The squad needs at least {n} players', { n: G0.SQUAD_MIN }) : t('Klubben behöver en målvakt', 'The club needs a keeper')); return; }
-      play('cash'); G.persist(); toast(t('Såld för {n}', 'Sold for {n}', { n: num(G0.sellPrice(p)) })); back();
+      const keepers = S.squad.filter((q) => q.pos === 'GK');
+      if (S.squad.length <= G0.SQUAD_MIN || (p.pos === 'GK' && keepers.length <= 1)) { play('fel'); toast(S.squad.length <= G0.SQUAD_MIN ? t('Truppen behöver minst {n} spelare', 'The squad needs at least {n} players', { n: G0.SQUAD_MIN }) : t('Klubben behöver en målvakt', 'The club needs a keeper')); return; }
+      const price = G0.sellPrice(p), inXI = S.lineup.includes(p.id);
+      const best = S.squad.filter((q) => q.pos === p.pos).sort((a, b) => ovr(b) - ovr(a))[0] === p;
+      const loss = [];
+      if (inXI) loss.push(t('{n} spelar i elvan.', '{n} is in the starting XI.', { n: esc(p.fn) }));
+      if (best) loss.push(t('{n} är din bästa {p}.', '{n} is your best {p}.', { n: esc(p.fn), p: posLong(p.pos) }));
+      if (p.pos === 'GK') { const k = keepers.filter((q) => q !== p); loss.push(k.length === 1 ? t('Kvar efter försäljningen: 1 målvakt ({n}, {o}).', 'Left after the sale: 1 keeper ({n}, {o}).', { n: esc(fullName(k[0])), o: ovr(k[0]) }) : t('Kvar efter försäljningen: {n} målvakter.', 'Left after the sale: {n} keepers.', { n: k.length })); }
+      ruta(`<h3>${t('Sälja {n}?', 'Sell {n}?', { n: esc(p.fn) })}</h3><p>${t('Du får {n}.', 'You get {n}.', { n: `${icon('mynt', 1)} <b>${num(price)}</b>` })}</p>${loss.map((s) => `<p class="liten">${s}</p>`).join('')}
+        <p class="grid2"><button class="knapp" data-r="stang">${t('Behåll', 'Keep')}</button><button class="knapp rod" data-r="ja" id="salj-ja">${t('Sälj för {n}', 'Sell for {n}', { n: num(price) })}</button></p>`, {
+        ja: () => {
+          stangRuta();
+          if (!G0.sell(S, id)) { play('fel'); return; }
+          play('cash'); G.persist(); toast(t('Såld för {n}', 'Sold for {n}', { n: num(price) })); refresh(G); back();
+        },
+      });
     };
     acts.kop = () => {
       if (S.squad.length >= G0.SQUAD_MAX) { play('fel'); toast(t('Truppen är full ({n}). Sälj någon först.', 'Squad is full ({n}). Sell someone first.', { n: G0.SQUAD_MAX })); return; }
-      if (!G0.sign(S, id, from)) { play('fel'); toast(t('Kassan räcker inte', 'Not enough money')); return; }
-      play('buy'); G.persist(); G.st8('varvning'); toast(t('Välkommen till klubben!', 'Welcome to the club!')); refresh(G); back();
+      if (!G0.sign(S, id, from)) { play('fel'); bristRuta(G, value(p) - S.cash); return; }
+      play('buy'); G.persist(); G.st8('varvning'); toast(t('Välkommen till klubben!', 'Welcome to the club!')); refresh(G); back(); efterKop(G, p);
     };
     acts.dop = () => { rename = true; play('click'); rerender(); setTimeout(() => $('#fn-in')?.focus?.(), 0); };
     acts.sparanamn = () => {
@@ -400,9 +499,8 @@ export function openPlayer(G, id, back, from = 'squad') {
       ${own ? `<div class="rad"><span>${KORT('y')}</span><span class="txt"><b>${t('Kort', 'Cards')}: ${t('{y} gula · {r} röda', '{y} yellow · {r} red', { y: p.cy || 0, r: p.cr || 0 })}</b><small>${t('{n} gula i år. Fem gula ger en match avstängning.', '{n} yellows this season. Five yellows mean a one-match ban.', { n: p.yc || 0 })}</small></span></div>` : ''}
       <div class="rad"><span>${flag(p.nat)}</span><span class="txt"><b>${t('Landslaget', 'National team')}: ${t('{n} landskamper', '{n} caps', { n: p.caps || 0 })}</b><small>${called ? t('Bland de bästa i {land} – tas ut i nästa landslagsuppehåll.', 'Among the best in {land} – called up at the next international break.', { land: natName(p.nat) }) : t('{land} tar ut spelare med betyg {g} eller mer. {n} har {o}.', '{land} calls up players rated {g} or more. {n} has {o}.', { land: natName(p.nat), g: line, n: p.fn, o })}</small></span></div>
       <div class="rad"><span class="txt">${t('Värde', 'Value')} ${icon('mynt', 1)} ${num(value(p))}<small>${t('Lön {w} per match', 'Wage {w} per match', { w: num(wage(p)) })}</small></span></div>
-      ${own ? `<p class="grid2"><button class="knapp" data-act="tillbaka">${t('Tillbaka', 'Back')}</button><button class="knapp" data-act="dop">✎ ${t('Döp om', 'Rename')}</button></p>
-      <p><button class="knapp rod" data-act="salj" style="width:100%">${icon('mynt')} ${t('Sälj {n}', 'Sell {n}', { n: num(G0.sellPrice(p)) })}</button></p>`
-      : `<p class="grid2"><button class="knapp" data-act="tillbaka">${t('Tillbaka', 'Back')}</button><button class="knapp ${S.cash >= price ? 'gron' : 'av'}" data-act="kop">${price ? `${icon('mynt', 1)} ${num(price)}` : t('Gratis', 'Free')}</button></p>`}`;
+      ${own ? `<div class="fot grid3"><button class="knapp" data-act="tillbaka">${t('Tillbaka', 'Back')}</button><button class="knapp" data-act="dop">✎ ${t('Döp om', 'Rename')}</button><button class="knapp" data-act="salj" id="pk-salj">${icon('mynt', 1)} ${t('Sälj', 'Sell')}</button></div>`
+      : `<div class="fot grid2"><button class="knapp" data-act="tillbaka">${t('Tillbaka', 'Back')}</button><button class="knapp ${S.cash >= price ? 'gron' : 'av'}" data-act="kop">${price ? `${t('Köp', 'Buy')} ${icon('mynt', 1)} ${num(price)}` : t('Gratis', 'Free')}</button></div>`}`;
   }, { name: 'spelare' });
 }
 
@@ -442,24 +540,70 @@ function trainingResult(G, r) {
   const S = G.S;
   sheet(t('Träningen är klar', 'Training done'), r.k.icon, (acts) => {
     acts.ok = () => openTraning(G);
+    // «Träna igen» startar samma träning direkt, eftersom det oftast är nästa sak spelaren vill göra (u9)
+    acts.igen = () => { if (G0.startTraining(S, r.key, G.coach())) { play('place'); G.persist(); G.st8('traning'); refresh(G); } openTraning(G); };
     acts.spelare = (el) => openPlayer(G, +el.dataset.id, () => trainingResult(G, r));
     const total = r.up.reduce((a, x) => a + Object.values(x.gains).reduce((b, g) => b + g.d, 0), 0);
     const best = r.up[0] && S.squad.find((p) => p.id === r.up[0].id);
-    const ratingUp = r.up.filter((x) => x.after > x.before).length;
+    const ups = r.up.filter((x) => x.after > x.before), ratingUp = ups.length;
+    // de som fick högre betyg står överst, både i en egen rad och först i listan
+    const rows = [...ups, ...r.up.filter((x) => !(x.after > x.before))];
+    const namn = (x) => { const p = S.squad.find((q) => q.id === x.id); return p ? `${esc(shortName(p))} ${x.before} → <b>${x.after}</b>` : ''; };
+    // ett värde som avrundas till samma heltal visas med decimal, så att +0,7 syns
+    const fr = (v) => (Math.round(v.from) === Math.round(v.to) ? `${dec(v.from)} → ${dec(v.to)}` : `${Math.round(v.from)} → ${Math.round(v.to)}`);
     return `<div class="belon"><p class="stor">${icon(r.k.icon, 2)} ${t(...TN[r.key])}</p>
         <p>${t('{n} spelare blev bättre, sammanlagt +{s}.', '{n} players improved, +{s} in total.', { n: r.up.length, s: dec(total) })} ${ratingUp ? t('{n} fick högre betyg.', '{n} got a higher rating.', { n: ratingUp }) : ''}</p>
         ${best ? `<p><b>${t('Mest: {n}', 'Most: {n}', { n: esc(fullName(best)) })}</b></p>` : ''}</div>` +
-      r.up.map((x) => {
+      (ratingUp ? `<div class="hogre">${icon('stjarna', 1)} <b>${t('Högre betyg:', 'Higher rating:')}</b> ${ups.map(namn).join(' · ')}</div>` : '') +
+      rows.map((x) => {
         const p = S.squad.find((q) => q.id === x.id); if (!p) return '';
-        const g = Object.entries(x.gains).map(([a, v]) => `${t(...ATTRN[a])} ${Math.round(v.from)} → ${Math.round(v.to)} <span class="upp">+${dec(v.d)}</span>`).join(' · ');
-        return `<div class="rad" data-act="spelare" data-id="${p.id}"><img class="px" src="${portraitUrl(S.club.kit, p.look)}" width="32" height="32"><span class="txt"><b>${flag(p.nat)} ${esc(shortName(p))}</b><small>${g}</small></span>${x.after > x.before ? `<span class="liten">${x.before} → </span><span class="ovr">${x.after}</span>` : `<span class="ovr">${x.after}</span>`}</div>`;
+        const g = Object.entries(x.gains).map(([a, v]) => `${t(...ATTRN[a])} ${fr(v)} <span class="upp">+${dec(v.d)}</span>`).join(' · ');
+        return `<div class="rad ${x.after > x.before ? 'hojd' : ''}" data-act="spelare" data-id="${p.id}"><img class="px" src="${portraitUrl(S.club.kit, p.look)}" width="32" height="32"><span class="txt"><b>${flag(p.nat)} ${esc(shortName(p))}</b><small>${g}</small></span>${x.after > x.before ? `<span class="liten">${x.before} → </span><span class="ovr">${x.after}</span>` : `<span class="ovr">${x.after}</span>`}</div>`;
       }).join('') +
       `<p class="liten">${t('Unga spelare och de som har långt kvar till sin potential blir mest bättre.', 'Young players and those far from their potential improve the most.')}</p>
-      <p><button class="knapp gron" data-act="ok" style="width:100%;min-height:52px">${t('Fortsätt', 'Continue')}</button></p>`;
+      <div class="fot grid2"><button class="knapp" data-act="igen" id="tr-igen">${icon(r.k.icon, 1)} ${t('Träna igen', 'Train again')}</button><button class="knapp gron" data-act="ok" style="min-height:52px">${t('Fortsätt', 'Continue')}</button></div>`;
   }, { name: 'tranresultat' });
 }
 
 // ---------- Värva ----------
+// den sämsta i elvan på en position (platsen i, spelaren och betyget där)
+function svagastIElvan(S, pos) {
+  const sl = slots(S.formation), xi = G0.lineupPlayers(S);
+  let w = null;
+  sl.forEach((s, i) => { if (s.pos !== pos || !xi[i]) return; const o = ovrAt(xi[i], pos); if (!w || o < w.o) w = { i, p: xi[i], o }; });
+  return w;
+}
+// efter ett köp: är den nya bättre än den sämsta på samma plats i elvan, frågar spelet om den ska in (m11).
+// Annars börjar nya spelare på bänken, och det märks inte i nästa match.
+function efterKop(G, p) {
+  const S = G.S, w = svagastIElvan(S, p.pos);
+  if (!w || ovr(p) <= w.o || G0.unavailable(p)) return;
+  ruta(`<h3>${t('Sätt in {n} i elvan?', 'Put {n} in the starting XI?', { n: esc(p.fn) })}</h3>
+    <p>${t('{n} ({a}) är bättre än {m} ({b}), som spelar {p} i dag.', '{n} ({a}) is better than {m} ({b}), who plays {p} today.', { n: esc(shortName(p)), a: ovr(p), m: esc(shortName(w.p)), b: w.o, p: posLong(p.pos) })}</p>
+    <p class="liten">${t('Nya spelare börjar annars på bänken.', 'New players otherwise start on the bench.')}</p>
+    <p class="grid2"><button class="knapp" data-r="stang">${t('Inte nu', 'Not now')}</button><button class="knapp gron" data-r="ja" id="elva-ja">${t('Ja, sätt in', 'Yes, put in')}</button></p>`, {
+    ja: () => { G0.swapLineup(S, w.i, p.id); G.persist(); play('place'); stangRuta(); toast(t('{n} spelar nästa match', '{n} plays the next match', { n: shortName(p) })); rerender(); },
+  });
+}
+// «Kassan räcker inte» (p2): från tredje speltillfället och högst en gång om dagen en liten ruta med vad som saknas och
+// vilken kassa som räcker, med en knapp till butiken. Annars, och om ingen kassa räcker, bara lappen som förut.
+const BRIST = 'pixelfc.brist';
+function bristRuta(G, need) {
+  const lapp = () => toast(t('Kassan räcker inte', 'Not enough money'));
+  need = Math.ceil(need);
+  let n = 0; try { n = JSON.parse(localStorage.getItem('pixelfc.offer') || '{}').n || 0; } catch { /* ok */ }
+  const idag = new Date().toDateString();
+  let senast = ''; try { senast = localStorage.getItem(BRIST) || ''; } catch { /* ok */ }
+  const k = ['kassa1', 'kassa2', 'kassa3'].find((x) => sold(x) && PRODUCTS[x].cash >= need);
+  if (n < 3 || senast === idag || need <= 0 || !k) { lapp(); return; }
+  try { localStorage.setItem(BRIST, idag); } catch { /* ok */ }
+  ruta(`<h3>${icon('mynt')} ${t('Kassan räcker inte', 'Not enough money')}</h3>
+    <p>${t('Du behöver {n} till.', 'You need {n} more.', { n: `<b>${num(need)}</b>` })}</p>
+    <p>${t('{k} ger {n} direkt.', '{k} gives {n} right away.', { k: `<b>${t(...PRODUCTS[k].name)}</b>`, n: num(PRODUCTS[k].cash) })}</p>
+    <p class="grid2"><button class="knapp" data-r="stang">${t('Inte nu', 'Not now')}</button><button class="knapp gron" data-r="butik" id="brist-butik">${icon('butik', 1)} ${t('Till butiken', 'To the shop')}</button></p>`, {
+    butik: () => openShop(G, k, 'brist', true),
+  });
+}
 export function openVarva(G, tab = 'lista') {
   const S = G.S;
   S._scout = G.scout(); G0.refreshDaily(S);
@@ -467,17 +611,24 @@ export function openVarva(G, tab = 'lista') {
     acts.tab = (el) => { tab = el.dataset.t; play('click'); rerender(); };
     acts.kop = (el) => {
       const id = +el.dataset.id, from = el.dataset.from;
+      const p = S[from]?.list.find((q) => q.id === id);
       if (S.squad.length >= G0.SQUAD_MAX) { play('fel'); toast(t('Truppen är full ({n}). Sälj någon först.', 'Squad is full ({n}). Sell someone first.', { n: G0.SQUAD_MAX })); return; }
-      if (!G0.sign(S, id, from)) { play('fel'); toast(t('Kassan räcker inte', 'Not enough money')); return; }
+      if (!G0.sign(S, id, from)) { play('fel'); bristRuta(G, (p && from !== 'youth' ? value(p) : 0) - S.cash); return; }
       play('buy'); G.persist(); G.st8('varvning'); if (S.stats.signed === 1) G.st8('forsta_varvning');
       toast(t('Välkommen till klubben!', 'Welcome to the club!')); rerender(); refresh(G);
+      if (p) efterKop(G, p);
     };
     acts.scout = () => openShop(G, 'scout', 'varva');
     acts.visa = (el) => { if (el.closest('[data-act=kop]')) return; openPlayer(G, +el.dataset.id, () => openVarva(G, tab), el.dataset.from); };
     const tabs = `<div class="flikar"><button class="${tab === 'lista' ? 'akt' : ''}" data-act="tab" data-t="lista">${t('Transferlistan', 'Transfer list')}</button><button class="${tab === 'akademi' ? 'akt' : ''}" data-act="tab" data-t="akademi">${t('Akademin', 'Academy')}${S.youth.list.length ? ' •' : ''}</button></div>`;
-    const card = (p, from) => { const price = from === 'youth' ? 0 : value(p); return `<div class="rad"><span class="pos ${p.pos}">${posName(p.pos)}</span><img class="px" src="${portraitUrl({ shirt: 0xd8c8ac, shirt2: 0xfff8ec, shorts: 0xfff8ec, socks: 0xd8c8ac, pattern: 'plain' }, p.look)}" width="32" height="32" data-act="visa" data-id="${p.id}" data-from="${from}"><span class="txt" data-act="visa" data-id="${p.id}" data-from="${from}"><b>${p.gold ? icon('guld', 1) + ' ' : ''}${esc(fullName(p))}</b><small>${flag(p.nat)} ${t('{a} år', 'age {a}', { a: p.age })} · ${t('potential', 'potential')} ${Math.round(p.pot)} · ${t('lön', 'wage')} ${num(wage(p))}</small></span><span class="ovr ${p.gold ? 'guld' : ''}">${ovr(p)}</span><button class="knapp ${S.cash >= price ? 'gron' : 'av'} liten" data-act="kop" data-id="${p.id}" data-from="${from}">${price ? num(price) : t('Gratis', 'Free')}</button></div>`; };
+    // varje rad: namnet med en pil till spelarkortet, ett märke när spelaren är bättre än någon på samma plats i elvan,
+    // och «Köp» med bollmyntet på prisknappen (apprapporten u7, m11)
+    const card = (p, from) => {
+      const price = from === 'youth' ? 0 : value(p), w = svagastIElvan(S, p.pos), battre = w && ovr(p) > w.o;
+      return `<div class="rad varvrad ${battre ? 'battre' : ''}"><span class="pos ${p.pos}">${posName(p.pos)}</span><img class="px" src="${portraitUrl({ shirt: 0xd8c8ac, shirt2: 0xfff8ec, shorts: 0xfff8ec, socks: 0xd8c8ac, pattern: 'plain' }, p.look)}" width="32" height="32" data-act="visa" data-id="${p.id}" data-from="${from}"><span class="txt" data-act="visa" data-id="${p.id}" data-from="${from}"><b>${p.gold ? icon('guld', 1) + ' ' : ''}${esc(fullName(p))}&nbsp;<span class="pil">›</span></b><small>${flag(p.nat)} ${t('{a} år', 'age {a}', { a: p.age })} · ${t('potential', 'potential')} ${Math.round(p.pot)} · ${t('lön', 'wage')} ${num(wage(p))}</small>${battre ? `<small class="upp">▲ ${t('bättre än {n} ({o})', 'better than {n} ({o})', { n: esc(shortName(w.p)), o: w.o })}</small>` : ''}</span><span class="ovr ${p.gold ? 'guld' : ''}">${ovr(p)}</span><button class="knapp ${S.cash >= price ? 'gron' : 'av'} liten kopk" data-act="kop" data-id="${p.id}" data-from="${from}">${price ? `<span>${t('Köp', 'Buy')}</span><span>${icon('mynt', 1)}${num(price)}</span>` : t('Gratis', 'Free')}</button></div>`;
+    };
     if (tab === 'lista') {
-      return tabs + `<p class="liten">${t('Nya spelare varje dag. Din sämsta i elvan har {o}.', 'New players every day. Your weakest starter is rated {o}.', { o: Math.min(...G0.lineupPlayers(S).map(ovr)) })}</p>` +
+      return tabs + `<p class="liten">${t('Nya spelare varje dag. Din sämsta i elvan har {o}.', 'New players every day. Your weakest starter is rated {o}.', { o: Math.min(...G0.lineupPlayers(S).map(ovr)) })} ${t('▲ = bättre än någon på samma plats i elvan.', '▲ = better than someone in the same position in your XI.')}</p>` +
         (S.transfers.list.length ? S.transfers.list.map((p) => card(p, 'transfers')).join('') : `<p class="tom">${t('Alla är värvade. Nya spelare kommer i morgon.', 'All signed. New players arrive tomorrow.')}</p>`) +
         (!G.scout() ? `<p class="mitt"><button class="knapp gul liten" data-act="scout">${icon('scout')} ${t('Scoutnätverket: 9 spelare och en guldspelare varje dag', 'Scout Network: 9 players and a gold player every day')}</button></p>` : '');
     }
@@ -492,7 +643,7 @@ export function openBygg(G, focus = null) {
   sheet(t('Bygg', 'Build'), 'hammare', (acts) => {
     acts.bygg = (el) => {
       const k = el.dataset.k;
-      if (!G0.build(S, k)) { play('fel'); const I = G0.buildInfo(S, k); toast(I.locked ? t('Kräver {d}', 'Requires {d}', { d: divName(I.need) }) : t('Kassan räcker inte', 'Not enough money')); return; }
+      if (!G0.build(S, k)) { play('fel'); const I = G0.buildInfo(S, k); if (I.locked) toast(t('Kräver {d}', 'Requires {d}', { d: divName(I.need) })); else if (!I.max) bristRuta(G, I.cost - S.cash); return; }
       play('build'); G.persist(); G.st8('bygge'); if (S.stats.built === 1) G.st8('forsta_bygge');
       if (S.stats.built === 1 || S.buildings[k] >= 3) G.happy('bygge');
       toast(t('{b} nivå {n}!', '{b} level {n}!', { b: t(...BN[k]), n: S.buildings[k] }));
@@ -512,8 +663,10 @@ export function openBygg(G, focus = null) {
 // ---------- Tabell ----------
 export function openTabell(G, tab = 'tabell') {
   const S = G.S;
+  let oppen = S.div;   // under Serier står den egna serien öppen och de andra som korta rader (u8)
   sheet(divName(S.div), 'tabell', (acts) => {
     acts.tab = (el) => { tab = el.dataset.t; play('click'); rerender(); };
+    acts.serie = (el) => { oppen = +el.dataset.d === oppen ? S.div : +el.dataset.d; play('click'); rerender(); };
     acts.slut = () => { closeSheet(); seasonEnd(G); };
     acts.spelare = (el) => openPlayer(G, +el.dataset.id, () => openTabell(G, tab));
     const tabs = `<div class="flikar fem">${[['tabell', t('Tabell', 'Table')], ['serier', t('Serier', 'Leagues')], ['schema', t('Matcher', 'Fixtures')], ['cup', t('Cupen', 'Cup')], ['hist', t('Historik', 'History')]].map(([k, n]) => `<button class="${tab === k ? 'akt' : ''}" data-act="tab" data-t="${k}">${n}</button>`).join('')}</div>`;
@@ -525,7 +678,7 @@ export function openTabell(G, tab = 'tabell') {
         `<p class="liten">${S.div > 0 ? t('Topp 2 går upp till {d}.', 'Top 2 go up to {d}.', { d: divName(S.div - 1) }) : t('Vinn Pixelligan!', 'Win the Pixel League!')} ${S.div < 4 ? t('Sist åker ur.', 'Bottom goes down.') : ''}</p>` +
         (G0.nextMatch(S).type === 'seasonEnd' ? `<p><button class="knapp gron" data-act="slut" style="width:100%">${icon('pokal')} ${t('Avsluta säsongen', 'Finish the season')}</button></p>` : '');
     }
-    if (tab === 'serier') return tabs + leagueLadder(S);
+    if (tab === 'serier') return tabs + leagueLadder(S, oppen);
     if (tab === 'schema') {
       return tabs + S.fixtures.map((rd, i) => { const f = rd.find((m) => m.h === 'me' || m.a === 'me'); const me = f.h === 'me'; const s = f.s; const res = s ? (me ? s : [s[1], s[0]]) : null; const col = res ? (res[0] > res[1] ? '#4c8a36' : res[0] < res[1] ? '#c23e3a' : '#a87020') : ''; return `<div class="rad" style="${i === S.round ? 'background:rgba(246,208,80,.4)' : ''}"><span class="liten" style="min-width:26px">${i + 1}</span><span class="txt">${me ? t('Hemma', 'Home') : t('Borta', 'Away')} · ${name(me ? f.a : f.h)}</span><b style="color:${col}">${res ? `${res[0]}–${res[1]}` : ''}</b></div>`; }).join('');
     }
@@ -541,35 +694,81 @@ export function openTabell(G, tab = 'tabell') {
 }
 
 // seriesystemet: vägen från Byserien till Pixelligan, vem som spelar var och landslaget
-function leagueLadder(S) {
+function leagueLadder(S, oppen = S.div) {
   const land = natName(S.club.nat), left = S.div;
   const unlock = { 3: 3, 2: 4, 1: 5 };   // serien → byggnadsnivån den låser upp (sim.levelNeedsDiv)
   const cards = DIVS.map((D, d) => {
     const teams = G0.divTeams(S, d), here = d === S.div, done = d > S.div, locked = d < S.div;
     const status = here ? `<span class="hartag">${icon('stjarna', 1)} ${t('Du är här: {p} plats', 'You are here: {p} place', { p: ordinal(G0.myPos(S)) })}</span>` : locked ? `<span class="lasrad">${icon('las', 1)} ${d < S.bestDiv ? t('Klättra hit', 'Climb here') : t('Här har ni spelat', 'You have played here')}</span>` : `<span class="klarad">✓ ${t('Klarad', 'Done')}</span>`;
-    return `<div class="seriekort ${here ? 'har' : ''} ${locked ? 'over' : ''} ${done ? 'under' : ''}">
+    const pil = d < 4 ? `<div class="sk-pil">▲ ${t('topp 2 upp', 'top 2 up')} · ▼ ${t('sist ner', 'bottom down')}</div>` : '';
+    // de andra serierna: en kort rad som går att trycka upp
+    if (d !== oppen) return `<button class="serierad ${here ? 'har' : ''} ${done ? 'under' : ''}" data-act="serie" data-d="${d}">${icon(d === 0 ? 'pokal' : 'tabell', 1)}<b>${divName(d)}</b><small>${t('nivå {n}', 'level {n}', { n: 5 - d })}${d > 0 ? ' · +' + num(DIVS[d].promo) : ''}</small>${status}</button>${pil}`;
+    const nm = here ? G0.nextMatch(S) : null, opp = nm && nm.type !== 'seasonEnd' ? G0.teamById(S, nm.opp) : null;
+    const oppPos = opp ? G0.sortedTable(S).findIndex((r) => r.id === opp.id) + 1 : 0;
+    return `<div class="seriekort ${here ? 'har' : ''} ${locked ? 'over' : ''} ${done ? 'under' : ''}" ${here ? '' : `data-act="serie" data-d="${d}"`}>
       <div class="sk-huvud">${icon(d === 0 ? 'pokal' : 'tabell')}<span class="txt"><b>${divName(d)}</b><small>${t('Nivå {n} av 5', 'Level {n} of 5', { n: 5 - d })}</small></span>${status}</div>
+      ${opp ? `<small><b>${nm.home ? t('Nästa match: hemma mot {l} ({p})', 'Next match: home vs {l} ({p})', { l: esc(opp.name), p: ordinal(oppPos) }) : t('Nästa match: borta mot {l} ({p})', 'Next match: away at {l} ({p})', { l: esc(opp.name), p: ordinal(oppPos) })}</b></small>` : ''}
       <div class="sk-lag">${teams.map((tm) => `<span title="${esc(tm.name)}" class="${tm.id === 'me' ? 'jag' : ''}">${crest(tm.kit, tm.crest, 2)}</span>`).join('')}</div>
       <small>${t('Lagens styrka ca {s} · biljett {b} · seger {v}', 'Team strength ~{s} · ticket {b} · win {v}', { s: D.lvl, b: num(D.ticket), v: num(D.prize) })}</small>
       <small>${t('{p} % av spelarna kommer från {land}', '{p}% of the players are from {land}', { p: Math.round(HOME_SHARE[d] * 100), land })}</small>
       ${d > 0 ? `<small>${t('Topp 2 går upp till {u} och får {b} i belöning.', 'Top 2 go up to {u} and get {b} as a reward.', { u: divName(d - 1), b: num(DIVS[d].promo) })}${d < 4 ? ' ' + t('Sist åker ur.', 'Bottom goes down.') : ''}</small>` : `<small>${t('Seriesegern är spelets största pokal.', 'The title is the biggest trophy in the game.')} ${t('Sist åker ur.', 'Bottom goes down.')}</small>`}
       ${unlock[d] ? `<small>${icon('hammare', 1)} ${t('Låser upp byggnadernas nivå {n}', 'Unlocks building level {n}', { n: unlock[d] })}</small>` : ''}
-    </div>${d < 4 ? `<div class="sk-pil">▲ ${t('topp 2 upp', 'top 2 up')} · ▼ ${t('sist ner', 'bottom down')}</div>` : ''}`;
+      ${!here ? `<small class="mitt">${t('Tryck för att stänga', 'Tap to close')}</small>` : ''}
+    </div>${pil}`;
   }).join('');
   const line = CALLUP[S.club.nat];
   const called = S.squad.filter((p) => ovr(p) >= (CALLUP[p.nat] ?? 99));
   const near = G0.nearCallup(S, 3);
   const nextBreak = BREAK_AFTER.find((r) => r > S.round);
-  return `<p class="mitt"><b>${left ? t('{n} uppflyttningar kvar till Pixelligan', '{n} promotions to go to the Pixel League', { n: left }) : t('Ni spelar i Pixelligan!', 'You play in the Pixel League!')}</b><br><small class="liten">${t('Högst hittills: {d}', 'Highest so far: {d}', { d: divName(S.bestDiv) })}</small></p>` + cards +
-    `<div class="panel" style="margin-top:8px"><div class="sk-huvud">${flag(S.club.nat, true)}<span class="txt"><b>${t('Landslaget', 'National team')}</b><small>${t('{land} tar ut spelare med betyg {g} eller mer.', '{land} calls up players rated {g} or more.', { land, g: line })}</small></span></div>
+  // landslaget visas fullt först när någon är uttagen eller inom 10 från gränsen (m12); dessförinnan en kort rad
+  const nara = called.length || near.some((x) => x.line - x.o <= 10);
+  const bast = S.squad.slice().sort((a, b) => ovr(b) - ovr(a))[0];
+  const landslag = nara
+    ? `<div class="panel" style="margin-top:8px"><div class="sk-huvud">${flag(S.club.nat, true)}<span class="txt"><b>${t('Landslaget', 'National team')}</b><small>${t('{land} tar ut spelare med betyg {g} eller mer.', '{land} calls up players rated {g} or more.', { land, g: line })}</small></span></div>
       <p class="liten">${t('Landslagsuppehåll efter omgång {a} och {b}. Utländska spelare tas ut av sina egna landslag. Uttagna spelare ger klubben pengar och supportrar, men kommer hem lite trötta.', 'International breaks after rounds {a} and {b}. Foreign players are called up by their own national teams. Called-up players earn the club money and fans, but come back a little tired.', { a: BREAK_AFTER[0], b: BREAK_AFTER[1] })}${nextBreak ? ' ' + t('Nästa: efter omgång {n}.', 'Next: after round {n}.', { n: nextBreak }) : ''}</p>
       ${called.length ? `<p><b>${t('Uttagna:', 'Called up:')}</b></p>` + called.map((p) => `<div class="rad" data-act="spelare" data-id="${p.id}">${flag(p.nat)}<span class="txt"><b>${esc(fullName(p))}</b><small>${t('{n} landskamper', '{n} caps', { n: p.caps || 0 })}</small></span><span class="ovr">${ovr(p)}</span></div>`).join('') : `<p class="tom">${t('Ingen i truppen är uttagen än.', 'Nobody in the squad is called up yet.')}</p>`}
       ${near.length ? `<p><b>${t('Närmast:', 'Closest:')}</b></p>` + near.map((x) => `<div class="rad" data-act="spelare" data-id="${x.p.id}">${flag(x.p.nat)}<span class="txt"><b>${esc(fullName(x.p))}</b><small>${t('{o} av {g} till {land}', '{o} of {g} for {land}', { o: x.o, g: x.line, land: natName(x.p.nat) })}</small></span><span class="bar" style="width:70px"><i style="width:${Math.round(100 * x.o / x.line)}%"></i></span></div>`).join('') : ''}
-    </div>`;
+    </div>`
+    : `<div class="serierad landrad">${flag(S.club.nat, true)}<span class="txt"><b>${t('Landslaget', 'National team')}</b><small>${t('{land} tar ut spelare med betyg {g}. Din bästa har {o}. Träna och värva, så blir någon uttagen.', '{land} calls up players rated {g}. Your best is rated {o}. Train and sign players, and someone will be called up.', { land, g: line, o: bast ? ovr(bast) : 0 })}</small></span></div>`;
+  return `<p class="mitt"><b>${left ? t('{n} uppflyttningar kvar till Pixelligan', '{n} promotions to go to the Pixel League', { n: left }) : t('Ni spelar i Pixelligan!', 'You play in the Pixel League!')}</b><br><small class="liten">${t('Högst hittills: {d}', 'Highest so far: {d}', { d: divName(S.bestDiv) })} · ${t('Tryck på en serie för att se mer.', 'Tap a league to see more.')}</small></p>` + cards + landslag;
 }
 
 // ---------- Butik ----------
-export function openShop(G, focus = null, from = 'annat') {
+// ett pris från StoreKit som tal ("$3.99", "39,00 kr", "3,99 €", "1.290 Ft") → [tal, decimaltecken, antal decimaler]
+function prisTal(s) {
+  const m = String(s || '').match(/\d[\d\s.,'’\u00a0\u202f]*/); if (!m) return null;
+  const raw = m[0].replace(/[\s'’\u00a0\u202f]/g, '').replace(/[.,]$/, '');
+  const d = raw.match(/[.,](\d{1,2})$/);
+  const sep = d ? raw[raw.length - d[1].length - 1] : '', dec = d ? d[1].length : 0;
+  const n = parseFloat(d ? raw.slice(0, -d[0].length).replace(/[.,]/g, '') + '.' + d[1] : raw.replace(/[.,]/g, ''));
+  return Number.isFinite(n) ? { n, sep, dec, m: m[0].trim() } : null;
+}
+// «Spara X» på Allt: vad de tre köpen kostar var för sig minus Allt, i samma valuta som App Store visar (p6)
+export function sparaPa(pris = priceText) {
+  const a = prisTal(pris('allt')), dela = ['starter', 'coach', 'scout'].map((k) => prisTal(pris(k)));
+  if (!a || dela.some((x) => !x)) return '';
+  const diff = dela.reduce((s, x) => s + x.n, 0) - a.n;
+  if (!(diff > 0)) return '';
+  const txt = a.dec ? diff.toFixed(a.dec).replace('.', a.sep || '.') : String(Math.round(diff));
+  return String(pris('allt')).replace(a.m, txt + (/\s$/.test(a.m) ? ' ' : ''));
+}
+// vad en kassa räcker till just nu: antal utbyggnader som går att göra i Bygg, billigast först (p6)
+function kassaRacker(S, cash) {
+  const steps = [];
+  for (const b of G0.BUILD_ORDER) {
+    const lv = S.buildings[b] || 0;
+    for (let l = lv + 1; l <= 5; l++) {
+      if (G0.levelNeedsDiv(l) < S.div) break;   // nivån kräver en högre serie
+      const c = G0.BUILDINGS[b].cost[l - 1];
+      if (!(c > 0)) break;
+      steps.push(c);
+    }
+  }
+  steps.sort((a, b) => a - b);
+  let n = 0, s = 0; for (const c of steps) { if (s + c > cash) break; s += c; n++; }
+  return { n, all: steps.length > 0 && n === steps.length };
+}
+export function openShop(G, focus = null, from = 'annat', kassorForst = false) {
   try { window.stats8?.butik(from); } catch { /* ingen statistik */ }   // butik_oppnad + plats (stats8 v2, klubb-agenten p1)
   let timer = 0;
   sheet(t('Butik', 'Shop'), 'butik', (acts) => {
@@ -582,15 +781,25 @@ export function openShop(G, focus = null, from = 'annat') {
     };
     acts.aterstall = async () => { const n = await restore(); toast(n === 'web' ? t('Köp finns i appen', 'Purchases are in the app') : n === 'error' ? t('Kunde inte återställa', 'Could not restore') : t('{n} köp återställda', '{n} purchases restored', { n })); rerender(); };
     clearInterval(timer); if (offerActive()) timer = setInterval(() => { if (!sheetOpen('butik')) return clearInterval(timer); const el = $('#erbj-tid'); if (el) el.textContent = fmtLeft(offerLeft()); }, 1000);
+    const erbj = offerActive();
     const row = (k) => {
       const P = PRODUCTS[k], own = P.once && owns(k);
-      const badge = k === 'allt' ? `<small style="display:inline;background:#a87020;color:#fff0a0;padding:0 4px">${t('Bästa köp', 'Best value')}</small>` : k === 'starter' ? `<small style="display:inline;background:#c23e3a;color:#fff8ec;padding:0 4px">${t('Populärast', 'Most popular')}</small>` : '';
-      return `<div class="rad" style="${focus === k ? 'background:rgba(246,208,80,.45)' : ''}${k === 'allt' ? ';padding:10px 4px' : ''}"><span>${icon(P.icon, k === 'allt' ? 3 : 2)}</span><span class="txt"><b>${t(...P.name)} ${badge}</b><small>${t(...P.desc)}</small></span>${own ? `<b style="color:#4c8a36">✓ ${t('Ditt', 'Owned')}</b>` : `<button class="knapp gron liten" data-act="kop" data-k="${k}">${esc(priceText(k))}</button>`}</div>`;
+      // Allt: vad den sparar mot de tre köpen var för sig. Startpaketet: «Bäst för nya klubbar», eftersom ingen har köpt
+      // något än (p6), och «+5 000 just nu» medan erbjudandet gäller (u10). Kassorna: vad de räcker till i Bygg.
+      const spara = k === 'allt' ? sparaPa() : '';
+      const badge = k === 'allt' ? `<small class="bricka guld">${spara ? t('Spara {p}', 'Save {p}', { p: esc(spara) }) : t('Bästa köp', 'Best value')}</small>` : k === 'starter' ? (erbj ? `<small class="bricka rod">${t('+{n} just nu', '+{n} right now', { n: num(5000) })}</small>` : `<small class="bricka gron">${t('Bäst för nya klubbar', 'Best for new clubs')}</small>`) : '';
+      let racker = '';
+      if (P.cash && !P.once) { const r = kassaRacker(G.S, P.cash); racker = r.all ? t('Räcker till allt som går att bygga just nu', 'Enough for everything you can build right now') : r.n ? t('Räcker till {n} utbyggnader i Bygg just nu', 'Enough for {n} upgrades in Build right now', { n: r.n }) : ''; }
+      return `<div class="rad" id="bu-${k}" style="${focus === k ? 'background:rgba(246,208,80,.45)' : ''}${k === 'allt' ? ';padding:10px 4px' : ''}"><span>${icon(P.icon, k === 'allt' ? 3 : 2)}</span><span class="txt"><b>${t(...P.name)} ${badge}</b><small>${t(...P.desc)}</small>${racker ? `<small class="upp">= ${racker}</small>` : ''}</span>${own ? `<b style="color:#4c8a36">✓ ${t('Ditt', 'Owned')}</b>` : `<button class="knapp gron liten" data-act="kop" data-k="${k}">${esc(priceText(k))}</button>`}</div>`;
     };
-    return (offerActive() ? `<div class="panel mork mitt" style="margin-bottom:6px">${icon('stjarna')} <b>${t('Erbjudande: Startpaketet + 5 000 extra', 'Offer: Starter Pack + 5,000 extra')}</b><br><small>${t('Gäller i', 'Ends in')} <span id="erbj-tid">${fmtLeft(offerLeft())}</span></small></div>` : '') +
-      ORDER.filter((k) => sold(k)).map(row).join('') +
+    // kassorna först när butiken öppnas från bollmynten eller från «Kassan räcker inte» (p2, p4)
+    const kas = ['kassa1', 'kassa2', 'kassa3'], ord = kassorForst ? [...kas, ...ORDER.filter((k) => !kas.includes(k))] : ORDER;
+    // erbjudandet har en egen köpknapp med priset, och siffrorna bryts aldrig mitt i (u10)
+    return (erbj ? `<div class="panel mork erbj"><span>${icon('stjarna', 2)}</span><span class="txt"><b>${t('Erbjudande: Startpaketet + {n} extra', 'Offer: Starter Pack + {n} extra', { n: `<span class="hel">${num(5000)}</span>` })}</b><small>${t('{n} i kassan och stjärnan Zlatko Kvarn', '{n} in the bank and the star Zlatko Kvarn', { n: `<span class="hel">${num(20000)}</span>` })}</small><small>${t('Gäller i', 'Ends in')} <span id="erbj-tid">${fmtLeft(offerLeft())}</span></small></span><button class="knapp gron" data-act="kop" data-k="starter" id="erbj-kop">${esc(priceText('starter'))}</button></div>` : '') +
+      ord.filter((k) => sold(k)).map(row).join('') +
       `<p class="mitt"><button class="knapp liten" data-act="aterstall">${t('Återställ köp', 'Restore purchases')}</button></p><p class="liten mitt">${t('Engångsköp och kassor – inga prenumerationer. Köpen följer ditt Apple-konto.', 'One-time purchases and purses – no subscriptions. Purchases follow your Apple account.')}</p>`;
   }, { name: 'butik', onClose: () => clearInterval(timer) });
+  if (focus && !kassorForst) requestAnimationFrame(() => $('#bu-' + focus)?.scrollIntoView?.({ block: 'nearest' }));
 }
 
 // ---------- Dagens gåva ----------
@@ -603,10 +812,14 @@ export function openGava(G) {
       toast(t('+{n} till kassan', '+{n} to the bank', { n: num(p.kr) }) + (p.fans ? ' · ' + t('+{n} supportrar', '+{n} fans', { n: p.fans }) : '') + (p.rest ? ' · ' + t('laget utvilat', 'team rested') : ''));
       rerender(); refresh(G);
     };
-    const pv = preview(Date.now(), S.div), ready = giftReady(), ix = gv.ix % 7;
-    return `<p class="mitt">🔥 ${t('{n} dagar i rad', '{n} days in a row', { n: streakNow() })} ${pv.bonus ? `· +${Math.round(pv.bonus * 100)} %` : ''}</p>
-      <div class="dagskort">${CARDS.map((c, i) => { const taken = i < ix || (!ready && i === (ix + 6) % 7 && i === ix - 1); const now = i === ix; return `<div class="kort ${now && ready ? 'akt' : ''} ${i < ix ? 'tagen' : ''} ${i === 6 ? 'sjua' : ''}"><b>${t('Dag {n}', 'Day {n}', { n: i + 1 })}</b>${icon(c.kind === 'mystery' ? 'gava' : c.kind === 'big' ? 'pokal' : 'mynt')}<small>${c.kind === 'mystery' ? '?' : num(c.kr * ([6, 4, 2.6, 1.6, 1][S.div]))}</small></div>`; }).join('')}</div>
-      <p>${ready ? `<button class="knapp gron" id="gava-ta" data-act="ta" style="width:100%;min-height:56px">${icon('gava')} ${t('Ta emot {n}', 'Collect {n}', { n: num(pv.kr) })}</button>` : `<span class="tom" style="display:block">${t('Kom tillbaka i morgon för nästa gåva!', 'Come back tomorrow for the next gift!')}</span>`}</p>
+    const pv = preview(Date.now(), S.div), ready = giftReady(), ix = gv.ix % 7, sn = streakNow();
+    // sviten: «Första gåvan!» före den första, «1 dag i rad», annars «{n} dagar i rad»
+    const svit = sn === 0 && !gv.last ? t('Första gåvan!', 'Your first gift!') : sn === 1 ? t('1 dag i rad', '1 day in a row') : t('{n} dagar i rad', '{n} days in a row', { n: sn });
+    // korten i ett eget rutnät ovanför knappen (apprapporten u2): dagens med guldram, de tagna bleka med bock.
+    // Efter dagens gåva är kortet före ix det som togs i dag.
+    return `<p class="mitt">🔥 ${svit} ${pv.bonus && ready ? `· +${Math.round(pv.bonus * 100)} %` : ''}</p>
+      <div class="dagskort">${CARDS.map((c, i) => { const now = ready && i === ix; const taken = i < ix && (ix > 0); return `<div class="kort ${now ? 'akt' : ''} ${taken ? 'tagen' : ''} ${i === 6 ? 'sjua' : ''}"><b>${t('Dag {n}', 'Day {n}', { n: i + 1 })}</b>${icon(c.kind === 'mystery' ? 'gava' : c.kind === 'big' ? 'pokal' : 'mynt')}<small>${c.kind === 'mystery' ? '?' : num(c.kr * ([6, 4, 2.6, 1.6, 1][S.div]))}</small></div>`; }).join('')}</div>
+      <div class="gava-ta">${ready ? `<button class="knapp gron" id="gava-ta" data-act="ta" style="width:100%;min-height:56px">${icon('gava')} ${t('Ta emot {n}', 'Collect {n}', { n: num(pv.kr) })}</button>` : `<span class="tom" style="display:block">${t('Kom tillbaka i morgon för nästa gåva!', 'Come back tomorrow for the next gift!')}</span>`}</div>
       <p class="liten">${t('En missad dag tar inte bort något – bara bonusen för dagar i rad.', 'Missing a day loses nothing – only the streak bonus.')}</p>`;
   }, { name: 'gava' });
 }
@@ -686,29 +899,42 @@ export function welcomeBack(G) {
 }
 
 // ---------- matchen ----------
-const lastWord = { t: 0 };
+const lastWord = { t: 0, clr: 0 };
+const hx = (c) => '#' + ((c ?? 0x888888) >>> 0).toString(16).padStart(6, '0').slice(-6);
+// en liten tröja i lagets två färger (resultatrutan och matchtexterna)
+const trojf = (kit) => `<i class="trojf" style="--a:${hx(kit?.shirt)};--b:${hx(kit?.shirt2 ?? kit?.shirt)}"></i>`;
+// matchens fart sparas, så att den som alltid kör ×4 slipper trycka varje match (m13)
+const FART = 'pixelfc.fart';
+const sparadFart = () => { try { const v = +localStorage.getItem(FART); return [1, 2, 4].includes(v) ? v : 1; } catch { return 1; } };
+const fartHtml = (v) => `${icon('snabb', 1)}<span class="fartval">${[1, 2, 4].map((x) => `<i class="${x === v ? 'akt' : ''}">×${x}</i>`).join('')}</span>`;
 export function mountMatch(G) {
-  const { M } = G.match;
+  const { M, V } = G.match;
   closeSheet();
   const meta = M.meta;
   const root = ui();
   const home = meta.home;
+  // dräkterna som matchen faktiskt visar (bortalaget byter när färgerna liknar varandra)
+  G.match.kits = V?.kits || [M.teams[0].kit, MV.awayKit ? MV.awayKit(M.teams[0].kit, M.teams[1].kit) : M.teams[1].kit];
+  // resultatrutan i lagens färger, och ditt lag med klubbmärket och guld (u4, m4)
+  const rad = (mine, b) => `<span class="lag ${mine ? 'egen' : ''} ${b ? 'b' : ''}" ${mine ? 'id="m-min-lag"' : ''}>${trojf(G.match.kits[mine ? 0 : 1])}${mine ? crest(G.S.club.kit, G.S.club.crest, 1) : ''}<span class="lagn">${esc(mine ? G.S.club.name : meta.oppName)}</span></span>`;
+  if (V) V.speed = sparadFart();
   root.innerHTML = `
   <div id="mhud">
-    <div class="tavla"><span class="lagn">${esc(home ? G.S.club.name : meta.oppName)}</span><span class="res" id="m-res0">0</span><span class="min" id="m-min">1'</span>
-      <span class="lagn b">${esc(home ? meta.oppName : G.S.club.name)}</span><span class="res" id="m-res1">0</span></div>
+    <div class="tavla">${rad(home, false)}<span class="res" id="m-res0">0</span><span class="min" id="m-min">1'</span>
+      ${rad(!home, true)}<span class="res" id="m-res1">0</span></div>
   </div>
   <div id="kommentar">${meta.type === 'cup' ? t('Cupmatch!', 'Cup match!') + ' ' : ''}${t('Avspark!', 'Kick-off!')}</div>
   <div id="mbott">
     <button class="knapp" id="m-taktik" data-m="taktik">${icon('visselpipa', 1)} ${t('Taktik', 'Tactics')}</button>
-    <button class="knapp" id="m-fart" data-m="fart">${icon('snabb', 1)} <span>×1</span></button>
+    <button class="knapp" id="m-fart" data-m="fart" aria-label="${t('Fart', 'Speed')}">${fartHtml(V?.speed || 1)}</button>
     <button class="knapp" id="m-slut" data-m="slut">${t('Till slut', 'Skip')} ▶▶</button>
   </div>`;
   root.onclick = (e) => {
     const el = e.target.closest('[data-m]'); if (!el) return;
     play('click');
     const V = G.match?.V; if (!V) return;
-    if (el.dataset.m === 'fart') { V.speed = V.speed === 1 ? 2 : V.speed === 2 ? 4 : 1; el.querySelector('span').textContent = '×' + V.speed; }
+    // farten visar alla tre lägena med det valda markerat (u4)
+    if (el.dataset.m === 'fart') { V.speed = V.speed === 1 ? 2 : V.speed === 2 ? 4 : 1; el.innerHTML = fartHtml(V.speed); try { localStorage.setItem(FART, String(V.speed)); } catch { /* ok */ } }
     if (el.dataset.m === 'taktik') tacticsSheet(G, false);
     if (el.dataset.m === 'slut') {
       // räkna fram resten (samma motor, samma resultat som om man tittat)
@@ -746,15 +972,26 @@ function tacticsSheet(G, half) {
     };
     acts.vidare = () => closeSheet();
     const st = M.stats;
+    // ett tips i halvtid (m6): vad spelaren kan göra, vem som är tröttast och vad betyget betyder
+    let tips = '';
+    if (half) {
+      const [a, b] = M.score;
+      const mine = M.pl.filter((q) => q.team === 0), trott = mine.slice().sort((x, y) => (x.p.fit ?? 1) - (y.p.fit ?? 1))[0];
+      const rad1 = a < b ? t('Ligger du under? Prova Anfall och byt in en pigg spelare.', 'Behind? Try Attack and bring on a fresh player.')
+        : a > b ? t('Du leder! Försvar gör det svårare för dem att komma ikapp.', 'You are ahead! Defend makes it harder for them to catch up.')
+        : st[0].shots < st[1].shots ? t('Oavgjort, men de skjuter mer. Prova Anfall för fler egna skott.', 'Level, but they shoot more. Try Attack for more shots of your own.')
+        : t('Oavgjort. Behåll taktiken eller prova Anfall för fler skott.', 'Level. Keep the tactics or try Attack for more shots.');
+      const rad2 = trott && (trott.p.fit ?? 1) < 0.75 && M.subsLeft[0] > 0 ? ' ' + t('{n} är tröttast (kortast stapel).', '{n} is the most tired (shortest bar).', { n: esc(shortName(trott.p)) }) : '';
+      tips = `<div class="tips">${icon('visselpipa', 1)} <span><b>${rad1}</b>${rad2}<small>${t('Betyget: 6 är en vanlig insats, 7 eller mer är bra.', 'Rating: 6 is an average game, 7 or more is good.')}</small></span></div>`;
+    }
     const onPitch = new Set(M.pl.filter((s) => s.team === 0).map((s) => s.p.id));
     const bench = S.squad.filter((p) => !onPitch.has(p.id) && !(M.subbed || []).includes(p.id) && !me.used?.has(p.id) && !M.off.some((o) => o.p.id === p.id) && !G0.unavailable(p)).sort((a, b) => ovr(b) - ovr(a));
-    return (half ? `<p class="mitt stor">${M.score[0]}–${M.score[1]}</p><p class="mitt liten">${t('Skott {a}–{b} · på mål {c}–{d}', 'Shots {a}–{b} · on target {c}–{d}', { a: st[0].shots, b: st[1].shots, c: st[0].onT, d: st[1].onT })}</p><p class="mitt liten">${t('Frisparkar {a}–{b}', 'Fouls {a}–{b}', { a: st[0].fouls, b: st[1].fouls })} · ${KORT('y')} ${st[0].yellows}–${st[1].yellows}${st[0].reds + st[1].reds ? ` · ${KORT('r')} ${st[0].reds}–${st[1].reds}` : ''}</p>` : '') +
-      `<div class="flikar">${['def', 'bal', 'att'].map((k) => `<button class="${me.tactic === k ? 'akt' : ''}" data-act="tac" data-t="${k}">${t(...TACN[k])}</button>`).join('')}</div>` +
-      `<p class="liten" style="margin:2px 0">${t('Tacklingar', 'Tackling')}</p><div class="flikar">${['safe', 'norm', 'hard'].map((k) => `<button class="${me.tackling === k ? 'akt' : ''}" data-act="tk" data-t="${k}">${t(...TKN[k])}</button>`).join('')}</div>` +
+    return tips + (half ? `<p class="mitt stor">${M.score[0]}–${M.score[1]}</p><p class="mitt liten">${t('Skott {a}–{b} · på mål {c}–{d}', 'Shots {a}–{b} · on target {c}–{d}', { a: st[0].shots, b: st[1].shots, c: st[0].onT, d: st[1].onT })}</p><p class="mitt liten">${t('Frisparkar {a}–{b}', 'Fouls {a}–{b}', { a: st[0].fouls, b: st[1].fouls })} · ${KORT('y')} ${st[0].yellows}–${st[1].yellows}${st[0].reds + st[1].reds ? ` · ${KORT('r')} ${st[0].reds}–${st[1].reds}` : ''}</p>` : '') +
+      taktikVal(me.tactic, me.tackling) +
       (M.off.some((o) => o.team === 0) ? `<p class="liten fel">${KORT('r')} ${t('Laget spelar med {n} man.', 'The team is down to {n} players.', { n: M.pl.filter((q) => q.team === 0).length })}</p>` : '') +
       `
       <p><b>${t('Byten kvar: {n}', 'Subs left: {n}', { n: M.subsLeft[0] })}</b> <span class="liten">${out < 0 ? t('Tryck på en spelare som ska ut.', 'Tap a player to take off.') : t('Välj vem som ska in.', 'Choose who comes on.')}</span></p>` +
-      M.pl.filter((s) => s.team === 0).map((s) => `<div class="rad" data-act="ut" data-i="${s.i}" style="${out === s.i ? 'background:rgba(246,208,80,.5)' : ''}"><span class="pos ${s.slot.pos}">${posName(s.slot.pos)}</span><span class="txt"><b>${esc(shortName(s.p))}</b></span>${fitBar(s.p.fit)}<span class="ovr">${Math.round(s.rating * 10) / 10}</span></div>`).join('') +
+      kolHuvud(t('På planen', 'On the pitch')) + M.pl.filter((s) => s.team === 0).map((s) => `<div class="rad" data-act="ut" data-i="${s.i}" style="${out === s.i ? 'background:rgba(246,208,80,.5)' : ''}"><span class="pos ${s.slot.pos}">${posName(s.slot.pos)}</span><span class="txt"><b>${esc(shortName(s.p))}</b></span>${fitBar(s.p.fit)}<span class="ovr">${Math.round(s.rating * 10) / 10}</span></div>`).join('') +
       (out >= 0 && M.subsLeft[0] > 0 ? (() => { const sp = M.pl.find((q) => q.team === 0 && q.i === out)?.slot.pos; return `<p><b>${t('Bänken', 'Bench')}</b></p>` + bench.sort((a, b) => ovrAt(b, sp) - ovrAt(a, sp)).map((p) => `<div class="rad" data-act="in" data-id="${p.id}"><span class="pos ${p.pos}">${posName(p.pos)}</span><span class="txt"><b>${flag(p.nat)} ${esc(shortName(p))}</b>${p.pos !== sp ? `<small class="fel">⚠ ${t('som {b}: −{d} %', 'as {b}: −{d}%', { b: posLong(sp), d: Math.round((1 - posFit(p.pos, sp)) * 100) })}</small>` : ''}</span>${fitBar(p.fit ?? 1)}<span class="ovr ${p.pos !== sp ? 'rod' : ''}">${ovrAt(p, sp)}</span></div>`).join(''); })() : '') +
       `<p><button class="knapp gron" data-act="vidare" style="width:100%;min-height:52px">${icon('spela')} ${half ? t('Andra halvlek', 'Second half') : t('Fortsätt', 'Continue')}</button></p>`;
   }, { name: 'taktik', onClose: () => { if (G.match) { G.match.V.speed = prevSpeed || 1; if (half) M.pauseHalf = false; } } });
@@ -773,7 +1010,7 @@ export function matchEvent(G, e) {
   const myName = G.S.club.name, opp = M.meta.oppName;
   let txt = null, big = false, cls = '';
   switch (e.type) {
-    case 'goal': txt = e.own ? t('Självmål! {lag} gör mål', 'Own goal! {lag} score', { lag: mine ? myName : opp }) : t('MÅL! {n}', 'GOAL! {n}', { n: e.name || (mine ? myName : opp) }); big = true; play(mine ? 'cheer' : 'ooh'); if (mine) G.st8('mal'); break;
+    case 'goal': txt = e.own ? t('Självmål! {lag} gör mål', 'Own goal! {lag} score', { lag: mine ? myName : opp }) : t('MÅL för {lag}! {n}', 'GOAL for {lag}! {n}', { lag: mine ? myName : opp, n: e.name || '' }); big = true; play(mine ? 'cheer' : 'ooh'); if (mine) { G.st8('mal'); const r = $('#m-min-lag'); if (r) { r.classList.add('blink'); setTimeout(() => r.classList.remove('blink'), 2400); } } break;
     case 'shot': play('kick'); if (e.pen) { txt = t('{n} lägger straffen …', '{n} takes the penalty …', { n: e.name }); big = true; } else if (e.fk && e.outcome !== 'wall') { txt = t('{n} skjuter frisparken …', '{n} shoots the free kick …', { n: e.name }); } if (e.outcome === 'miss') { txt = t('{n} skjuter utanför', '{n} shoots wide', { n: e.name }); play('ooh', { delay: 0.4 }); } break;
     case 'save': txt = t('{n} räddar!', '{n} saves!', { n: e.name }); play('ooh'); break;
     case 'corner': txt = t('Hörna till {lag}', 'Corner to {lag}', { lag: mine ? myName : opp }); break;
@@ -797,7 +1034,11 @@ export function matchEvent(G, e) {
   if (!big && performance.now() - lastWord.t < 900 && !['half', 'end'].includes(e.type)) return;
   lastWord.t = performance.now() + (big ? 2000 : 0);
   const el = $('#kommentar'); if (!el) return;
-  el.textContent = txt; el.className = cls || (big ? 'mal' : '');
+  const lag = e.team === 0 || e.team === 1 ? e.team : -1;
+  el.innerHTML = (lag >= 0 && G.match.kits ? trojf(G.match.kits[lag]) : '') + esc(txt);
+  el.className = (cls || (big ? 'mal' : '')) + (lag === 0 ? ' egen' : lag === 1 ? ' deras' : '');
+  clearTimeout(lastWord.clr);
+  if (!['half', 'end'].includes(e.type)) lastWord.clr = setTimeout(() => { const k = $('#kommentar'); if (k) { k.innerHTML = ''; k.className = ''; } }, big ? 4000 : 3500);
 }
 export function matchFinal(G) { loop('publik_stor', 0); loop('publik_liten', 0); G.endMatch(); }
 
@@ -815,7 +1056,8 @@ export function matchReport(G, R) {
     acts.tab = (el) => { tab = el.dataset.t; play('click'); rerender(); };
     const money = R.money;
     const tabs = `<div class="flikar"><button id="rt-res" class="${tab === 'res' ? 'akt' : ''}" data-act="tab" data-t="res">${t('Resultat', 'Result')}</button><button id="rt-analys" class="${tab === 'analys' ? 'akt' : ''}" data-act="tab" data-t="analys">${t('Matchanalys', 'Match analysis')}</button></div>`;
-    const ok = `<p><button class="knapp gron" id="rapport-ok" data-act="ok" style="width:100%;min-height:52px">${t('Fortsätt', 'Continue')}</button></p>`;
+    // Fortsätt står fast längst ner, även efter alla spelare i Matchanalys (u9)
+    const ok = `<div class="fot"><button class="knapp gron" id="rapport-ok" data-act="ok" style="width:100%;min-height:52px">${t('Fortsätt', 'Continue')}</button></div>`;
     if (tab === 'analys') return tabs + matchAnalysis(S, R) + ok;
     return tabs + `<p class="mitt stor">${esc(R.home ? S.club.name : R.oppName)} ${sc[0]}–${sc[1]} ${esc(R.home ? R.oppName : S.club.name)}</p>
       <div class="mal-lista">${goals.map((e) => `<div class="rad" style="padding:3px 4px">${icon('boll', 1)} <span class="txt">${e.min}' ${esc(e.name || '')}</span><small>${e.team === 0 ? esc(S.club.name) : esc(R.oppName)}</small></div>`).join('') || `<p class="tom">${t('Inga mål', 'No goals')}</p>`}</div>
@@ -826,7 +1068,7 @@ export function matchReport(G, R) {
       ${mvpP ? `<div class="rad"><span>${icon('stjarna')}</span><span class="txt"><b>${t('Matchens lirare: {n}', 'Player of the match: {n}', { n: esc(fullName(mvpP)) })}</b><small>${t('Betyg {r}', 'Rating {r}', { r: mvp.rating })}</small></span></div>` : ''}
       ${R.type === 'cup' ? `<p class="mitt"><b>${R.cupWon ? t('CUPMÄSTARE!', 'CUP WINNERS!') : R.cupThrough ? t('Vidare i cupen!', 'Through in the cup!') : t('Utslagna ur cupen', 'Out of the cup')}</b></p>` : `<p class="mitt">${t('{d}: {p} plats', '{d}: {p} place', { d: divName(S.div), p: ordinal(R.pos) })}</p>`}
       <div class="panel" style="margin:4px 0">
-        ${R.attendance != null ? `<div class="rad" style="padding:2px 4px"><span class="txt">${t('Biljetter ({n} åskådare)', 'Tickets ({n} fans)', { n: num(R.attendance) })}</span><b>+${num(money.ticket)}</b></div>` : ''}
+        ${R.attendance != null ? `<div class="rad" style="padding:2px 4px"><span class="txt">${t('Biljetter ({n} åskådare)', 'Tickets ({n} fans)', { n: num(R.attendance) })}</span><b>+${num(money.ticket)}</b></div>` : `<div class="rad" style="padding:2px 4px"><span class="txt">${t('Biljetter', 'Tickets')}<small>${t('Bortamatch: biljetterna går till hemmalaget.', 'Away game: the ticket money goes to the home team.')}</small></span><b>0</b></div>`}
         ${money.kiosk ? `<div class="rad" style="padding:2px 4px"><span class="txt">${t('Kiosken', 'Kiosk')}</span><b>+${num(money.kiosk)}</b></div>` : ''}
         ${money.prize ? `<div class="rad" style="padding:2px 4px"><span class="txt">${t('Prispengar', 'Prize money')}</span><b>+${num(money.prize)}</b></div>` : ''}
         <div class="rad" style="padding:2px 4px"><span class="txt">${t('Löner', 'Wages')}</span><b style="color:#c23e3a">−${num(money.wages)}</b></div>
@@ -840,6 +1082,18 @@ export function matchReport(G, R) {
   play(R.win ? 'fanfare' : 'click');
 }
 // matchanalysen: lagen mot varandra (lyckade av alla försök) och vad varje egen spelare gjorde
+// en mening som sammanfattar matchen och ger ett skäl att ändra något (m8)
+function sammanfattning(R) {
+  const [a, b] = R.stats, opp = esc(R.oppName);
+  const merBoll = a.possPct >= 55, mindreBoll = a.possPct <= 45, flerSkott = a.shots > b.shots + 1, farreSkott = a.shots + 1 < b.shots;
+  if (a.yellows + a.reds * 2 >= 3) return t('Många kort för ditt lag. Prova Försiktiga tacklingar under Laget → Taktik.', 'Lots of cards for your team. Try Careful tackling under Team → Tactics.');
+  if (merBoll && farreSkott) return t('Ni hade mer av bollen men sköt färre skott. Prova Anfall.', 'You had more of the ball but fewer shots. Try Attack.');
+  if (merBoll && flerSkott) return t('Ni styrde matchen: mer boll och fler skott.', 'You ran the game: more of the ball and more shots.');
+  if (mindreBoll && flerSkott) return t('{l} hade mer av bollen, men ni skapade fler chanser.', '{l} had more of the ball, but you created more chances.', { l: opp });
+  if (farreSkott) return t('{l} sköt mer. Träna laget eller värva bättre spelare.', '{l} shot more. Train the team or sign better players.', { l: opp });
+  if (a.shots && a.onT / a.shots < 0.4) return t('Många skott gick utanför. Avslutsträning ger fler mål.', 'Many shots went wide. Shooting training gives more goals.');
+  return t('En jämn match. Avslutsträning ger fler mål.', 'An even match. Shooting training gives more goals.');
+}
 function matchAnalysis(S, R) {
   const [a, b] = R.stats, pct = (x, y) => (y ? Math.round((x / y) * 100) : 0);
   const bar = (x, y) => { const sum = x + y; const l = sum ? Math.round((x / sum) * 100) : 50; return `<div class="jmf-bar"><i style="width:${l}%"></i><i style="width:${100 - l}%"></i></div>`; };
@@ -850,7 +1104,9 @@ function matchAnalysis(S, R) {
   const rows = [
     row(t('Bollinnehav', 'Possession'), a.possPct, b.possPct, a.possPct + ' %', b.possPct + ' %'),
     row(t('Lyckade passningar', 'Completed passes'), a.passOk, b.passOk, of(a.passOk, a.passes), of(b.passOk, b.passes), `${pct(a.passOk, a.passes)} % – ${pct(b.passOk, b.passes)} %`),
-    row(t('Lyckade tacklingar', 'Successful tackles'), a.tklOk, b.tklOk, of(a.tklOk, a.tkl), of(b.tklOk, b.tkl)),
+    // tacklingsförsök = vunna + de gånger motståndaren dribblade förbi. Varje närkamp inom 2 m räknades förut som ett
+    // försök, så att bara 18 % såg lyckade ut (m8). Frisparkarna står på en egen rad.
+    row(t('Vunna tacklingar', 'Tackles won'), a.tklOk, b.tklOk, of(a.tklOk, a.tklOk + b.dribbles), of(b.tklOk, b.tklOk + a.dribbles)),
     row(t('Lyckade finter', 'Successful dribbles'), a.dribbles, b.dribbles, of(a.dribbles, a.drAtt), of(b.dribbles, b.drAtt)),
     row(t('Skott på mål', 'Shots on target'), a.onT, b.onT, of(a.onT, a.shots), of(b.onT, b.shots)),
     row(t('Frisparkar emot', 'Fouls'), a.fouls, b.fouls),
@@ -865,10 +1121,10 @@ function matchAnalysis(S, R) {
   const ps = ids.map((id) => S.squad.find((p) => p.id === id)).filter(Boolean).sort((p, q) => 'GDMF'.indexOf(p.pos[0]) - 'GDMF'.indexOf(q.pos[0]));
   const z = { pa: 0, pk: 0, ta: 0, tk: 0, da: 0, dk: 0, sa: 0, so: 0 };
   const cell = (ok, n) => (n ? `${ok}/${n}` : '–');
-  const table = `<table class="tabell analys"><tr><th></th><th>${t('Pass', 'Pass')}</th><th>${t('Tackl.', 'Tackl.')}</th><th>${t('Finter', 'Dribb.')}</th><th>${t('Skott', 'Shots')}</th><th>${t('Betyg', 'Rating')}</th></tr>` +
-    ps.map((p) => { const x = an[p.id] || z; return `<tr><td class="namn">${esc(shortName(p))}</td><td>${cell(x.pk, x.pa)}</td><td>${cell(x.tk, x.ta)}</td><td>${cell(x.dk, x.da)}</td><td>${cell(x.so, x.sa)}</td><td>${rat[p.id] != null ? rat[p.id] : '–'}</td></tr>`; }).join('') + '</table>';
-  return `<p class="liten mitt" style="margin:0 0 4px">${t('Lyckade av alla försök', 'Successful out of all attempts')}</p>${lag}${rows}
-    <h3 style="margin:8px 0 2px">${t('Dina spelare', 'Your players')}</h3><p class="liten" style="margin:0 0 2px">${t('Skott = på mål av alla skott.', 'Shots = on target out of all shots.')}</p>${table}`;
+  const table = `<table class="tabell analys"><tr><th></th><th>${t('Pass', 'Pass')}</th><th>${t('Vunna', 'Won')}</th><th>${t('Finter', 'Dribb.')}</th><th>${t('Skott', 'Shots')}</th><th>${t('Betyg', 'Rating')}</th></tr>` +
+    ps.map((p) => { const x = an[p.id] || z; return `<tr><td class="namn">${esc(shortName(p))}</td><td>${cell(x.pk, x.pa)}</td><td>${x.tk || '–'}</td><td>${cell(x.dk, x.da)}</td><td>${cell(x.so, x.sa)}</td><td>${rat[p.id] != null ? rat[p.id] : '–'}</td></tr>`; }).join('') + '</table>';
+  return `<div class="tips">${icon('stjarna', 1)} <span><b>${sammanfattning(R)}</b></span></div><p class="liten mitt" style="margin:0 0 4px">${t('Lyckade av alla försök', 'Successful out of all attempts')}</p>${lag}${rows}
+    <h3 style="margin:8px 0 2px">${t('Dina spelare', 'Your players')}</h3><p class="liten" style="margin:0 0 2px">${t('Skott = på mål av alla skott. Vunna = vunna tacklingar.', 'Shots = on target out of all shots. Won = tackles won.')}</p>${table}`;
 }
 // efter matchrapporten: landslaget, notisfrågan, erbjudandet, säsongsslutet – högst en ruta i taget
 function afterReport(G, R) {
@@ -877,7 +1133,8 @@ function afterReport(G, R) {
     const n = G0.nearCallup(S, 1)[0]; if (n) toast(t('Landslagsuppehåll. Närmast landslaget: {n} ({o} av {g})', 'International break. Closest to the national team: {n} ({o} of {g})', { n: shortName(n.p), o: n.o, g: n.line })); }
   // efter första vinsten: spelets egen fråga om notiser (sedan Apples ruta)
   if (G.notisAsk) { G.notisAsk = false; setTimeout(() => notisAskSheet(G), 200); return; }
-  if (maybeOffer(S)) { setTimeout(() => openShop(G, 'starter', 'erbjudande'), 200); return; }
+  // erbjudandet kommer efter en vinst, aldrig direkt efter en förlust eller ett cuputtåg (m14)
+  if (R.win && maybeOffer(S)) { setTimeout(() => openShop(G, 'starter', 'erbjudande'), 200); return; }
   if (G0.nextMatch(S).type === 'seasonEnd') setTimeout(() => seasonEnd(G), 200);
 }
 // landslaget kallar: spelarna som är bland de bästa i sina länder
@@ -907,7 +1164,9 @@ function notisAskSheet(G) {
 export function seasonEnd(G) {
   const S = G.S;
   if (G0.nextMatch(S).type !== 'seasonEnd') return;
-  const before = divName(S.div);
+  const before = divName(S.div), div0 = S.div;
+  // slutställningen måste tas innan endSeason nollar tabellen (u8)
+  const slut = G0.sortedTable(S).map((x) => ({ ...x, name: G0.teamById(S, x.id)?.name ?? '?' }));
   const r = G0.endSeason(S);
   G.persist();
   if (r.up) { G.st8('uppflyttning'); G.happy('uppflyttning'); }
@@ -918,8 +1177,14 @@ export function seasonEnd(G) {
       ${r.up ? `<p><b>${t('Nästa säsong spelar ni i {d}!', 'Next season you play in {d}!', { d: divName(S.div) })}</b></p>` : r.down ? `<p>${t('Nästa säsong: {d}. Kom igen!', 'Next season: {d}. Come on!', { d: divName(S.div) })}</p>` : ''}
       <p>${icon('mynt')} ${t('Säsongsbelöning {n}', 'Season reward {n}', { n: num(r.reward) })}</p>
       ${r.retired.length ? `<p class="liten">${t('Slutar: {n}', 'Retiring: {n}', { n: esc(r.retired.join(', ')) })}</p>` : ''}
-      <p class="liten">${t('Alla spelare är ett år äldre. Unga blir bättre, äldre tappar lite.', 'Everyone is a year older. The young improve, the old lose a little.')}</p>
-      <button class="knapp gron" data-act="ok" style="width:100%;min-height:52px">${t('Starta säsong {n}', 'Start season {n}', { n: S.season })}</button></div>`;
+      <p class="liten">${t('Alla spelare är ett år äldre. Unga blir bättre, äldre tappar lite.', 'Everyone is a year older. The young improve, the old lose a little.')}</p></div>
+      <p class="rubrik">${t('Slutställning', 'Final table')}</p>
+      <table class="tabell slut"><tr><th>#</th><th style="text-align:left">${t('Lag', 'Team')}</th><th>${t('+/-', 'GD')}</th><th>${t('P', 'Pts')}</th></tr>` +
+      slut.map((x, i) => `<tr class="${x.id === 'me' ? 'jag' : ''} ${i < 2 && div0 > 0 ? 'upp' : ''} ${i === slut.length - 1 && div0 < 4 ? 'ner' : ''}"><td>${i + 1}</td><td class="lag">${esc(x.name)}</td><td>${x.gf - x.ga > 0 ? '+' : ''}${x.gf - x.ga}</td><td><b>${x.pts}</b></td></tr>`).join('') + `</table>
+      <div class="panel nasta"><p class="rubrik">${t('Nästa säsong', 'Next season')}</p><p>${S.div > 0
+        ? (r.up || r.down ? t('{d}. Topp 2 går upp till {u} och får {b}.', '{d}. The top 2 go up to {u} and get {b}.', { d: divName(S.div), u: divName(S.div - 1), b: num(DIVS[S.div].promo) }) : t('{d} igen. Topp 2 går upp till {u} och får {b}.', '{d} again. The top 2 go up to {u} and get {b}.', { d: divName(S.div), u: divName(S.div - 1), b: num(DIVS[S.div].promo) }))
+        : t('{d}. Vinn Pixelligan!', '{d}. Win the Pixel League!', { d: divName(S.div) })} ${t('Lagens styrka ca {s}.', 'Team strength ~{s}.', { s: DIVS[S.div].lvl })}</p></div>
+      <div class="fot"><button class="knapp gron" data-act="ok" style="width:100%;min-height:52px">${t('Starta säsong {n}', 'Start season {n}', { n: S.season })}</button></div>`;
   }, { name: 'sasong' });
   play(r.up ? 'fanfare' : 'click');
 }

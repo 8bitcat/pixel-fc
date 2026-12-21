@@ -18,13 +18,19 @@ const STEPS = [
   { text: () => t('Välkommen till {k}! Du tar över en liten byklubb på en lerig äng. Målet: Pixelligan. Jag visar hur det går till.', 'Welcome to {k}! You take over a tiny village club on a muddy meadow. The goal: the Pixel League. I will show you how.', { k: G.S.club.name }), next: true },
   { target: '#f-laget', text: () => t('Tryck på Laget för att se dina spelare.', 'Tap Team to see your players.'), done: () => !!$('#lt-trupp') },
   { target: '#lt-elva', text: () => t('Tryck på Uppställning.', 'Tap Line-up.'), done: () => !!$('#lt-elva.akt') },
-  { target: '#ark .stang', text: () => t('Bästa elvan är redan vald. Stäng och spela din första match!', 'Your best XI is already picked. Close and play your first match!'), done: () => !$('#ark.oppen') },
+  // m3: guiden förklarar betyget och konditionen innan första matchen
+  { target: '#ark .stang', text: () => t('Här står elvan. Siffran är spelarens betyg och stapeln konditionen. Bästa elvan är redan vald, så stäng och spela din första match!', "Here is your XI. The number is the player's rating and the bar is fitness. Your best XI is already picked, so close and play your first match!"), done: () => !$('#ark.oppen') },
   { target: '#spela', text: () => t('Tryck på Spela match.', 'Tap Play match.'), done: () => G.scene === 'match' },
-  { text: () => t('Här ser du matchen! Ditt lag anfaller uppåt. ×1/×2/×4 ändrar farten, Taktik låter dig byta spelare.', 'Here is the match! Your team attacks upwards. ×1/×2/×4 changes speed, Tactics lets you make subs.'), next: true, inMatch: true },
+  // m4: vilket lag som är ditt (klubbmärket i resultatrutan)
+  { text: () => t('Här ser du matchen! Ditt lag har klubbmärket i resultatrutan och anfaller uppåt. ×1 ×2 ×4 ändrar farten, Taktik låter dig byta spelare.', 'Here is the match! Your team has the club badge in the score box and attacks upwards. ×1 ×2 ×4 changes the speed, Tactics lets you make subs.'), next: true, inMatch: true },
   { wait: true, done: () => G.scene === 'klubb' && !$('#ark.oppen') && G.S.stats.matches > 0 },
-  { target: '#f-bygg', text: () => t('Bygg din första läktare så kommer fler åskådare. Tryck på Bygg.', 'Build your first stand to draw more fans. Tap Build.'), done: () => !!$('#by-lang') || G.S.buildings.lang > 0, before: () => { if (G.S.cash < 600 && G.S.buildings.lang === 0) { G.S.cash = 600; G.persist(); } } },
+  { target: '#f-bygg', text: () => t('Bygg din första läktare så kommer fler åskådare, och du tjänar mer på hemmamatcherna. Tryck på Bygg.', 'Build your first stand to draw more fans and earn more from home games. Tap Build.'), done: () => !!$('#by-lang') || G.S.buildings.lang > 0, before: () => { if (G.S.cash < 600 && G.S.buildings.lang === 0) { G.S.cash = 600; G.persist(); } } },
   { target: '#by-lang', text: () => t('Tryck på Långsidestribun för att bygga den.', 'Tap Main Stand to build it.'), done: () => G.S.buildings.lang > 0, before: () => { if (G.S.cash < 600 && G.S.buildings.lang === 0) { G.S.cash = 600; G.persist(); } } },
   { target: '#ark .stang', text: () => t('Fler platser ger mer biljettpengar. Stäng och träna laget.', 'More seats mean more ticket money. Close and train the team.'), done: () => !$('#ark.oppen') },
+  // u11: byggnaderna och planen på ängen går att trycka på (genvägen till Bygg och Laget)
+  { text: () => t('Du kan också trycka direkt på en byggnad på ängen för att bygga ut den, och på planen för att se laget.', 'You can also tap a building on the meadow to upgrade it, and the pitch to see your team.'), next: true,
+    // har spelaren redan öppnat nästa ark (t.ex. Träning) hoppas tipset över, så att det aldrig stänger in arket
+    done: () => shownStep !== st.step && !!$('#ark.oppen') },
   { target: '#f-traning', text: () => t('Tryck på Träning.', 'Tap Training.'), done: () => !!$('#tr-avslut') || !!G.S.training },
   { target: '#tr-avslut', text: () => t('Välj Avslut – då gör laget fler mål.', 'Pick Shooting – your team will score more.'), done: () => !!G.S.training },
   { text: () => t('Träningen tar några minuter, och under tiden vilar laget. Spela nästa match när laget är piggt. Lycka till!', 'Training takes a few minutes, and the team rests meanwhile. Play the next match when they are fresh. Good luck!'), next: true },
@@ -52,6 +58,29 @@ function advance() {
   if (st.step >= STEPS.length) { finish(false); return; }
   check();
 }
+// var rutan ska stå (apprapporten u11): den får inte täcka det guiden pratar om.
+//  · ett ark är öppet: ovanför arket om det får plats (där syns bara ängen), annars längst ner eller längst upp på
+//    skärmen, på motsatt sida från knappen – aldrig mitt i arkets lista
+//  · knappen ligger på ängen (flikraden, Spela match): strax ovanför knappen, som förut
+//  · inget att peka på: ovanför arket om ett ark är öppet, annars en bit upp från botten
+function placeBox(ruta, tgt, r, y, h) {
+  const H = window.innerHeight, bh = ruta.offsetHeight || 130;
+  const safeT = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--safe-t')) || 0;
+  const blad = document.querySelector('#ark.oppen .blad');
+  const top = (px) => Object.assign(ruta.style, { top: Math.round(px) + 'px', bottom: 'auto' });
+  const bottom = (px) => Object.assign(ruta.style, { bottom: Math.round(px) + 'px', top: 'auto' });
+  if (blad && (!tgt || blad.contains(tgt))) {
+    const bt = blad.getBoundingClientRect().top;
+    // ovanför arket, men inte över handen som pekar på stängknappen
+    const room = (tgt ? Math.min(bt, y - 36) : bt) - safeT - 12;
+    if (room >= bh) { top(Math.max(safeT + 8, (tgt ? Math.min(bt, y - 36) : bt) - bh - 8)); return; }
+    if (!tgt) { top(safeT + 8); return; }
+    if (r.top < H / 2) bottom(8); else top(safeT + 8);
+    return;
+  }
+  if (!tgt) { bottom(Math.round(H * 0.32)); return; }
+  if (r.top < H * 0.45) top(Math.min(H - bh - 8, y + h + 40)); else bottom(Math.max(8, H - y + 40));
+}
 function layout(s) {
   const E = mount();
   E.classList.add('pa');
@@ -77,13 +106,12 @@ function layout(s) {
     Object.assign(walls[3].style, { left: x + w + 'px', top: y + 'px', width: Math.max(0, W - x - w) + 'px', height: h + 'px' });
     hand.style.display = ''; hand.src = iconUrl('pil_ner', 2);
     Object.assign(hand.style, { left: x + w / 2 - 16 + 'px', top: (r.top > 90 ? y - 34 : y + h + 2) + 'px', transform: r.top > 90 ? '' : 'rotate(180deg)' });
-    const below = r.top < H * 0.45;
-    Object.assign(ruta.style, below ? { top: Math.min(H - 150, y + h + 40) + 'px', bottom: 'auto' } : { bottom: Math.max(8, H - y + 40) + 'px', top: 'auto' });
+    placeBox(ruta, tgt, r, y, h);
   } else {
     hal.style.display = 'none'; hand.style.display = 'none';
     Object.assign(walls[0].style, { left: 0, top: 0, width: W + 'px', height: H + 'px' });
     for (const w of walls.slice(1)) w.style.width = '0px';
-    Object.assign(ruta.style, { top: 'auto', bottom: Math.round(H * 0.32) + 'px' });
+    placeBox(ruta, null);
   }
 }
 export function check() {
@@ -96,6 +124,8 @@ export function check() {
   if (!s.inMatch && G.scene === 'match') { hide(); return; }
   // knappen finns inte (än): vänta
   if (s.target && !document.querySelector(s.target)) { hide(); return; }
+  // en lapp eller en liten ruta syns: vänta tills den är borta, så att guidens text inte hamnar under den (m9)
+  if (!s.inMatch && (document.querySelector('#toast.syns') || document.querySelector('#ruta.oppen'))) { hide(); return; }
   // ett annat ark ligger över knappen (t.ex. notisfrågan efter första vinsten): vänta tills det är stängt
   const ark = document.querySelector('#ark.oppen');
   if (s.target && ark && !ark.contains(document.querySelector(s.target))) { hide(); return; }

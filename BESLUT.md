@@ -64,3 +64,30 @@
 - 2026-12-21 p1 Mät hela köpvägen (branch rapport/klubb): stats8.js bytt mot version 2 (sessioner per dag, kanal, fel). Köpen skickar kop_start, kop (pris och valuta från StoreKit, annars USD-reservpriset), kop_avbrutet, kop_vantar, kop_fel och aterstall; butiken skickar butik_oppnad med plats. Nya händelser: kassa_racker_inte (plats bygg_<byggnad> eller varva, från sim.js), sasong_klar (plats s1, s2 …) och match_overhoppad (plats = kvarten, m0–m75). Bara plats sparas av servern, därför ligger detaljen där. Kanalen TestFlight kräver Stats8Brygga i nästa bygge; tills dess räknas appen som App Store. Provat i Playwright med fångade anrop (inget nådde servern).
 - 2026-12-21 a11 Klubbskärmen lever: ny nivå växer fram nerifrån bakom en träställning med damm (2,2 s), först när Bygg-rutan är stängd. Bollmynten flyger från byggnaden som trycktes (kassaskåpsknappen: från alla som tjänar pengar) till kassan, som räknar upp. Kon är Drömgårdens ko (djur.js kopierad oförändrad) som betar, idisslar och går. Laget tränar bara när träning pågår (fem övningar, jublar när träningen är klar); utan träningsplan och med hallen på nivå 5 tränar det på stora planen. Träningsplanen bytte plats med parkeringen, så att knapparna i kanterna inte skymmer den.
 - 2026-12-21 u3 Klubbskärmen: kassaskåpet visar «Hämta» och beloppet, «+… till kassan» visas under kassan när mynten landar (inte över Spela match), en pixelpil vid klubbens namn (speglad på arabiska) och tipset «Tryck på en byggnad för att bygga ut den» de tre första gångerna efter guiden, borta efter första trycket på en byggnad. Bollmyntet saknas i knappen, eftersom en ikon i ×1 bryter 2×2-regeln.
+
+## 21 dec – rapportens skärmförslag byggda (gren rapport/skarmar, ingen ny version)
+- **u1/m2 Ny klubb:** klubbnamnet föreslås på spelarens språk (t.ex. Ängsby IF, SV Wiesental), knapparna Tillbaka/Nästa/Spara ligger fast längst ner (`.fot`), och valet i varje steg får guldram och ✓.
+- **u2 Dagens gåva:** visar «n dagar i rad», dagens kort lyser och tagna kort bockas av. Knappen Hämta ligger under korten.
+- **u4 Resultatrutan (min del):** mitt lag har klubbmärket och guld text, båda lagen har en liten tröjruta i sina färger, och raden blinkar vid mitt mål. Dräktbytet för bortalaget gör match-agenten (`MV.awayKit`, läses via namnrymd så att en saknad export inte kan bryta).
+- **u5 Laget:** Trupp delas i Elvan och Bänken med rubrikerna Kondition och Betyg. Uppställningen ritas som en liten plan, där ett tryck på en spelare visar de tre bästa ersättarna. «Bästa elvan» är en gul knapp. Taktik och tacklingar är valrutor med förklaring under, samma i matchen.
+- **u6 Spelarkortet:** Tillbaka, Döp om och Sälj ligger fast längst ner. Sälj frågar först (pris, «spelar i elvan», «din bästa MV/B/M/A», antal målvakter kvar).
+- **u7/m11 Värva:** ▲ «bättre än NN (betyg)» på spelare som slår den sämsta i elvan på samma plats, priset står på köpknappen, och efter köpet frågar en ruta om spelaren ska in i elvan.
+- **u8/m12 Tabellen och säsongsslutet:** bara min serie är utfälld i Serier (de andra är korta rader), «Nästa match: hemma/borta mot X» står på min serie, landslaget visas helt bara när någon är kallad eller nära. Säsongsslutet visar sluttabellen och en ruta om nästa säsong (serie, upp-platser, prispengar, lagens styrka).
+- **u9 Träningsresultat och matchrapport:** spelare som höjt sig står först med summering, decimaler visas när höjningen är liten, och «Träna igen» startar samma träning. Fortsätt ligger fast längst ner i rapporten.
+- **u10/p6 Butiken:** «Spara $X» på Allt räknas ur App Stores riktiga prissträngar, Startpaketet säger «Bäst för nya klubbar» och kassorna säger vad pengarna räcker till («Räcker till 11 utbyggnader»). Inga priser eller innehåll i befintliga köp är ändrade.
+- **u11 Guiden:** nytt förklaringssteg efter första bygget («du kan också trycka på en byggnad … och på planen»), 13 steg totalt. Har spelaren redan öppnat nästa ark hoppas steget över, så att det aldrig stänger in Träning. Rutan läggs ovanför ett öppet ark när den får plats, annars i motsatt kant.
+- **m3/m4/m7 Guidetexterna:** förklarar betyg och kondition, klubbmärket i resultatrutan och att läktaren ger mer på hemmamatcher.
+- **m5 Matchkommentaren:** lagets tröjruta före texten, guld för mitt lag, «MÅL för {lag}!», och texten försvinner efter 3,5 s (4 s vid mål och kort).
+- **m6 Halvtid:** en tipsruta efter ställning och skott, den tröttaste spelaren och vad betyget betyder.
+- **m8 Matchanalys:** en mening överst som sammanfattar matchen. Tacklingar visas som «vunna tacklingar»: vunna / (vunna + motståndarens lyckade finter), räknat i gränssnittet eftersom match.js tillhör match-agenten.
+- **m9 Guiden väntar** medan en lapp (toast) eller en liten fråga syns.
+- **m10 Trött lag:** «Under tiden» med genvägar till Värva (namnger en bättre spelare om det finns), Gåvan (om den är redo) och Träning (om ingen pågår).
+- **m13 Matchfarten:** ×1 ×2 ×4 syns på knappen med den valda markerad, och valet sparas (`pixelfc.fart`).
+- **m14 Erbjudandet efter match** visas bara efter vinst.
+- **m15 Ny säsong:** klubbraden visar «Serie · Ny säsong» innan första matchen.
+- **p2 Pengabrist:** saknas pengar för ett bygge, en spelare eller en värvning visas en ruta med den kassa som räcker, högst en gång per dag och först från tredje speltillfället. Annars den gamla lappen.
+- **p4 Myntraden:** myntrutan har ett grönt + och öppnar butiken med kassorna först.
+- **a12 Arken glider ner** och tonar ut när de stängs (200 ms).
+- **Rättat på vägen:** mitt lags rad i resultatrutan hade klassen `.min` som minuten redan använde, så raden hamnade i minutkolumnen. Den heter nu `.egen`. Minut och mål visas vänster till höger även på arabiska.
+- **Språk:** 81 nya texter på alla 13 språk, inlagda högst upp i varje språkfil (inte sist) så att sammanslagningen med de andra grenarna blir enkel. `node tools/i18n-lista.mjs`: 489/489 på alla språk.
+- `tools/prov.mjs` trycker Nästa på guidens förklaringssteg i en slinga i stället för en gång.
