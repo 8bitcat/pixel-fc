@@ -101,6 +101,7 @@ export default {
       if (url.pathname === '/test/liga/spela') return svar({ ok: true, matcher: await hub.testSpela(String(d.liga || '')) });
       if (url.pathname === '/test/sparr') return svar({ ok: true, nollstalld: await hub.nollstall() });
       if (url.pathname === '/test/pushlogg') return svar({ ok: true, logg: await hub.pushlogg() });
+      if (url.pathname === '/test/rapporter') return svar({ ok: true, rapporter: await hub.rapporter() });
       if (url.pathname === '/test/stada') return svar({ ok: true, borttagna: await hub.glom((Array.isArray(d.tokens) ? d.tokens : []).map(String).filter((t) => TOKEN_RE.test(t))) });
       return svar({ ok: false, fel: 'okänd adress' }, 404);
     }
@@ -159,6 +160,8 @@ export class Hub extends DurableObject {
     return r;
   }
   pushlogg() { return this.logg; }
+  // anmälda namn (App Store 1.2): de senaste 200, med om namnet redan är dolt
+  rapporter() { return this.sql.exec('SELECT r.fran, r.typ, r.mal, r.namn, r.t, (SELECT 1 FROM dolda d WHERE d.mal = r.mal) AS dolt FROM rapporter r ORDER BY r.t DESC LIMIT 200').toArray(); }
   nollstall() { nollstallSparr(); return true; }
   async testSpela(liga) { const n = await spelaOmgang(this, liga, Date.now()); await this.planera(); return n; }
   antal() { return this.sql.exec('SELECT COUNT(*) AS n FROM koder').one().n; }

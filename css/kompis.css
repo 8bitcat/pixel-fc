@@ -24,3 +24,5 @@
 
 /* en lång notis (t.ex. på tyska) bryts i stället för att gå utanför skärmen */
 #toast { white-space: normal; width: max-content; max-width: calc(100vw - 32px); text-align: center; }
+.tabell small.dator, .rad small.dator { display: inline; font-size: 10px; color: var(--ink2); background: rgba(124, 74, 42, .14); padding: 0 3px; margin-left: 2px; }
+.knapp[disabled] { opacity: .55; }

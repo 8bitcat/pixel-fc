@@ -9,21 +9,28 @@
 //   POST /liga/ny {kod, nyckel, namn}                      → {liga} – ny kompisliga med en kod, du är med
 //   POST /liga/ga-med {kod, nyckel, liga}                  → gå med (2–10 klubbar, innan ligan startar)
 //   POST /liga/lamna {kod, nyckel, liga}                   → lämna en liga som inte har startat
-//   POST /liga/starta {kod, nyckel, liga}                  → den som skapade ligan startar den (minst 2 klubbar):
+//   POST /liga/starta {kod, nyckel, liga}                  → den som skapade ligan startar den (färre än 8 klubbar = datorlag fyller):
 //                                                           spelschemat (dubbelmöte) görs och omgång 1 spelas direkt,
 //                                                           sedan en omgång om dagen kl. 18 i skaparens tid
 //   POST /liga/ny-sasong {kod, nyckel, liga}               → efter säsongen: ny säsong med samma klubbar (skaparen)
 //   POST /liga/visa {kod, nyckel, liga}                    → ligan: klubbarna, tabellen, alla omgångar och vinnarna
 //   POST /liga/mina {kod, nyckel}                          → ligorna klubben är med i
 //   POST /liga/match {kod, nyckel, liga, sasong, omg, i}   → {seed, hem, bort, mal, kontroll}: matchen att spela upp
+//   POST /klubb/rapport {kod, nyckel, mot?|liga?}          → anmäler ett klubbnamn eller liganamn (App Store 1.2). Två anmälare
+//                                                           = namnet döljs för alla (klubbens kod i stället)
+//   POST /klubb/blockera {kod, nyckel, mot, av?}           → blockerar en klubb: inga notiser och inga vänmatcher därifrån
+//   POST /test/rapporter {nyckel}                          → de senaste anmälningarna (TEST_NYCKEL)
+// Datorlag: en liga med färre än 8 klubbar fylls med datorlag när den startar. Den som går med senare tar över ett
+// datorlag (dess plats, poäng och matcher), och den som lämnar en pågående liga blir ett datorlag.
 //   POST /test/liga/spela {nyckel, liga}                   → spelar nästa omgång nu (TEST_NYCKEL)
 //   POST /test/pushlogg {nyckel}                           → de senaste pushförsöken (TEST_NYCKEL)
 // Inga konton och inga personuppgifter: klubbkoden, en slumpad nyckel (sparad som SHA-256), klubbens bild (namnet är
 // det enda fria textfältet, kontrollerat i js/game/kompis.js), pushkoden om spelaren har notiser på, språk och tidszon.
-import { validera, spelaKompis, ligaSeed, ligaSchema, ligaTabell, stadaNamn, KOD_RE, KODTECKEN, hash32 } from '../../js/game/kompis.js';
+import { validera, spelaKompis, ligaSeed, ligaSchema, ligaTabell, stadaNamn, fultNamn, datorBild, bildStyrka, KOD_RE, KODTECKEN, hash32 } from '../../js/game/kompis.js';
+import { ovr } from '../../js/game/data.js';
 
 const H = 3600e3, DAG = 24 * H;
-const MAXKLUBBAR = 10, LIGA_TIMME = 18;
+const MAXKLUBBAR = 10, LIGA_TIMME = 18, FYLL = 8, DOLJ_EFTER = 2;
 const TOKEN_RE = /^[0-9a-f]{64,200}$/i;
 const SPRAK = ['sv', 'en', 'da', 'nb', 'de', 'nl', 'fr', 'es', 'it', 'pl', 'tr', 'pt', 'ar', 'id', 'vi'];
 
@@ -61,7 +68,11 @@ export function kompisTabeller(sql) {
     CREATE TABLE IF NOT EXISTS matcher (liga TEXT NOT NULL, sasong INTEGER NOT NULL, omg INTEGER NOT NULL, i INTEGER NOT NULL, hem TEXT NOT NULL, bort TEXT NOT NULL,
       seed INTEGER NOT NULL, hbild TEXT, bbild TEXT, mh INTEGER, mb INTEGER, kontroll INTEGER, PRIMARY KEY (liga, sasong, omg, i));
     CREATE TABLE IF NOT EXISTS vinnare (liga TEXT NOT NULL, sasong INTEGER NOT NULL, kod TEXT NOT NULL, namn TEXT NOT NULL, PRIMARY KEY (liga, sasong));
-    CREATE TABLE IF NOT EXISTS meta (k TEXT PRIMARY KEY, v INTEGER);`);
+    CREATE TABLE IF NOT EXISTS meta (k TEXT PRIMARY KEY, v INTEGER);
+    CREATE TABLE IF NOT EXISTS rapporter (fran TEXT NOT NULL, typ TEXT NOT NULL, mal TEXT NOT NULL, namn TEXT, t INTEGER NOT NULL, PRIMARY KEY (fran, typ, mal));
+    CREATE TABLE IF NOT EXISTS dolda (mal TEXT PRIMARY KEY, typ TEXT NOT NULL, t INTEGER NOT NULL);
+    CREATE TABLE IF NOT EXISTS blockeringar (kod TEXT NOT NULL, mot TEXT NOT NULL, t INTEGER NOT NULL, PRIMARY KEY (kod, mot));
+    CREATE TABLE IF NOT EXISTS datorlag (kod TEXT PRIMARY KEY, liga TEXT NOT NULL, t INTEGER NOT NULL);`);
 }
 
 // ---------- hastighetssparren (i minnet: nollställs när objektet somnar, räcker mot gissning och spam) ----------
@@ -89,6 +100,30 @@ export function nastaTid(nu, tzMin) {
   return t;
 }
 
+// namnen som andra ser: fula och anmälda namn blir klubbens eller ligans kod
+const dold = (sql, mal) => sql.exec('SELECT 1 FROM dolda WHERE mal = ?', mal).toArray().length > 0;
+const klubbNamn = (sql, kod, namn) => (fultNamn(namn) || dold(sql, kod) ? 'FC ' + kod : namn);
+const arDator = (sql, kod) => sql.exec('SELECT 1 FROM datorlag WHERE kod = ?', kod).toArray().length > 0;
+const blockerad = (sql, kod, mot) => sql.exec('SELECT 1 FROM blockeringar WHERE kod = ? AND mot = ?', kod, mot).toArray().length > 0;
+// ett nytt datorlag i ligan runt styrkan niva. Klubbraden har ingen giltig nyckel, så ingen kan logga in som den.
+async function nyttDatorlag(sql, liga, niva, nat, nu, skip, tzMin) {
+  let kod = nyKod(); for (let i = 0; i < 20 && sql.exec('SELECT 1 FROM klubbar WHERE kod = ?', kod).toArray().length; i++) kod = nyKod();
+  const b = datorBild(hash32(liga + '|' + kod), niva, nat, skip);
+  const json = JSON.stringify(b), h = (await sha(json)).slice(0, 32);
+  sql.exec('INSERT OR IGNORE INTO bilder (hash, json) VALUES (?, ?)', h, json);
+  sql.exec('INSERT INTO klubbar (kod, nyckel, namn, bild, token, lang, tz, skapad, sedd) VALUES (?, ?, ?, ?, NULL, ?, ?, ?, ?)', kod, 'dator', b.name, h, 'en', tzMin, nu, nu);
+  sql.exec('INSERT INTO datorlag (kod, liga, t) VALUES (?, ?, ?)', kod, liga, nu);
+  return kod;
+}
+// byter en klubb mot en annan i hela ligan: platsen i listan, alla matcher (spelade och kommande) och vinnarraden
+function bytKlubb(sql, liga, fran, till) {
+  sql.exec('UPDATE medlemmar SET kod = ? WHERE liga = ? AND kod = ?', till, liga, fran);
+  sql.exec('UPDATE matcher SET hem = ? WHERE liga = ? AND hem = ?', till, liga, fran);
+  sql.exec('UPDATE matcher SET bort = ? WHERE liga = ? AND bort = ?', till, liga, fran);
+  sql.exec('UPDATE ligor SET agare = ? WHERE kod = ? AND agare = ?', till, liga, fran);
+}
+function taBortDator(sql, kod) { sql.exec('DELETE FROM datorlag WHERE kod = ?', kod); sql.exec('DELETE FROM klubbar WHERE kod = ? AND nyckel = ?', kod, 'dator'); }
+
 // ---------- anropen ----------
 export async function kompisAnrop(hub, vag, d, ip, nu = Date.now()) {
   const sql = hub.sql;
@@ -110,9 +145,10 @@ export async function kompisAnrop(hub, vag, d, ip, nu = Date.now()) {
   if (vag === '/klubb') {
     let b; try { b = validera(d.bild); } catch (e) { return fel('bild: ' + e.message); }
     const lang = SPRAK.includes(d.lang) ? d.lang : 'en', token = TOKEN_RE.test(String(d.token || '')) ? String(d.token) : null;
-    const h = await sparaBild(b);
     if (d.kod) {
       const k = await inloggad(); if (!k) return fel('fel kod eller nyckel', 403);
+      b.name = klubbNamn(sql, k.kod, b.name);
+      const h = await sparaBild(b);
       if (sparr('upp:' + k.kod, 30, H, nu)) return fel('för många uppladdningar', 429);
       sql.exec('UPDATE klubbar SET namn = ?, bild = ?, token = COALESCE(?, token), lang = ?, tz = ?, sedd = ? WHERE kod = ?', b.name, h, token,
         SPRAK.includes(d.lang) ? d.lang : k.lang, d.tz == null ? k.tz : tz(d.tz), nu, k.kod);
@@ -121,6 +157,8 @@ export async function kompisAnrop(hub, vag, d, ip, nu = Date.now()) {
     if (sparr('ny:' + ip, 6, H, nu)) return fel('för många nya klubbar', 429);
     let kod = nyKod(); for (let i = 0; i < 20 && klubb(kod); i++) kod = nyKod();
     const nyckel = nyNyckel();
+    b.name = klubbNamn(sql, kod, b.name);
+    const h = await sparaBild(b);
     sql.exec('INSERT INTO klubbar (kod, nyckel, namn, bild, token, lang, tz, skapad, sedd) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)', kod, await sha(nyckel), b.name, h, token, lang, tz(d.tz), nu, nu);
     return ok({ kod, nyckel });
   }
@@ -128,13 +166,37 @@ export async function kompisAnrop(hub, vag, d, ip, nu = Date.now()) {
     if (sparr('hamta:' + ip, 60, H, nu)) return fel('för många försök', 429);
     const kod = String(d.kod || ''); const k = KOD_RE.test(kod) && klubb(kod);
     if (!k) { if (sparr('miss:' + ip, 15, H, nu)) return fel('för många försök', 429); return fel('okänd kod', 404); }
-    return ok({ kod, namn: k.namn, bild: bild(k.bild) });
+    const nm = klubbNamn(sql, kod, k.namn);
+    return ok({ kod, namn: nm, bild: { ...bild(k.bild), name: nm } });
   }
 
   // allt nedan kräver klubbens kod och nyckel
   const jag = await inloggad();
   if (!jag) return fel('fel kod eller nyckel', 403);
   sql.exec('UPDATE klubbar SET sedd = ? WHERE kod = ?', nu, jag.kod);
+
+  if (vag === '/klubb/rapport') {
+    if (sparr('rapport:' + jag.kod, 20, DAG, nu)) return fel('för många anmälningar', 429);
+    const typ = d.liga ? 'liga' : 'klubb', mal = String(d.liga || d.mot || '');
+    const rad = KOD_RE.test(mal) && (typ === 'liga' ? sql.exec('SELECT namn FROM ligor WHERE kod = ?', mal) : sql.exec('SELECT namn FROM klubbar WHERE kod = ?', mal)).toArray()[0];
+    if (!rad || mal === jag.kod) return fel('okänd kod', 404);
+    sql.exec('INSERT OR IGNORE INTO rapporter (fran, typ, mal, namn, t) VALUES (?, ?, ?, ?, ?)', jag.kod, typ, mal, rad.namn, nu);
+    const n = sql.exec('SELECT COUNT(*) AS n FROM rapporter WHERE typ = ? AND mal = ?', typ, mal).one().n;
+    let doljt = false;
+    if (n >= DOLJ_EFTER && !dold(sql, mal)) {
+      sql.exec('INSERT OR IGNORE INTO dolda (mal, typ, t) VALUES (?, ?, ?)', mal, typ, nu);
+      if (typ === 'liga') sql.exec('UPDATE ligor SET namn = ? WHERE kod = ?', 'Liga ' + mal, mal);
+      else { sql.exec('UPDATE klubbar SET namn = ? WHERE kod = ?', 'FC ' + mal, mal); sql.exec('UPDATE vinnare SET namn = ? WHERE kod = ?', 'FC ' + mal, mal); }
+      doljt = true;
+    }
+    return ok({ doljt });
+  }
+  if (vag === '/klubb/blockera') {
+    const mot = String(d.mot || ''); if (!KOD_RE.test(mot) || mot === jag.kod) return fel('okänd kod', 404);
+    if (d.av) sql.exec('DELETE FROM blockeringar WHERE kod = ? AND mot = ?', jag.kod, mot);
+    else if (sql.exec('SELECT COUNT(*) AS n FROM blockeringar WHERE kod = ?', jag.kod).one().n < 500) sql.exec('INSERT OR IGNORE INTO blockeringar (kod, mot, t) VALUES (?, ?, ?)', jag.kod, mot, nu);
+    return ok();
+  }
 
   if (vag === '/van/resultat') {
     const mot = String(d.mot || ''); const v = KOD_RE.test(mot) && mot !== jag.kod && klubb(mot);
@@ -145,7 +207,7 @@ export async function kompisAnrop(hub, vag, d, ip, nu = Date.now()) {
     sql.exec('INSERT INTO vanmatcher (fran, till, mf, mt, t) VALUES (?, ?, ?, ?, ?)', jag.kod, mot, mal[0], mal[1], nu);
     // en push per vän och tionde minut (så att tio matcher i rad inte blir tio notiser)
     let push = false;
-    if (v.token && !sparr(`vpush:${jag.kod}:${mot}`, 1, 10 * 60e3, nu)) {
+    if (v.token && !blockerad(sql, mot, jag.kod) && !sparr(`vpush:${jag.kod}:${mot}`, 1, 10 * 60e3, nu)) {
       const [y, x] = mal, k = x > y ? 'vv' : x < y ? 'vf' : 'vo';
       await hub.push(v.token, pushText(v.lang, k, { lag: jag.namn, x, y }), 'van', { kod: jag.kod });
       push = true;
@@ -154,12 +216,13 @@ export async function kompisAnrop(hub, vag, d, ip, nu = Date.now()) {
   }
   if (vag === '/van/lista') {
     const rader = sql.exec(`SELECT v.fran, v.till, v.mf, v.mt, v.t, a.namn AS fnamn, b.namn AS tnamn FROM vanmatcher v
-      LEFT JOIN klubbar a ON a.kod = v.fran LEFT JOIN klubbar b ON b.kod = v.till WHERE v.till = ? OR v.fran = ? ORDER BY v.t DESC LIMIT 20`, jag.kod, jag.kod).toArray();
-    return ok({ matcher: rader.map((r) => ({ fran: r.fran, till: r.till, franNamn: r.fnamn || '?', tillNamn: r.tnamn || '?', mal: [r.mf, r.mt], t: r.t })) });
+      LEFT JOIN klubbar a ON a.kod = v.fran LEFT JOIN klubbar b ON b.kod = v.till WHERE (v.till = ? OR v.fran = ?) AND v.fran NOT IN (SELECT mot FROM blockeringar WHERE kod = ?) ORDER BY v.t DESC LIMIT 20`, jag.kod, jag.kod, jag.kod).toArray();
+    return ok({ matcher: rader.map((r) => ({ fran: r.fran, till: r.till, franNamn: r.fnamn ? klubbNamn(sql, r.fran, r.fnamn) : '?', tillNamn: r.tnamn ? klubbNamn(sql, r.till, r.tnamn) : '?', mal: [r.mf, r.mt], t: r.t })) });
   }
 
   if (vag === '/liga/ny') {
     const namn = stadaNamn(d.namn, 24); if (!namn) return fel('namn');
+    if (fultNamn(namn)) return fel('fult namn', 422);
     if (sparr('ligany:' + jag.kod, 6, DAG, nu)) return fel('för många ligor', 429);
     if (sql.exec('SELECT COUNT(*) AS n FROM medlemmar WHERE kod = ?', jag.kod).one().n >= 10) return fel('du är med i 10 ligor redan');
     let kod = nyKod(); for (let i = 0; i < 20 && ligaRad(kod); i++) kod = nyKod();
@@ -179,9 +242,21 @@ export async function kompisAnrop(hub, vag, d, ip, nu = Date.now()) {
   if (vag === '/liga/ga-med') {
     if (sparr('gamed:' + ip, 30, H, nu)) return fel('för många försök', 429);
     if (medlem(L.kod, jag.kod)) return ok({ liga: L.kod, redan: true });
+    if (sql.exec('SELECT COUNT(*) AS n FROM medlemmar WHERE kod = ?', jag.kod).one().n >= 10) return fel('du är med i 10 ligor redan');
+    const dator = sql.exec('SELECT d.kod FROM datorlag d JOIN medlemmar m ON m.liga = d.liga AND m.kod = d.kod WHERE d.liga = ?', L.kod).toArray().map((r) => r.kod);
+    if (L.status !== 'vantar' && dator.length) {
+      const ta = String(d.ta || '');
+      if (!dator.includes(ta)) {
+        // spelaren väljer vilket datorlag hen tar över: lagen med plats och poäng
+        const tab = ligaTabell(medlemKoder(L.kod), sql.exec('SELECT hem, bort, mh, mb FROM matcher WHERE liga = ? AND sasong = ?', L.kod, L.sasong).toArray());
+        return ok({ liga: L.kod, namn: L.namn, valj: dator.map((k) => { const r = klubb(k), b = bild(r.bild), i = tab.findIndex((x) => x.kod === k); return { kod: k, namn: r.namn, kit: b.kit, crest: b.crest, plats: i + 1, pts: tab[i]?.pts || 0, p: tab[i]?.p || 0 }; }) });
+      }
+      bytKlubb(sql, L.kod, ta, jag.kod); taBortDator(sql, ta);
+      sql.exec('UPDATE ligor SET andrad = ? WHERE kod = ?', nu, L.kod);
+      return ok({ liga: L.kod, tog: ta });
+    }
     if (L.status === 'pagar') return fel('ligan har redan startat', 409);
     if (medlemKoder(L.kod).length >= MAXKLUBBAR) return fel('ligan är full', 409);
-    if (sql.exec('SELECT COUNT(*) AS n FROM medlemmar WHERE kod = ?', jag.kod).one().n >= 10) return fel('du är med i 10 ligor redan');
     sql.exec('INSERT INTO medlemmar (liga, kod, t) VALUES (?, ?, ?)', L.kod, jag.kod, nu);
     sql.exec('UPDATE ligor SET andrad = ? WHERE kod = ?', nu, L.kod);
     return ok({ liga: L.kod });
@@ -189,9 +264,17 @@ export async function kompisAnrop(hub, vag, d, ip, nu = Date.now()) {
   if (!medlem(L.kod, jag.kod)) return fel('du är inte med i ligan', 403);
 
   if (vag === '/liga/lamna') {
-    if (L.status === 'pagar') return fel('ligan pågår', 409);
+    const manniskor = medlemKoder(L.kod).filter((k) => k !== jag.kod && !arDator(sql, k));
+    if (!manniskor.length) { taBortLiga(sql, L.kod); return ok(); }
+    if (L.status !== 'vantar') {
+      // platsen, poängen och matcherna går till ett nytt datorlag med samma styrka
+      const ny = await nyttDatorlag(sql, L.kod, bildStyrka(bild(jag.bild), ovr), bild(jag.bild).nat, nu, [], L.tz);
+      bytKlubb(sql, L.kod, jag.kod, ny);
+      if (agare) sql.exec('UPDATE ligor SET agare = ? WHERE kod = ?', manniskor[0], L.kod);
+      return ok();
+    }
     sql.exec('DELETE FROM medlemmar WHERE liga = ? AND kod = ?', L.kod, jag.kod);
-    const kvar = medlemKoder(L.kod);
+    const kvar = manniskor;
     if (!kvar.length) taBortLiga(sql, L.kod);
     else if (agare) sql.exec('UPDATE ligor SET agare = ? WHERE kod = ?', kvar[0], L.kod);   // nästa klubb tar över
     return ok();
@@ -199,8 +282,13 @@ export async function kompisAnrop(hub, vag, d, ip, nu = Date.now()) {
   if (vag === '/liga/starta' || vag === '/liga/ny-sasong') {
     if (!agare) return fel('bara den som skapade ligan kan starta den', 403);
     if (L.status === 'pagar') return fel('ligan pågår redan', 409);
-    const koder = medlemKoder(L.kod);
-    if (koder.length < 2) return fel('minst 2 klubbar', 409);
+    let koder = medlemKoder(L.kod);
+    if (koder.length < FYLL) {
+      const bilder = koder.map((k) => bild(klubb(k).bild)), niva = Math.round(bilder.reduce((a, b) => a + bildStyrka(b, ovr), 0) / bilder.length);
+      const nat = bild(jag.bild).nat, skip = bilder.map((b) => b.name);
+      for (let i = koder.length; i < FYLL; i++) { const k = await nyttDatorlag(sql, L.kod, niva, nat, nu + i, skip, L.tz); skip.push(klubb(k).namn); sql.exec('INSERT INTO medlemmar (liga, kod, t) VALUES (?, ?, ?)', L.kod, k, nu + i); }
+      koder = medlemKoder(L.kod);
+    }
     const sasong = L.status === 'klar' ? L.sasong + 1 : L.sasong;
     const omg = ligaSchema(koder, ligaSeed(L.kod, sasong, -1, -1));
     sql.exec('DELETE FROM matcher WHERE liga = ? AND sasong = ?', L.kod, sasong);
@@ -212,7 +300,7 @@ export async function kompisAnrop(hub, vag, d, ip, nu = Date.now()) {
   }
   if (vag === '/liga/visa') {
     const koder = medlemKoder(L.kod);
-    const klubbar = koder.map((k) => { const r = klubb(k); const b = r ? bild(r.bild) : null; return { kod: k, namn: r?.namn || '?', kit: b?.kit, crest: b?.crest, jag: k === jag.kod, agare: k === L.agare }; });
+    const klubbar = koder.map((k) => { const r = klubb(k); const b = r ? bild(r.bild) : null; return { kod: k, namn: r ? klubbNamn(sql, k, r.namn) : '?', kit: b?.kit, crest: b?.crest, jag: k === jag.kod, agare: k === L.agare, dator: arDator(sql, k) }; });
     const matcher = sql.exec('SELECT omg, i, hem, bort, mh, mb FROM matcher WHERE liga = ? AND sasong = ? ORDER BY omg, i', L.kod, L.sasong).toArray();
     const omgangar = [];
     for (const m of matcher) (omgangar[m.omg] ||= []).push({ i: m.i, hem: m.hem, bort: m.bort, mal: m.mh == null ? null : [m.mh, m.mb] });
@@ -225,13 +313,15 @@ export async function kompisAnrop(hub, vag, d, ip, nu = Date.now()) {
   if (vag === '/liga/match') {
     const m = sql.exec('SELECT * FROM matcher WHERE liga = ? AND sasong = ? AND omg = ? AND i = ?', L.kod, Math.round(+d.sasong) || 0, Math.round(+d.omg), Math.round(+d.i)).toArray()[0];
     if (!m || m.mh == null) return fel('matchen är inte spelad', 404);
-    const nm = (k) => klubb(k)?.namn || '?';
-    return ok({ seed: m.seed, hem: bild(m.hbild), bort: bild(m.bbild), mal: [m.mh, m.mb], kontroll: m.kontroll, hemKod: m.hem, bortKod: m.bort, hemNamn: nm(m.hem), bortNamn: nm(m.bort), sasong: m.sasong, omg: m.omg, i: m.i });
+    const nm = (k) => { const r = klubb(k); return r ? klubbNamn(sql, k, r.namn) : '?'; };
+    const dolj = (b, k) => (dold(sql, k) || fultNamn(b.name) ? { ...b, name: 'FC ' + k } : b);
+    return ok({ seed: m.seed, hem: dolj(bild(m.hbild), m.hem), bort: dolj(bild(m.bbild), m.bort), mal: [m.mh, m.mb], kontroll: m.kontroll, hemKod: m.hem, bortKod: m.bort, hemNamn: nm(m.hem), bortNamn: nm(m.bort), sasong: m.sasong, omg: m.omg, i: m.i });
   }
   return fel('okänd adress', 404);
 }
 
 function taBortLiga(sql, kod) {
+  for (const r of sql.exec('SELECT kod FROM datorlag WHERE liga = ?', kod).toArray()) taBortDator(sql, r.kod);
   for (const t of ['medlemmar', 'matcher', 'vinnare']) sql.exec(`DELETE FROM ${t} WHERE liga = ?`, kod);
   sql.exec('DELETE FROM ligor WHERE kod = ?', kod);
 }

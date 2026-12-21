@@ -21,7 +21,7 @@ export const SERVER = (() => {
 })();
 export const lokalServer = SERVER !== PROD;
 
-function las() { try { return { kod: '', nyckel: '', vanner: [], ligor: [], hash: 0, t: 0, ...JSON.parse(localStorage.getItem(KK) || '{}') }; } catch { return { kod: '', nyckel: '', vanner: [], ligor: [], hash: 0, t: 0 }; } }
+function las() { try { return { kod: '', nyckel: '', vanner: [], ligor: [], block: [], dolda: [], hash: 0, t: 0, ...JSON.parse(localStorage.getItem(KK) || '{}') }; } catch { return { kod: '', nyckel: '', vanner: [], ligor: [], block: [], dolda: [], hash: 0, t: 0 }; } }
 export const K = las();
 export function sparaK() { try { localStorage.setItem(KK, JSON.stringify(K)); } catch { /* ingen lagring */ } }
 

@@ -10,7 +10,8 @@
 // Inga personuppgifter: bara klubbnamnet är fri text. Spelarnamn som inte kommer från spelets namnlistor (spelaren har
 // döpt om någon) byts mot ett påhittat namn från spelarens land.
 import { createMatch, playAll } from './match.js';
-import { FORMATION_IDS, PATTERNS, KEEPER_KITS, POS, CREST_FORMS, CREST_SYMBOLS, FIRST, LAST, rng } from './data.js';
+import { FORMATION_IDS, PATTERNS, KEEPER_KITS, POS, CREST_FORMS, CREST_SYMBOLS, FIRST, LAST, rng, makeSquad, KIT_COLORS, ovr, slots } from './data.js';
+import { lagNamn } from './lagnamn.js';
 import { NATIONS } from './nationer.js';
 import { NAMN } from './namn.js';
 
@@ -29,6 +30,28 @@ export function stadaNamn(s, max = 18) {
   if (!v || [...v].length > max || !NAMN_RE.test(v)) return null;
   return v;
 }
+
+// Namnfiltret (App Store-regel 1.2: kompisarna ser varandras klubb- och liganamn). Svordomar, könsord och hatord på
+// spelets språk. Orden jämförs utan accenter, med siffror som bokstäver (f4ck → fack, sh1t → shit). ROT träffar var som
+// helst, även ihopskrivet över mellanslag (f u c k); ORD bara som helt ord, eftersom de finns inuti vanliga namn
+// (Scunthorpe, Essex, Penistone, Torpedo, Merdeka, Slutspel).
+const ROT = ['fuck', 'shit', 'bitch', 'whore', 'nigger', 'nigga', 'faggot', 'rapist', 'dildo', 'pussy', 'wank', 'twat', 'retard', 'jizz', 'molest',
+  'nazi', 'hitler', 'bastard', 'fitta', 'knull', 'kuksug', 'runka', 'svartskall', 'blatte', 'fotze', 'ficken', 'wichser', 'arschloch', 'schlampe',
+  'schwuchtel', 'mierda', 'pendejo', 'maricon', 'cabron', 'caralho', 'buceta', 'putain', 'salope', 'connard', 'encule', 'vaffanculo', 'cazzo',
+  'stronzo', 'puttana', 'minchia', 'frocio', 'kurwa', 'chuj', 'jebac', 'jeban', 'pierdol', 'pizda', 'orospu', 'siktir', 'yarrak', 'bangsat',
+  'kontol', 'memek', 'ngentot', 'jancok', 'ditme', 'dcmm', 'cailon', 'شرموط', 'قحب', 'منيوك', 'блят', 'сука', 'хуй', 'пизд', 'ебат'];
+const ORD = new Set(['cunt', 'cunts', 'cock', 'cocks', 'dick', 'dicks', 'ass', 'arse', 'tits', 'cum', 'fag', 'fags', 'sex', 'porn', 'porno', 'rape',
+  'penis', 'vagina', 'anal', 'slut', 'sluts', 'pedo', 'kkk', 'isis', 'heil', 'kuk', 'hora', 'horor', 'bog', 'neger', 'negrer', 'fick', 'hure', 'puta',
+  'putas', 'puto', 'putos', 'verga', 'joder', 'merda', 'viado', 'foder', 'merde', 'pute', 'batard', 'nique', 'troia', 'cipa', 'kanker', 'kut', 'lul',
+  'hoer', 'tering', 'amk', 'anjing', 'babi', 'dmm', 'dcm', 'vcl', 'duma', 'dume', 'كس', 'زب', 'نيك']);
+const LEET = { 0: 'o', 1: 'i', 3: 'e', 4: 'a', 5: 's', 7: 't', 8: 'b' };
+export function fultNamn(s) {
+  const n = String(s ?? '').normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().replace(/[0134578]/g, (c) => LEET[c]).replace(/ß/g, 'ss').replace(/ı/g, 'i');
+  const ord = n.split(/[^\p{L}]+/u).filter(Boolean), ihop = ord.join('');
+  return ord.some((o) => ORD.has(o)) || ROT.some((r) => ihop.includes(r));
+}
+// namnet som visas för andra: ett fult namn byts mot klubbens kod
+export const visatNamn = (namn, kod, ers = 'FC') => (fultNamn(namn) ? `${ers} ${kod}` : namn);
 
 const KANDA = (() => {
   const fn = new Set(FIRST), ln = new Set(LAST);
@@ -116,6 +139,27 @@ export function spelaKompis(hem, bort, seed) {
   const M = kompisMatch(hem, bort, seed);
   playAll(M);
   return { mal: M.score.slice(), kontroll: matchKontroll(M), handelser: M.events.length };
+}
+
+// DATORLAG i kompisligan (Carl 21 dec: «om man bara är två personer så blir resten datorlag … man kan skicka ut en
+// inbjudan så kan man ta över befintliga lag i serien»). En påhittad klubb runt styrkan `niva` (snittet av de riktiga
+// klubbarna), med namn ur spelets lagnamn för landet. Samma frö ger samma lag.
+export function datorBild(seed, niva, nat = 'EN', skip = []) {
+  const r = rng(seed >>> 0);
+  const name = lagNamn(r, nat, 8, 8, 'en', skip).map((n) => stadaNamn(n)).find(Boolean) || 'Pixel Rovers';   // ett namn som får plats (högst 18 tecken)
+  const c1 = r.pick(KIT_COLORS); let c2 = r.pick(KIT_COLORS); if (c2 === c1) c2 = KIT_COLORS[(KIT_COLORS.indexOf(c1) + 7) % KIT_COLORS.length];
+  const formation = r.pick(FORMATION_IDS), tactic = r.pick(TACT), pattern = r.pick(PATTERNS), keeper = KEEPER_KITS[r.int(0, KEEPER_KITS.length - 1)];
+  const crest = [r.int(0, CREST_FORMS - 1), r.int(0, CREST_SYMBOLS - 1)], arena = { lang: r.int(0, 3), kort: r.int(0, 3), ljus: r.int(0, 2), fans: r.int(500, 20000) };
+  let lvl = niva, b = null;
+  for (let f = 0; f < 5; f++) {
+    const rr = rng(hash32(`${seed}|${f}`));
+    const sq = makeSquad(rr, lvl, 0.8, { home: nat, div: 2, idBas: 1 }), xi = [];
+    for (const sl of slots(formation)) xi.push(sq.filter((x) => !xi.includes(x) && x.pos === sl.pos).sort((x, y) => ovr(y) - ovr(x))[0] || sq.find((x) => !xi.includes(x)));
+    const bank = sq.filter((p) => !xi.includes(p)).sort((x, y) => ovr(y) - ovr(x)).slice(0, 7);
+    b = validera({ name, kit: { shirt: c1, shirt2: c2, shorts: c2, socks: c1, pattern }, keeperKit: keeper, crest, nat, formation, tactic, tackling: 'norm', div: 2, arena, players: [...xi, ...bank] });
+    const fel = niva - bildStyrka(b, ovr); if (Math.abs(fel) < 1.5) break; lvl += fel;
+  }
+  return b;
 }
 // fröet för en ligamatch: ligans kod, säsong, omgång och match
 export const ligaSeed = (liga, sasong, omg, i) => hash32(`${liga}|${sasong}|${omg}|${i}`);

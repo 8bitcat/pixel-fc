@@ -139,6 +139,41 @@ await stang(B); await B.click('#b-kompis'); await B.waitForSelector('#kf-liga');
 await B.bild('B-6-ligor');
 kolla((await B.textContent('#ark')).includes('Fredagsligan'), 'den andra spelaren ser ligan under Dina ligor');
 
+// ---------- datorlag: ligan fylldes till 8, och en tredje spelare tar över ett datorlag ----------
+const Cp = await spelare('Cederby BK', 2, [1, 3], 2);
+const kodC = await skapaKod(Cp);
+const anropI = (p, vag, o) => p.evaluate(async ({ vag, o }) => { const n = await import('/js/kompisnat.js'); return n.anrop(vag, n.med(o)); }, { vag, o });
+const fult = await anropI(Cp, '/liga/ny', { namn: 'Sh1t ligan', tz: 0 });
+kolla(!fult.ok && fult.status === 422, 'namnfiltret stoppar ett fult liganamn');
+await Cp.click('#kf-liga'); await Cp.waitForTimeout(300);
+await Cp.fill('#liga-kod', liga); await Cp.click('#k-gamed');
+await Cp.waitForSelector('#ark [data-act=ta]', { timeout: 10000 }); await Cp.waitForTimeout(300);
+await Cp.bild('C-1-valj-datorlag');
+const antalDator = (await Cp.$$('#ark [data-act=ta]')).length;
+kolla(antalDator === 6, `ligan fylldes med datorlag till 8 klubbar (${antalDator} datorlag att ta över)`);
+await (await Cp.$$('#ark [data-act=ta]'))[0].click();
+await Cp.waitForSelector('#l-kod', { timeout: 10000 }); await Cp.waitForTimeout(400);
+await Cp.bild('C-2-tog-over');
+const radC = await Cp.$eval('#ark .tabell tr.jag', (tr) => ({ txt: tr.textContent, p: +tr.children[2].textContent }));
+kolla(radC.txt.includes('Cederby BK') && radC.p === 3, `den nya spelaren tog över platsen med datorlagets ${radC.p} spelade matcher`);
+// anmäl: C anmäler A:s namn i ligan, B anmäler det från vänlistan och blockerar A
+await Cp.click('#l-anmal'); await Cp.waitForSelector(`#ark [data-act=klubb][data-k="${kodA}"]`); await Cp.bild('C-3-anmal-liga');
+await Cp.click(`#ark [data-act=klubb][data-k="${kodA}"]`); await Cp.waitForSelector('#a-rapport'); await Cp.click('#a-rapport'); await Cp.waitForTimeout(800);
+await Cp.bild('C-4-anmald');
+await stang(B); await B.click('#b-kompis'); await B.waitForSelector('#kf-van'); await B.click('#kf-van'); await B.waitForTimeout(800);
+await B.click(`#ark [data-act=anmal][data-k="${kodA}"]`); await B.waitForSelector('#a-rapport'); await B.click('#a-rapport'); await B.waitForTimeout(800);
+const dolt = await (await fetch(`${SERVER}/klubb/hamta`, { method: 'POST', body: JSON.stringify({ kod: kodA }) })).json();
+kolla(dolt.namn === 'FC ' + kodA && dolt.bild.name === 'FC ' + kodA, `två anmälningar döljer namnet för alla (${dolt.namn})`);
+await B.click('#a-blockera'); await B.waitForTimeout(500); await B.bild('B-8-blockerad');
+kolla(await B.evaluate((k) => JSON.parse(localStorage.getItem('pixelfc.kompis') || '{}').block?.includes(k), kodA), 'blockerad klubb sparas i telefonen');
+const rapp = await (await fetch(`${SERVER}/test/rapporter`, { method: 'POST', body: JSON.stringify({ nyckel: TEST }) })).json();
+kolla(rapp.rapporter?.filter((r) => r.mal === kodA).length === 2, 'anmälningarna syns i /test/rapporter');
+// C lämnar den pågående ligan: platsen blir ett datorlag igen
+await Cp.click('#ark [data-act=tillbaka]'); await Cp.waitForSelector('#l-lamna'); await Cp.click('#l-lamna'); await Cp.waitForTimeout(300);
+await Cp.bild('C-5-lamna-saker'); await Cp.click('#l-lamna'); await Cp.waitForTimeout(800);
+const efter = await anropI(A, '/liga/visa', { liga });
+kolla(efter.ok && efter.klubbar.length === 8 && efter.klubbar.filter((k) => k.dator).length === 6 && !efter.klubbar.some((k) => k.kod === kodC), 'den som lämnar en pågående liga blir ett datorlag (8 klubbar kvar)');
+
 // ---------- utan nät ----------
 await B.evaluate(() => localStorage.setItem('pixelfc.server', 'http://127.0.0.1:19'));
 await B.goto(`http://127.0.0.1:${PORT}/index.html?sprak=${SPRAK}`); await B.waitForFunction(() => window.__pfc?.ready); await B.waitForTimeout(1200);
