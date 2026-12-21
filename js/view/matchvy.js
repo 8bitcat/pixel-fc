@@ -137,7 +137,7 @@ export function makeMatchView(M, opt = {}) {
     const vw = cw / k, vh = ch / k;
     const fr = cheering() ? Math.floor(V.t * 5) % 2 : 0;
     // arenan med läktare och publik (cachas i arena.js; inte här, eftersom publiken skiljer sig mellan matcherna)
-    const world = art('matcharena', { niva: pitchLvl, lang: AR.lang, kort: AR.kort, ljus: AR.ljus, fyll: AR.fyll, folk: AR.folk, kit: AR.kit, frame: fr });
+    const world = art('matcharena', { niva: pitchLvl, lang: AR.lang, kort: AR.kort, ljus: AR.ljus, skarm: AR.skarm | 0, fyll: AR.fyll, folk: AR.folk, kit: AR.kit, frame: fr });
     // kameran i bildpunkter, inom arenan (planens origo är 0,0; arenan går MA.x/MA.y utanför)
     // kameran mitt i den fria ytan mellan klockan och knapparna
     const x0 = -MA.x, y0 = -MA.y, x1 = MA.w - MA.x, y1 = MA.h - MA.y;

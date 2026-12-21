@@ -121,10 +121,11 @@ G0.hooks.ev = (namn, falt) => G.st8(namn, falt);     // säsong klar och kassan 
 function arenaOf(S, M) {
   if (M.meta?.home) {
     const cap = G0.capacity(S), att = Math.min(cap, S.fans);
-    return { lang: S.buildings.lang, kort: S.buildings.kort, ljus: S.buildings.ljus, fyll: att / cap, folk: att, kit: S.club.kit, home: 0 };
+    return { lang: S.buildings.lang, kort: S.buildings.kort, ljus: S.buildings.ljus, skarm: S.buildings.skarm | 0, fyll: att / cap, folk: att, kit: S.club.kit, home: 0 };
   }
-  const d = Math.max(0, Math.min(4, S.div | 0));
-  return { lang: [5, 4, 3, 1, 0][d], kort: [4, 3, 2, 1, 0][d], ljus: [4, 3, 2, 0, 0][d], fyll: 0.75, folk: [6000, 2500, 900, 250, 90][d], kit: M.teams[1].kit, home: 1 };
+  // borta: datorlagets arena efter serien (sim.AI_ARENA, s6: Pixelligans klubbar har läktare på nivå 7–8 och en storbildsskärm)
+  const d = Math.max(0, Math.min(4, S.div | 0)), AI = G0.AI_ARENA;
+  return { lang: AI.lang[d], kort: AI.kort[d], ljus: AI.ljus[d], skarm: [2, 1, 0, 0, 0][d], fyll: 0.75, folk: [6000, 2500, 900, 250, 90][d], kit: M.teams[1].kit, home: 1 };
 }
 G.S_scoutSync = () => { if (G.S) G.S._scout = owns('scout'); };
 

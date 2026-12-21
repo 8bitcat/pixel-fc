@@ -433,15 +433,231 @@ function butik(G, O, n){
   dorr(O, 16, 26, 8, 11, KLUBB.slice(1), { ruta: true, lyse: true, dubbel: true }); flagga(O, 34, 0, 5, KLUBB, CREAM);
 }
 
-const RUTA = { lang: [150, 40], kort: [32, 96], kiosk: [40, 40], klubbhus: [64, 56], traning: [64, 48], akademi: [48, 48], ljus: [12, 48], parkering: [64, 40], butik: [40, 40] };
-const RITA = { lang, kort, kiosk, klubbhus, traning, akademi, ljus, parkering, butik };
-PFA.RUTA = RUTA;
-PFA.byggnad = (typ, niva = 0) => { if(!RUTA[typ]) typ = 'kiosk'; niva = Math.max(0, Math.min(5, niva | 0)); return memo('bygg|' + typ + '|' + niva, () => {
-  const [w, h] = RUTA[typ], G = A.Pix(w, h), O = A.Pix(w, h);
+// ---------- s6: arenan växer vidare – läktarnas nivå 6–10 och fyra nya byggnader (21 dec) ----------
+// Långsidestribunen blir 150 × 56 från nivå 6 (16 rader högre, mot den bakre raden), kortsidan är kvar i 32 × 96.
+// 6: fem rader i klubbens färger och tak · 7: två våningar med en gång emellan · 8: tre rader uppe och ett stålfackverkstak ·
+// 9: strålkastare längs taket och klubbens sköld · 10: guldkant, glastorn och en entré med röd matta.
+const GULD = PAL.gul;
+const TRAPP = [40, 75, 110];
+// stolarna i block: sektion för sektion (trapporna delar) och rad för rad växlar klubbens grönt och gräddvitt
+function stolar(P, x, y, w, j, guldMitt){
+  for(let i = 1; i < w - 2; i += 3){ const s = TRAPP.filter(v => v < x + i).length, mitt = guldMitt && s === 2 && j < 2;
+    const st = mitt ? GULD.slice(0) : ((s + j) & 1) ? KLUBB.slice(1) : R.vit;
+    P.px(x + i, y, st[0]); P.px(x + i + 1, y, st[0]); P.px(x + i, y + 1, st[1]); P.px(x + i + 1, y + 1, st[1]); P.px(x + i, y + 2, st[2]); P.px(x + i + 1, y + 2, st[2]); } }
+const L6 = {
+  6: { nedre: [26, 31, 36, 41, 46], vagg: [20, 26], takY: 12, takH: 6 },
+  7: { nedre: [31, 36, 41, 46], gang: [24, 31], ovre: [14, 19], vagg: [11, 14], takY: 4, takH: 5 },
+  8: { nedre: [31, 36, 41, 46], gang: [24, 31], ovre: [9, 14, 19], takY: 2, takH: 5 }
+};
+const l6 = (n) => L6[Math.min(8, n)];
+function langStor(G, O, n){
+  const C = l6(n), x0 = 6, w = 138, by = 54, stal = n >= 8;
+  skuggrad(G, 1, by, 149, 2);
+  // bakväggen bakom de översta raderna (nivå 6–7)
+  if(C.vagg){ vagg(O, x0, C.vagg[0], w, C.vagg[1] - C.vagg[0], 'puts', R.gra); mork(O, x0, C.vagg[0], w, 2, 0.3);
+    if(n === 6) for(let i = 8; i < w - 10; i += 14) fonster(O, x0 + i, C.vagg[0] + 1, 9, 4, { lyse: true, sprojs: false, karm: R.gra }); }
+  // övre läktaren
+  (C.ovre || []).forEach((y, j) => { rad(O, x0, y, w, R.sten); stolar(O, x0, y, w, j + 1, false); });
+  // gången mellan våningarna: puts, upplysta fönster, en grön rand och (nivå 10) klubbens banderoller
+  if(C.gang){ const [g0, g1] = C.gang; vagg(O, x0, g0, w, g1 - g0, 'puts', R.puts); O.rect(x0, g0, w, 1, KLUBB[1]); O.rect(x0, g0 + 1, w, 1, KLUBB[2]);
+    for(let i = 5; i < w - 6; i += 11) fonster(O, x0 + i, g0 + 3, 6, 3, { lyse: true, sprojs: false, karm: R.puts });
+    if(n === 10) for(const bx of [20, 56, 92, 128]){ O.rect(x0 + bx, g0 + 2, 4, 6, KLUBB[1]); O.rect(x0 + bx, g0 + 2, 1, 6, KLUBB[0]); O.rect(x0 + bx + 1, g0 + 4, 2, 2, CREAM); O.px(x0 + bx, g0 + 8, KLUBB[2]); O.px(x0 + bx + 3, g0 + 8, KLUBB[2]); } }
+  // nedre läktaren
+  C.nedre.forEach((y, j) => { rad(O, x0, y, w, R.sten); stolar(O, x0, y, w, j, n >= 9); });
+  // trapporna genom båda våningarna
+  const toppRad = (C.ovre || C.nedre)[0];
+  for(const sx of TRAPP){ for(const [a, b] of C.gang ? [[toppRad, C.gang[0]], [C.gang[1], 51]] : [[toppRad, 51]]){ O.rect(sx, a, 3, b - a, R.sten[2]); for(let y = a + 1; y < b; y += 2) O.rect(sx, y, 3, 1, R.sten[0]); } }
+  // främre muren, och på nivå 10 en entré med röd matta mitt på
+  bjalke(O, x0, 51, w, 2, R.sten.slice(1)); O.rect(x0, 53, w, 1, R.sten[3]);
+  if(n === 10){ O.rect(68, 45, 14, 9, GULD[2]); O.rect(69, 46, 12, 8, 0x5a4a4e); O.rect(68, 45, 14, 1, GULD[0]); O.rect(69, 46, 1, 8, mix(0x5a4a4e, GULD[1], 0.3));
+    for(let y = 47; y < 54; y++) O.rect(71, y, 8, 1, y & 1 ? R.rod[1] : R.rod[2]); G.rect(71, 54, 8, 2, R.rod[1]); G.rect(71, 54, 8, 1, R.rod[0]);
+    for(const px of [66, 83]){ O.rect(px, 49, 1, 5, GULD[1]); O.px(px, 48, GULD[0]); } }
+  // tornen i båda ändarna: tegel (6–7), sten med glas (8–9), glas med guldkrön (10)
+  const ty = C.takY - 2;
+  for(const tx of [0, 144]){
+    if(!stal){ vagg(O, tx, ty, 6, by - ty, 'tegel', R.tegel, tx ? 2 : 0); }
+    else { vagg(O, tx, ty, 6, by - ty, 'puts', R.sten); O.rect(tx + 5, ty, 1, by - ty, R.sten[3]);
+      for(let y = ty + 4; y < by - 4; y += 6) fonster(O, tx + 1, y, 4, 4, { lyse: n === 10 || y % 12 < 6, sprojs: false, karm: R.sten }); }
+    O.rect(tx, ty, 6, 2, n === 10 ? GULD[1] : R.sten[1]); O.rect(tx, ty, 6, 1, n === 10 ? GULD[0] : R.sten[0]); }
+  // taket
+  if(!stal){ tak(O, 0, C.takY, 150, C.takH, R.skiffer, 2); const fy = C.takY + C.takH;
+    O.rect(0, fy, 150, 2, R.vit[0]); O.rect(0, fy + 1, 150, 1, R.vit[2]); for(let i = 10; i < 150; i += 20) O.rect(i, fy, 2, 2, KLUBB[1]);
+    for(const fx of n === 6 ? [18, 72, 126] : [30, 114]) flagga(O, fx, C.takY - 5, 4, fx === 72 ? R.vit : KLUBB, fx === 72 ? KLUBB[1] : CREAM); }
+  else { const y0 = C.takY, h = C.takH;
+    // stålfackverket: ljus överram, mörk underram och diagonaler
+    O.rect(0, y0, 150, h, R.jarn[1]); O.rect(0, y0, 150, 1, R.jarn[0]); O.rect(0, y0 + h - 1, 150, 1, R.jarn[3]);
+    for(let x = 0; x < 150; x += 6){ O.linje(x, y0 + h - 2, x + 3, y0 + 1, R.jarn[2]); O.linje(x + 3, y0 + 1, x + 6, y0 + h - 2, R.jarn[2]); O.px(x + 3, y0 + 1, R.jarn[0]); }
+    O.rect(0, y0 + h, 150, 2, n === 10 ? GULD[1] : KLUBB[1]); O.rect(0, y0 + h, 150, 1, n === 10 ? GULD[0] : KLUBB[0]); O.rect(0, y0 + h + 1, 150, 1, n === 10 ? GULD[2] : KLUBB[2]);
+    for(let i = 12; i < 150; i += 25) O.rect(i, y0 + h, 3, 1, CREAM);
+    if(n >= 9){ for(let x = 8; x < 144; x += 12){ if(x > 62 && x < 86) continue; O.rect(x, y0 - 2, 6, 2, R.jarn[3]); O.rect(x + 1, y0 - 2, 4, 1, R.lyse[0]); O.px(x + 5, y0 - 1, R.lyse[2]); } }
+    if(n >= 9){ // klubbens sköld mitt på taket
+      const sx = 69; O.rect(sx, 0, 12, 7, KLUBB[1]); O.rect(sx, 0, 12, 1, KLUBB[0]); O.rect(sx, 0, 1, 6, KLUBB[0]); O.rect(sx + 11, 1, 1, 6, KLUBB[3]);
+      O.rect(sx + 1, 7, 10, 1, KLUBB[2]); O.rect(sx + 3, 8, 6, 1, KLUBB[2]); O.rect(sx + 5, 9, 2, 1, KLUBB[3]);
+      O.ellips(sx + 5.5, 4, 2, 2, CREAM); O.px(sx + 5, 3, 0x5e3a20); O.px(sx + 6, 5, 0x5e3a20); if(n === 10){ O.rect(sx, 0, 12, 1, GULD[0]); O.px(sx - 1, 1, GULD[1]); O.px(sx + 12, 1, GULD[1]); } } }
+}
+// kortsidan nivå 6–10: fem remsor à 5 bp. Taket täcker de två bakersta; 6–7 skiffer, 8–10 stålfackverk.
+// 7: en bakvägg med upplysta fönster · 9: strålkastare längs takkanten · 10: guldkant och ett torn i övre änden.
+function kortRemsa6(k){ return { x: 26 - k * 5, w: 5, y0: 16 - k * 3, y1: 88 - k * 3, lyft: k * 3 }; }
+function kortStor(G, O, n){
+  skuggrad(G, 12, 91, 19, 2);
+  for(let k = 4; k >= 0; k--){ const s = kortRemsa6(k), h = s.y1 - s.y0 + 1, r = R.sten;
+    O.rect(s.x, s.y0, s.w, h, r[1]); O.rect(s.x, s.y0, 1, h, r[0]); O.rect(s.x + s.w - 1, s.y0, 1, h, r[3]); O.rect(s.x, s.y0, s.w - 1, 1, r[0]);
+    for(let j = 2; j < h - 2; j += 3){ const blk = ((j / 12) | 0) + k, st = n >= 9 && k <= 1 && j > 30 && j < 46 ? GULD : (blk & 1) ? KLUBB.slice(1) : R.vit;
+      O.rect(s.x + 1, s.y0 + j, 3, 2, st[1]); O.px(s.x + 1, s.y0 + j, st[0]); O.px(s.x + 2, s.y0 + j, st[0]); O.px(s.x + 3, s.y0 + j + 1, st[2]); }
+    for(let j = 0; j < s.lyft + 4; j++) O.rect(s.x, s.y1 + 1 + j, s.w, 1, j === 0 ? R.sten[3] : (j & 3) === 1 ? R.sten[1] : R.sten[2]); }
+  // bakväggen (nivå 7–10): puts med upplysta fönster längs hela kortsidan
+  if(n >= 7){ vagg(O, 0, 2, 3, 86, 'puts', R.puts); for(let y = 8; y < 84; y += 8) { O.rect(1, y, 1, 4, R.lyse[1]); O.px(1, y, R.lyse[0]); } }
+  // taket över de två bakersta remsorna
+  const tx = n >= 7 ? 3 : 1, tw = 11 - tx, ty = 2, th = 76, stal = n >= 8;
+  if(!stal){ const tr = R.skiffer; for(let j = 0; j < th; j++) for(let i = 0; i < tw; i++){ const k = i % 4, q = (j + ((i / 4) | 0) * 3) % 6; O.px(tx + i, ty + j, k === 3 ? tr[3] : q === 0 ? tr[2] : k === 0 ? tr[0] : tr[1]); }
+    O.rect(tx, ty, tw, 1, tr[0]); }
+  else { O.rect(tx, ty, tw, th, R.jarn[1]); O.rect(tx, ty, 1, th, R.jarn[0]); for(let y = ty; y < ty + th - 4; y += 6){ O.linje(tx + 1, y + 6, tx + tw - 2, y + 1, R.jarn[2]); O.rect(tx, y, tw, 1, R.jarn[3]); } }
+  const kant = n === 10 ? GULD : stal ? KLUBB : R.vit;
+  O.rect(tx + tw, ty, 2, th, kant[stal || n === 10 ? 1 : 0]); O.rect(tx + tw + 1, ty, 1, th, kant[2]);
+  O.rect(tx, ty + th, tw + 2, 2, kant === R.vit ? R.vit[1] : kant[2]); O.rect(tx, ty + th + 1, tw + 2, 1, R.mork[4]);
+  for(const py of [ty + th + 2]) for(const px of [tx + 2, tx + tw - 3]) stolpe(O, px, py, 2, 6, R.vit);
+  if(n >= 9) for(let y = ty + 4; y < ty + th - 2; y += 10){ O.rect(tx + tw + 2, y, 2, 6, R.jarn[3]); O.rect(tx + tw + 2, y + 1, 1, 4, R.lyse[0]); O.px(tx + tw + 3, y + 5, R.lyse[2]); }
+  if(n < 8){ flagga(O, tx + 1, ty + 6, 5, KLUBB, CREAM); flagga(O, tx + 1, ty + 50, 5, R.vit, KLUBB[1]); }
+  if(n === 10){ // tornet i övre änden: glas och guldkrön
+    vagg(O, 0, 0, 20, 12, 'puts', R.sten); O.rect(0, 0, 20, 2, GULD[1]); O.rect(0, 0, 20, 1, GULD[0]); O.rect(19, 2, 1, 10, R.sten[3]);
+    for(const fx of [2, 8, 14]) fonster(O, fx, 4, 4, 5, { lyse: true, sprojs: false, karm: R.sten }); }
+}
+// platserna för publiken på nivå 6–10 (matchens arena): raderna som inte står under taket
+function platser6(typ, n){
+  if(typ === 'lang'){ const C = l6(n); return [...(C.ovre || []), ...C.nedre].map(y => ({ x: 7, y: y + 3, w: 132 })); }
+  const ut = []; for(let k = 3; k >= 0; k--){ const s = kortRemsa6(k); for(let y = s.y0 + 9; y <= s.y1; y += 7) ut.push({ x: s.x, y, w: 6 }); }
+  return ut.sort((a, b) => a.y - b.y);
+}
+
+// ---------- de nya byggnaderna (s6): VIP-loge, storbildsskärm, klubbmuseum, spelarhotell, nivå 1–3 ----------
+// röd matta på marken (ritas i marklagret, utan kontur) med guldstolpar och rep
+function mattan(G, O, x, y0, w, y1, rep){
+  for(let y = y0; y < y1; y++) G.rect(x, y, w, 1, (y & 1) ? R.rod[1] : mix(R.rod[1], R.rod[0], 0.4)); G.rect(x - 1, y0, 1, y1 - y0, R.rod[3]);
+  if(rep) for(const px of [x - 3, x + w + 2]){ O.rect(px, y1 - 5, 1, 4, GULD[2]); O.px(px, y1 - 6, GULD[0]); O.rect(px, y1 - 4, 1, 1, R.rod[1]); }
+}
+function vip(G, O, n){
+  const by = 40; G.skugga(18, by, 15, 2, 0.26);
+  // markplanet: glas från golv till tak, gräddvit ram
+  const gx = 4, gw = 28, gy = n === 1 ? 22 : 26;
+  O.rect(gx, gy, gw, by - gy - 2, R.vit[1]); O.rect(gx, gy, gw, 1, R.vit[0]); O.rect(gx, gy, 1, by - gy - 2, R.vit[0]); O.rect(gx + gw - 1, gy, 1, by - gy - 2, R.vit[3]);
+  for(const fx of [gx + 2, gx + gw - 9]) fonster(O, fx, gy + 2, 7, by - gy - 7, { lyse: true, karm: R.vit });
+  dorr(O, gx + 11, gy + 3, 6, by - gy - 5, R.glas.concat(R.bla[3]), { dubbel: true, ruta: true, lyse: true, karm: GULD });
+  bjalke(O, gx - 1, by - 2, gw + 2, 2, R.sten.slice(1));
+  mattan(G, O, gx + 11, by - 1, 6, 42, true);
+  if(n === 1){ // platt tak i klubbens grönt med guldkant och en flagga
+    O.rect(gx - 2, gy - 4, gw + 4, 4, KLUBB[1]); O.rect(gx - 2, gy - 4, gw + 4, 1, GULD[1]); O.rect(gx - 2, gy - 1, gw + 4, 1, KLUBB[3]);
+    flagga(O, gx + gw - 4, gy - 10, 5, KLUBB, CREAM); return; }
+  // våningen ovanpå med balkong
+  const uy = n === 2 ? 12 : 14;
+  markis(O, gx + 8, gy - 2, 12, 2, KLUBB.slice(1), R.vit);
+  vagg(O, gx + 1, uy, gw - 2, gy - uy - 2, 'puts', R.puts); for(const fx of [gx + 3, gx + 11, gx + 19]) fonster(O, fx, uy + 2, 6, 6, { lyse: true, karm: R.vit });
+  O.rect(gx, gy - 3, gw, 1, R.vit[0]); for(let x = gx; x < gx + gw; x += 3) O.rect(x, gy - 3, 1, 3, R.vit[1]);   // balkongräcket
+  if(n === 2){ tak(O, gx - 2, uy - 6, gw + 4, 6, R.skiffer, 3); O.rect(gx - 2, uy, gw + 4, 1, GULD[1]); flagga(O, gx + 2, uy - 12, 5, KLUBB, CREAM); return; }
+  // nivå 3: takvåning i glas med guldtak, pelare och lyktor vid mattan
+  O.rect(gx + 6, 6, gw - 12, 8, R.vit[1]); fonster(O, gx + 7, 7, 14, 6, { lyse: true, karm: R.vit });
+  O.rect(gx + 4, 3, gw - 8, 3, GULD[1]); O.rect(gx + 4, 3, gw - 8, 1, GULD[0]); O.rect(gx + 4, 5, gw - 8, 1, GULD[3]); O.rect(gx, 13, gw, 1, GULD[2]);
+  for(const px of [gx + 9, gx + 18]) stolpe(O, px, gy + 1, 1, by - gy - 3, R.vit);
+  flagga(O, gx + 12, 0, 3, KLUBB, CREAM); lykta(O, 0, by - 9); lykta(O, 33, by - 9); stolpe(O, 1, by - 5, 1, 5, R.jarn); stolpe(O, 34, by - 5, 1, 5, R.jarn);
+}
+// storbildsskärmen: bilden visar en liten match (1), klubbens sköld och resultatet (2), och en repris med en spelare (3)
+const SIFFROR = { 1: ['010', '110', '010', '010', '111'], 2: ['111', '001', '111', '100', '111'], 3: ['111', '001', '011', '001', '111'] };
+function siffra(P, x, y, d, c){ (SIFFROR[d] || SIFFROR[1]).forEach((r, j) => { for(let i = 0; i < 3; i++) if(r[i] === '1') P.px(x + i, y + j, c); }); }
+function skarm(G, O, n){
+  const by = 50; G.skugga(16, by, n === 3 ? 13 : 11, 1, 0.26);
+  const f = n === 1 ? { x: 3, y: 12, w: 26, h: 18 } : n === 2 ? { x: 1, y: 8, w: 30, h: 22 } : { x: 0, y: 6, w: 32, h: 26 };
+  // benen och stagen
+  for(const lx of [f.x + 5, f.x + f.w - 7]) { stolpe(O, lx, f.y + f.h, 2, by - f.y - f.h, R.jarn); if(n >= 2){ O.rect(lx - 1, by - 2, 4, 2, R.sten[2]); O.rect(lx - 1, by - 2, 4, 1, R.sten[0]); } }
+  if(n >= 2) O.linje(f.x + 7, f.y + f.h + 2, f.x + f.w - 7, by - 4, R.jarn[2]);
+  // ramen
+  O.rect(f.x, f.y, f.w, f.h, R.jarn[3]); O.rect(f.x, f.y, f.w, 1, R.jarn[1]); O.rect(f.x, f.y, 1, f.h, R.jarn[2]); O.rect(f.x, f.y + f.h - 1, f.w, 1, R.jarn[4]);
+  const ix = f.x + 2, iy = f.y + 2, iw = f.w - 4, ih = f.h - 4;
+  // bilden: planen i grönt med mittlinjen
+  for(let j = 0; j < ih; j++) for(let i = 0; i < iw; i++) O.px(ix + i, iy + j, ((i >> 2) & 1) ? 0x67a63e : 0x76b444);
+  O.rect(ix + (iw >> 1), iy, 1, ih, mix(CREAM, 0x67a63e, 0.25));
+  if(n === 1){ O.ellips(ix + (iw >> 1), iy + (ih >> 1), 3, 3, mix(CREAM, 0x67a63e, 0.25)); O.ellips(ix + (iw >> 1), iy + (ih >> 1), 2, 2, 0x76b444); O.rect(ix + 15, iy + 8, 3, 3, CREAM); O.px(ix + 16, iy + 9, 0x5e3a20); }
+  if(n === 2){ // resultattavlan: mörk list upptill med två siffror, och klubbens sköld
+    O.rect(ix, iy, iw, 7, 0x2a2838); siffra(O, ix + 7, iy + 1, 2, R.lyse[0]); O.rect(ix + 12, iy + 3, 2, 1, R.lyse[1]); siffra(O, ix + 16, iy + 1, 1, R.lyse[0]);
+    O.rect(ix + 10, iy + 9, 6, 6, KLUBB[1]); O.rect(ix + 10, iy + 9, 6, 1, KLUBB[0]); O.rect(ix + 11, iy + 15, 4, 1, KLUBB[2]); O.rect(ix + 12, iy + 11, 2, 2, CREAM); }
+  if(n === 3){ // reprisen: en spelare i klubbens tröja skjuter, bollen på väg mot målet, resultatet i hörnet
+    O.rect(ix, iy, 13, 7, 0x2a2838); siffra(O, ix + 1, iy + 1, 3, R.lyse[0]); O.rect(ix + 5, iy + 3, 2, 1, R.lyse[1]); siffra(O, ix + 8, iy + 1, 1, R.lyse[0]);
+    const px = ix + 7, py = iy + 10; O.rect(px, py, 3, 2, PAL.hud[1][1]); O.rect(px, py + 2, 3, 4, KLUBB[1]); O.px(px + 1, py + 3, CREAM); O.rect(px, py + 6, 1, 3, CREAM); O.linje(px + 2, py + 6, px + 4, py + 8, CREAM);
+    O.rect(ix + 17, iy + 12, 2, 2, CREAM); O.px(ix + 15, iy + 14, mix(CREAM, 0x67a63e, 0.5)); O.px(ix + 13, iy + 15, mix(CREAM, 0x67a63e, 0.6));
+    O.rect(ix + iw - 3, iy + 8, 3, 10, CREAM); for(let y = iy + 9; y < iy + 18; y += 2) O.px(ix + iw - 2, y, mix(CREAM, 0x67a63e, 0.5)); }
+  // glansen i övre vänstra hörnet
+  O.px(ix, iy, mix(O.get(ix, iy), CREAM, 0.6)); O.px(ix + 1, iy, mix(O.get(ix + 1, iy), CREAM, 0.4)); O.px(ix, iy + 1, mix(O.get(ix, iy + 1), CREAM, 0.4));
+  if(n >= 2){ for(const sx of [f.x + 2, f.x + f.w - 6]){ O.rect(sx, f.y - 4, 4, 4, R.jarn[3]); O.rect(sx, f.y - 4, 4, 1, R.jarn[1]); O.px(sx + 1, f.y - 2, R.jarn[0]); O.px(sx + 2, f.y - 2, R.jarn[4]); } }
+  if(n === 3){ O.rect(f.x + 8, f.y - 4, f.w - 16, 4, R.skiffer[2]); O.rect(f.x + 8, f.y - 4, f.w - 16, 1, R.skiffer[0]);
+    for(let x = f.x + 2; x < f.x + f.w - 2; x += 4) O.px(x, f.y + f.h - 1, R.lyse[0]);
+    O.rect(f.x + 9, by - 8, f.w - 18, 5, R.vit[1]); O.rect(f.x + 9, by - 8, f.w - 18, 1, R.vit[0]); O.rect(f.x + 11, by - 7, f.w - 22, 3, GULD[1]); O.rect(f.x + 11, by - 7, f.w - 22, 1, GULD[0]); }
+}
+// klubbmuseet: pelare, gavel och vitriner där spelet ställer ut pokalerna (PFA.vitriner)
+const VITRIN = { 1: [{ x: 9, y: 27, w: 6, h: 7 }, { x: 25, y: 27, w: 6, h: 7 }], 2: [{ x: 6, y: 27, w: 7, h: 7 }, { x: 27, y: 27, w: 7, h: 7 }], 3: [{ x: 6, y: 27, w: 7, h: 7 }, { x: 27, y: 27, w: 7, h: 7 }, { x: 16, y: 13, w: 8, h: 6 }] };
+function museum(G, O, n){
+  const by = 44, bred = n >= 2, x0 = bred ? 2 : 5, w = bred ? 36 : 30;
+  skuggrad(G, x0 + 1, by, w + 1, 2);
+  // trappan
+  for(let i = 0; i < 3; i++){ bjalke(O, x0 - 1 + i, by - 2 - i * 2, w + 2 - i * 2, 2, R.sten); }
+  const vy = 23, vh = by - 6 - vy;
+  vagg(O, x0 + 1, vy, w - 2, vh, 'puts', R.sten); mork(O, x0 + 1, vy, w - 2, 1, 0.3);
+  for(const v of VITRIN[n]) if(v.y > vy){ O.rect(v.x - 1, v.y - 1, v.w + 2, v.h + 2, R.vit[1]); O.rect(v.x - 1, v.y - 1, v.w + 2, 1, R.vit[0]); O.rect(v.x, v.y, v.w, v.h, 0x4a3e4c); O.rect(v.x, v.y + v.h - 1, v.w, 1, 0x6a5a5c); O.px(v.x, v.y, 0x6a6a84); }
+  dorr(O, 17, 30, 6, by - 6 - 30, R.mork, { dubbel: true });
+  // pelarna
+  const pel = bred ? [x0 + 2, x0 + 12, x0 + w - 15, x0 + w - 5] : [x0 + 2, x0 + w - 5];
+  for(const px of pel){ stolpe(O, px, vy - 1, 3, vh + 1, R.vit); O.rect(px - 1, vy - 2, 5, 1, R.vit[0]); O.rect(px - 1, by - 7, 5, 1, R.vit[2]); }
+  if(bred) for(const bx of [x0 + 7, x0 + w - 10]){ O.rect(bx, vy + 1, 3, 7, KLUBB[1]); O.rect(bx, vy + 1, 1, 7, KLUBB[0]); O.px(bx + 1, vy + 3, CREAM); O.px(bx, vy + 8, KLUBB[2]); O.px(bx + 2, vy + 8, KLUBB[2]); }
+  // bjälklaget och gaveln
+  bjalke(O, x0 - 1, vy - 4, w + 2, 3, R.sten);
+  const gh = bred ? 9 : 8; gavel(O, x0, w, vy - 4, gh, 'puts', R.sten, R.sten);
+  O.ellips(20, vy - 8, 2, 2, n === 3 ? GULD[1] : KLUBB[1]); O.px(19, vy - 9, CREAM);
+  if(n === 3){ // kupolen i kopparärg med en guldpokal på toppen
+    const K = [0x9ce0c0, 0x6cc0a0, 0x4c9a80, 0x346e5c]; const cy = vy - 4 - gh - 1;
+    for(let j = 0; j < 9; j++){ const hw = Math.round(Math.sqrt(Math.max(0, 81 - (8 - j) * (8 - j))) * 0.9); for(let i = -hw; i <= hw; i++){ const t = i / Math.max(1, hw); O.px(20 + i, cy - 8 + j, t < -0.45 ? K[0] : t < 0.35 ? K[1] : K[2]); } }
+    O.rect(13, cy, 15, 1, K[3]); O.rect(15, cy - 3, 1, 3, K[3]); O.rect(24, cy - 3, 1, 3, K[3]);
+    O.rect(19, cy - 13, 3, 2, GULD[1]); O.px(19, cy - 13, GULD[0]); O.rect(20, cy - 11, 1, 2, GULD[2]); O.rect(19, cy - 9, 3, 1, GULD[2]); O.px(18, cy - 13, GULD[1]); O.px(22, cy - 13, GULD[2]); }
+  else flagga(O, x0 + w - 6, vy - 4 - gh - 4, 4, KLUBB, CREAM);
+}
+// spelarhotellet: våningar i puts (1–2) eller sten och glas (3), stjärnor över entrén, en pool vid nivå 3
+function hotell(G, O, n){
+  const by = 52, vaningar = n + 2, x0 = n === 3 ? 3 : 5, w = n === 3 ? 26 : 30, yv = by - 2 - vaningar * 8;
+  skuggrad(G, x0 + 1, by, w + 1, 2);
+  const mat = n === 3 ? R.sten : R.puts;
+  vagg(O, x0, yv, w, by - yv, 'puts', mat); O.rect(x0 + w - 1, yv, 1, by - yv, mat[3]);
+  for(let v = 0; v < vaningar; v++){ const y = by - 2 - (v + 1) * 8 + 2;
+    if(v === 0) continue;
+    for(let i = 0; i < 3; i++){ const fx = x0 + 3 + i * Math.round((w - 9) / 2); fonster(O, fx, y, 5, 5, { lyse: hash(v, i, n) < 0.55, sprojs: false, karm: n === 3 ? R.vit : R.vit }); }
+    if(n >= 2 && v > 0){ O.rect(x0 + 1, y + 6, w - 2, 1, R.vit[0]); for(let x = x0 + 1; x < x0 + w - 1; x += 3) O.px(x, y + 7, R.vit[2]); } }
+  // entrén med markis och stjärnorna
+  dorr(O, x0 + (w >> 1) - 3, by - 9, 6, 7, R.glas.concat(R.bla[3]), { dubbel: true, ruta: true, lyse: true });
+  markis(O, x0 + (w >> 1) - 6, by - 12, 12, 2, KLUBB.slice(1), R.vit);
+  const st = n === 1 ? 1 : n === 2 ? 3 : 5, sw = st * 4 + 1, sx = x0 + ((w - sw) >> 1), sy = by - 17;
+  O.rect(sx, sy, sw, 4, R.mork[3]); for(let i = 0; i < st; i++){ const cx = sx + 2 + i * 4; O.px(cx, sy + 1, GULD[0]); O.px(cx - 1, sy + 2, GULD[1]); O.px(cx, sy + 2, GULD[1]); O.px(cx + 1, sy + 2, GULD[2]); }
+  if(n === 1){ tak(O, x0 - 2, yv - 8, w + 4, 8, R.tegel, 4); skorsten(O, x0 + w - 8, yv - 11, 4); }
+  else if(n === 2){ tak(O, x0 - 2, yv - 7, w + 4, 7, R.skiffer, 3); flagga(O, x0 + 3, yv - 13, 5, KLUBB, CREAM); }
+  else { O.rect(x0 - 1, yv - 3, w + 2, 3, GULD[1]); O.rect(x0 - 1, yv - 3, w + 2, 1, GULD[0]); O.rect(x0 - 1, yv - 1, w + 2, 1, GULD[3]);
+    for(let v = 1; v < vaningar; v++) O.rect(x0, by - 2 - v * 8, w, 1, R.glas[2]);
+    flagga(O, x0 + (w >> 1), yv - 9, 5, KLUBB, CREAM);
+    // poolen vid sidan av, med ett parasoll
+    for(let j = 0; j < 6; j++) for(let i = 0; i < 9; i++){ if((i === 0 || i === 8) && (j === 0 || j === 5)) continue; G.px(30 + i, 45 + j, j === 0 ? PAL.vatten[0] : (i + j) % 5 === 0 ? PAL.vatten[0] : PAL.vatten[1]); }
+    G.rect(29, 44, 11, 1, R.sten[1]); G.rect(29, 51, 11, 1, R.sten[3]);
+    O.rect(35, 38, 1, 7, R.vit[2]); for(let j = 0; j < 3; j++){ const hw = [2, 3, 4][j]; for(let i = -hw; i <= hw; i++) O.px(35 + i, 36 + j, ((i + 4) >> 1) & 1 ? R.vit[0] : KLUBB[1]); } }
+}
+PFA.vitriner = (niva) => (VITRIN[Math.max(1, Math.min(3, niva | 0))] || []).map(v => ({ ...v }));
+
+const RUTA = { lang: [150, 40], kort: [32, 96], kiosk: [40, 40], klubbhus: [64, 56], traning: [64, 48], akademi: [48, 48], ljus: [12, 48], parkering: [64, 40], butik: [40, 40],
+  vip: [36, 42], skarm: [32, 52], museum: [40, 46], hotell: [40, 54] };
+const RUTA6 = { lang: [150, 56] };                                   // s6: långsidestribunen är högre från nivå 6
+const MAXN = { lang: 10, kort: 10, vip: 3, skarm: 3, museum: 3, hotell: 3 };
+const RITA = { lang: (G, O, n) => (n >= 6 ? langStor(G, O, n) : lang(G, O, n)), kort: (G, O, n) => (n >= 6 ? kortStor(G, O, n) : kort(G, O, n)),
+  kiosk, klubbhus, traning, akademi, ljus, parkering, butik, vip, skarm, museum, hotell };
+const niv = (typ, n) => Math.max(0, Math.min(MAXN[typ] ?? 5, n | 0));
+PFA.RUTA = RUTA; PFA.MAXN = MAXN;
+PFA.byggnad = (typ, niva = 0) => { if(!RUTA[typ]) typ = 'kiosk'; niva = niv(typ, niva); return memo('bygg|' + typ + '|' + niva, () => {
+  const [w, h] = (niva >= 6 && RUTA6[typ]) || RUTA[typ], G = A.Pix(w, h), O = A.Pix(w, h);
   if(niva === 0) tomt(G, O, w, h); else RITA[typ](G, O, niva);
   O.kontur(); return lager(w, h, G.canvas(), O.canvas()); }); };
 // var publiken får plats: [{x, y, w}] i byggnadens canvas, bakifrån och framåt. y = åskådarnas nederkant (rita publik på y − 8).
-PFA.platser = (typ, niva = 0) => { niva = Math.max(0, Math.min(5, niva | 0));
+PFA.platser = (typ, niva = 0) => { niva = niv(typ, niva);
+  if(niva >= 6 && (typ === 'lang' || typ === 'kort')) return platser6(typ, niva);
   if(typ === 'lang' && LANG[niva]) return LANG[niva].map(t => ({ x: t.x + 1, y: t.y + (niva === 1 ? 1 : 3), w: Math.floor((t.w - 2) / 6) * 6 }));
   if(typ === 'kort' && KORT[niva]){ const ut = [], c = KORT[niva];
     for(let k = c.n - 1; k >= 0; k--){ const s = kortRemsa(niva, k); if(niva >= 4 && s.x < (niva === 5 ? 16 : 13)) continue; for(let y = s.y0 + 9; y <= s.y1; y += 7) ut.push({ x: s.x + (c.bw > 6 ? 1 : 0), y, w: 6 }); }
@@ -468,13 +684,13 @@ PFA.publik = (n = 8, seed = 0, frame = 0, kit) => { n = Math.max(1, n | 0); fram
 // (o.kort) bakom det övre målet. o.fyll = andel av platserna som är fyllda (0–1), o.folk = antal åskådare när det inte finns
 // någon läktare, o.frame 1 = publiken jublar, o.kit = hemmalagets dräkt (en del av publiken bär den).
 // Planen ligger i (MA.x, MA.y) i bilden. Marken har ingen kontur, läktarna och publiken har sin egen.
-const MA = { x: 48, y: 64, w: 360 + 96, h: 560 + 64 + 34 };
+const MA = { x: 48, y: 80, w: 360 + 96, h: 560 + 80 + 34 };   // s6: 16 bp mer ovanför planen för den högre långsidestribunen
 PFA.MATCHARENA = MA;
-PFA.matcharena = (o = {}) => { const niva = Math.max(0, Math.min(4, o.niva | 0)), lv = Math.max(0, Math.min(5, o.lang | 0)), kv = Math.max(0, Math.min(5, o.kort | 0)), lj = Math.max(0, Math.min(5, o.ljus | 0)),
+PFA.matcharena = (o = {}) => { const niva = Math.max(0, Math.min(4, o.niva | 0)), lv = niv('lang', o.lang), kv = niv('kort', o.kort), lj = Math.max(0, Math.min(5, o.ljus | 0)), sk = niv('skarm', o.skarm),
     fyll = Math.max(0, Math.min(1, o.fyll ?? 0.6)), folk = Math.max(0, o.folk | 0), frame = (o.frame | 0) & 1, kit = o.kit;
   const kf = kit ? kit.shirt + ',' + kit.shirt2 : '-';
   // egen liten cache (de fyra senaste): bilden är stor och fyllnaden ändras från match till match
-  const key = ['ma', niva, lv, kv, lj, Math.round(fyll * 20), Math.min(80, folk >> 2), frame, kf].join('|');
+  const key = ['ma', niva, lv, kv, lj, sk, Math.round(fyll * 20), Math.min(80, folk >> 2), frame, kf].join('|');
   const hit = ARENOR.get(key); if(hit) return hit;
   const ny = ritaArena();
   ARENOR.set(key, ny); if(ARENOR.size > 4) ARENOR.delete(ARENOR.keys().next().value);
@@ -509,8 +725,8 @@ PFA.matcharena = (o = {}) => { const niva = Math.max(0, Math.min(4, o.niva | 0))
     }
     // ---- bakom det övre målet: kortsidestribunen, och reklamskyltar längs båda kortsidorna ----
     if(kv > 0){
-      const st = PFA.byggnad('lang', kv), pl = PFA.platser('lang', kv), sx = MA.x + 105, sy = MA.y - 62;
-      const t = Object.assign(document.createElement('canvas'), { width: 150, height: 40 }), tg = t.getContext('2d'); tg.imageSmoothingEnabled = false; tg.drawImage(st, 0, 0);
+      const st = PFA.byggnad('lang', kv), pl = PFA.platser('lang', kv), sx = MA.x + 105, sy = MA.y - 62 - (st.height - 40);
+      const t = Object.assign(document.createElement('canvas'), { width: 150, height: st.height }), tg = t.getContext('2d'); tg.imageSmoothingEnabled = false; tg.drawImage(st, 0, 0);
       const platser = []; pl.forEach((p, i) => { for(let k = 0; k < Math.floor(p.w / 6); k++) platser.push([p.x + k * 6, p.y, i * 40 + k]); });
       const valda = vald(platser.length, Math.round(platser.length * fyll));
       platser.forEach(([x, y, sd], i) => { if(valda.has(i)) tg.drawImage(en(sd + 9000), x, y - 8); });
@@ -523,6 +739,8 @@ PFA.matcharena = (o = {}) => { const niva = Math.max(0, Math.min(4, o.niva | 0))
     const skyltar = (y) => { for(let x = MA.x - 40, i = (y & 3); x < MA.x + 360 + 40; x += 50, i++){
       g.fillStyle = 'rgba(30,26,20,0.24)'; g.fillRect(x + 1, y + 8, 48, 2); g.drawImage(PFA.reklam(i, 48), x, y); } };
     skyltar(MA.y - 16); skyltar(MA.y + 560 + 4);
+    // storbildsskärmen (s6) vid vänstra hörnet av kortsidestribunen bakom det övre målet (syns även i 390 bredd)
+    if(sk > 0){ const m = PFA.byggnad('skarm', sk); g.drawImage(m, MA.x + 105 - 24, MA.y - 18 - m.height); }
     // ---- strålkastarna i hörnen ----
     if(lj > 0){ const m = PFA.byggnad('ljus', lj); for(const [x, y] of [[MA.x - 26, MA.y - 56], [MA.x + 360 + 14, MA.y - 56], [MA.x - 26, MA.y + 540], [MA.x + 360 + 14, MA.y + 540]]) g.drawImage(m, x, y); }
     return c; } };

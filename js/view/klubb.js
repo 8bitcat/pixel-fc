@@ -6,11 +6,13 @@
 // (eller på stora planen innan det finns en träningsplan) så länge träningen pågår.
 import { art } from '../ui/gfx.js';
 import { play } from '../sound.js';
-import { stallning, damm, mynt, skugga, bbox } from './klubbart.js';
+import { stallning, damm, mynt, skugga, bbox, minipokal, arenaIkoner } from './klubbart.js';
 import * as HUD from './klubbhud.js';
 import '../art/djur.js';             // Drömgårdens ko (kopierad oförändrad, bara klubbskärmen använder den)
 import { skap, SKAP } from './pokalart.js';
 import { pokaler } from '../game/historia.js';
+
+arenaIkoner();   // s6: ikonerna till de nya byggnaderna i PFA.ikon
 
 export const WW = 214, WH = 400;
 // platserna (övre vänstra hörnet i bildpunkter, rutans storlek ur grafikkontraktet). Världen är bara lite bredare än
@@ -29,13 +31,24 @@ export const SLOTS = {
   butik: { x: 164, y: 282, w: 40, h: 40 },
   // pokalskåpet (s3) mellan kiosken och klubbhuset; fylls på med seriesegrar, uppflyttningar och cupvinster
   pokal: { x: 51, y: 294, w: SKAP.w, h: SKAP.h },
+  // s6: de nya byggnaderna i de högsta serierna står i en egen rad längst bak, där träden står innan klubben når Riksettan
+  // (rutorna överlappar lite i kanterna; byggnaderna själva är smalare än rutan och står mellan knapparna i HUD:en)
+  vip: { x: 35, y: 16, w: 36, h: 42 },
+  museum: { x: 69, y: 12, w: 40, h: 46 },
+  skarm: { x: 110, y: 6, w: 32, h: 52 },
+  hotell: { x: 141, y: 4, w: 40, h: 54 },
 };
+const NYA = ['vip', 'museum', 'skarm', 'hotell'];
+// raden med de nya byggnaderna syns när klubben spelar i Riksettan eller högre, eller när något redan är byggt
+const visaNy = (S, k) => !!S && ((S.buildings[k] | 0) > 0 || (S.div | 0) <= 1);
+const krockar = (x, y, w, h, s) => x < s.x + s.w && x + w > s.x && y < s.y + s.h && y + h > s.y;
+const NATUR_MATT = { trad: [32, 40], buske: [16, 14], staket: [16, 12] };
 const LJUS = [[26, 150], [188, 150], [26, 246], [188, 246]];
 const NATUR = [['trad', 0, -6, 330], ['trad', 1, 184, 334], ['buske', 2, 52, 342], ['buske', 3, 148, 346], ['trad', 4, -10, 110], ['trad', 5, 194, 112],
   ['buske', 6, 60, 118], ['buske', 7, 146, 50], ['trad', 8, 104, 16], ['trad', 9, 30, 12], ['buske', 10, 186, 24], ['staket', 11, 84, 362], ['staket', 12, 100, 362], ['staket', 13, 116, 362]];
-const TYPER = ['lang', 'kort', 'kiosk', 'klubbhus', 'traning', 'akademi', 'ljus', 'parkering', 'butik'];
+const TYPER = ['lang', 'kort', 'kiosk', 'klubbhus', 'traning', 'akademi', 'ljus', 'parkering', 'butik', 'vip', 'skarm', 'museum', 'hotell'];
 const SLOTS_AV = { kort: 'kortV kortH'.split(' ') };
-const INKOMST = ['kiosk', 'klubbhus', 'butik'];
+const INKOMST = ['kiosk', 'klubbhus', 'butik', 'museum', 'hotell'];
 const BYGG_T = 2.2;        // sekunder: ställningen reser sig (0–0,35), byggnaden växer fram (0,35–1,65), ställningen tas ner
 
 const cache = new Map();
@@ -182,6 +195,11 @@ export function makeClubView() {
       const im = c(`${typ}:${lvl}`, () => art('byggnad', typ, lvl));
       bild(ctx, im, slot);
     };
+    // raden längst bak (s6): VIP-loge, museum med pokalerna i vitrinerna, storbildsskärm och spelarhotell
+    for (const k of NYA) if (visaNy(S, k) || V.bygg.some((x) => x.typ === k)) {
+      draw(k, SLOTS[k], b[k] | 0, k);
+      if (k === 'museum' && (b.museum | 0) > 0 && !V.bygg.some((x) => x.typ === 'museum')) ritaVitriner(ctx, S, b.museum | 0);
+    }
     // bakre raden
     draw('traning', SLOTS.traning, b.traning, 'traning');
     draw('parkering', SLOTS.parkering, b.parkering, 'parkering');
@@ -210,8 +228,13 @@ export function makeClubView() {
     const pk = SLOTS.pokal, typer = pokaler(S).map((x) => x.typ[0]);
     ctx.drawImage(skugga(26), pk.x - 1, pk.y + pk.h - 5);
     ctx.drawImage(skap(typer), pk.x, pk.y);
-    // naturen
-    for (const [typ, seed, x, y] of NATUR) { const im = c(`n:${typ}:${seed}`, () => art('natur', typ, seed)); ctx.drawImage(im, x, y); }
+    // naturen (träden där de nya byggnaderna står, och busken bakom en hög långsidestribun, tas bort)
+    for (const [typ, seed, x, y] of NATUR) {
+      const [nw, nh] = NATUR_MATT[typ] || [16, 16];
+      if (NYA.some((k) => visaNy(S, k) && krockar(x, y, nw, nh, SLOTS[k]))) continue;
+      if ((b.lang | 0) >= 6 && krockar(x, y, nw, nh, { x: SLOTS.lang.x, y: SLOTS.lang.y - 16, w: SLOTS.lang.w, h: 16 })) continue;
+      const im = c(`n:${typ}:${seed}`, () => art('natur', typ, seed)); ctx.drawImage(im, x, y);
+    }
     // dammet från byggena
     for (const d of V.dust) { const r = Math.max(1, Math.round(d.r * (1 - d.t / d.liv) + 0.4)); ctx.drawImage(damm(r), Math.round(d.x) - r, Math.round(d.y) - r); }
     // mynt i luften
@@ -244,6 +267,14 @@ export function makeClubView() {
     if (syns <= 0) return;
     const sx = slot.flip ? slot.x + slot.w - x1 - 2 : slot.x + x0 - 2, sy = slot.y + y0 - 1;
     ctx.drawImage(st, 0, sh - syns, sw, syns, sx, sy + sh - syns, sw, syns);
+  }
+
+  // ---------- museets vitriner (s6): de senaste pokalerna ur pokalskåpet ----------
+  function ritaVitriner(ctx, S, lvl) {
+    const im = c(`museum:${lvl}`, () => art('byggnad', 'museum', lvl)), s = SLOTS.museum;
+    const x0 = s.x + Math.round((s.w - im.width) / 2), y0 = s.y + s.h - im.height;
+    const pk = pokaler(S).slice(-12).reverse(), vit = window.PFA?.vitriner?.(lvl) || [];
+    vit.forEach((v, i) => { const p = pk[i]; if (!p) return; const m = minipokal(p.typ); ctx.drawImage(m, x0 + v.x + Math.floor((v.w - m.width) / 2), y0 + v.y + v.h - m.height + 1); });
   }
 
   // ---------- träningen ----------
@@ -346,8 +377,10 @@ export function makeClubView() {
 
   // vad finns under punkten (världens bildpunkter)?
   V.hit = (wx, wy) => {
-    const order = ['pokal', 'klubbhus', 'kiosk', 'butik', 'akademi', 'parkering', 'traning', 'lang', 'kortV', 'kortH', 'plan'];
+    const order = ['pokal', 'klubbhus', 'kiosk', 'butik', 'akademi', 'parkering', 'traning', 'lang', 'kortV', 'kortH', 'plan', ...NYA.filter((k) => visaNy(V.S, k))];
     for (const k of order) { const s = SLOTS[k]; if (wx >= s.x && wx < s.x + s.w && wy >= s.y && wy < s.y + s.h) return k === 'kortV' || k === 'kortH' ? 'kort' : k; }
+    // den höga långsidestribunen (nivå 6–10) går att trycka på ända upp
+    if ((V.S?.buildings.lang | 0) >= 6) { const s = SLOTS.lang; if (wx >= s.x && wx < s.x + s.w && wy >= s.y - 16 && wy < s.y) return 'lang'; }
     for (const [x, y] of LJUS) if (Math.abs(wx - x) < 8 && wy > y - 44 && wy < y + 6) return 'ljus';
     return null;
   };

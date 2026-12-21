@@ -12,7 +12,7 @@ const kr = (n) => (Math.abs(n) >= 1e6 ? (n / 1e6).toFixed(1) + ' M' : Math.abs(n
 // vad som finns kvar att köpa i serien just nu: byggnader och personal som inte är låsta
 const kvar = (S) => {
   let sum = 0;
-  for (const k of G.BUILD_ORDER) for (let l = S.buildings[k] + 1; l <= 5 && G.levelNeedsDiv(l) >= S.div; l++) sum += G.BUILDINGS[k].cost[l - 1];
+  for (const k of G.BUILD_ORDER) for (let l = (S.buildings[k] | 0) + 1; l <= G.maxLevel(k) && G.needDiv(k, l) >= S.div; l++) sum += G.BUILDINGS[k].cost[l - 1];
   for (const k of G.PERSONAL_ORDER || []) for (let l = G.personal(S, k) + 1; l <= 5 && G.levelNeedsDiv(l) >= S.div; l++) sum += G.PERSONAL[k].cost[l - 1];
   return sum;
 };
@@ -59,7 +59,7 @@ for (let s = 0; s < SEASONS; s++) {
   const pos = G.myPos(S), div = G.DIVS[S.div].name, str = G.squadStr(S);
   const res = G.endSeason(S);
   const pers = G.PERSONAL_ORDER ? G.PERSONAL_ORDER.map((k) => G.personal(S, k)).join('') : '-';
-  if (KORT) { out.push(`s${res.season} ${div.padEnd(10)} ${String(pos)}${res.up ? '↑' : res.down ? '↓' : ' '} styrka ${str}  kassa ${kr(cashStart).padStart(7)} → ${kr(S.cash).padStart(7)}  löner/match ${kr(loner / Math.max(1, matcher)).padStart(6)}  värvat ${kr(kopt).padStart(6)}  fans ${kr(S.fans).padStart(6)}  bygg ${Object.values(S.buildings).join('')} pers ${pers}  kvar att köpa ${kr(kvar(S))}`); continue; }
+  if (KORT) { out.push(`s${res.season} ${div.padEnd(10)} ${String(pos)}${res.up ? '↑' : res.down ? '↓' : ' '} styrka ${str}  kassa ${kr(cashStart).padStart(7)} → ${kr(S.cash).padStart(7)}  löner/match ${kr(loner / Math.max(1, matcher)).padStart(6)}  värvat ${kr(kopt).padStart(6)}  fans ${kr(S.fans).padStart(6)}  bygg ${G.BUILD_ORDER.slice(0, 9).map((k) => Math.min(5, S.buildings[k])).join('')}${G.NYA ? '+' + G.NYA.map((k) => S.buildings[k] | 0).join('') + ' L' + S.buildings.lang + '/' + S.buildings.kort : ''} pers ${pers}  kvar att köpa ${kr(kvar(S))}`); continue; }
   out.push(`säsong ${res.season}: ${div} plats ${pos} (${w}-${d}-${l}, ${gf}–${ga})${res.up ? ' ↑ UPP' : ''}${res.down ? ' ↓ NER' : ''}  styrka ${str}  kassa ${cashStart}→${S.cash} (passivt ${income}, belöning ${res.reward})  fans ${S.fans}  byggnader ${Object.values(S.buildings).join('')}  cup ${S.history.at(-1).cup ? 'VANN' : '-'}`);
 }
 console.log(out.join('\n'));

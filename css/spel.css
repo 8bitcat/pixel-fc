@@ -383,3 +383,8 @@ small.upp { font-size: 13px; }
 .erbj .uppknappar .knapp { flex: 1 1 auto; white-space: nowrap; }
 /* kassorna växer med serien (p7) */
 .rad small.vaxer { color: #a87020; font-weight: 700; }
+/* arenan växer vidare (s6): läktarnas nivå 6–10, de nya byggnaderna och nästa nivås nytta i Bygg */
+.arena-st6 { color: #c23e3a; white-space: nowrap; }
+.rad .arena-nasta { color: #4c8a36; font-weight: 700; }
+.lasrad.krav { flex: 0 1 auto; max-width: 42%; text-align: right; line-height: 1.15; }
+.rad.arena-ny .ik { image-rendering: pixelated; }
