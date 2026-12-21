@@ -40,6 +40,7 @@ const posLong = (p) => t(...POSL[p]);
 export const BN = {
   lang: ['Långsidestribun', 'Main Stand'], kort: ['Kortsidesläktare', 'End Stands'], kiosk: ['Kiosk', 'Snack Kiosk'], klubbhus: ['Klubbhus', 'Clubhouse'],
   traning: ['Träningsplan', 'Training Ground'], akademi: ['Ungdomsakademi', 'Youth Academy'], ljus: ['Strålkastare', 'Floodlights'], parkering: ['Parkering', 'Car Park'], butik: ['Fanshop', 'Fan Shop'],
+  vip: ['VIP-loge', 'VIP Lounge'], skarm: ['Storbildsskärm', 'Big Screen'], museum: ['Klubbmuseum', 'Club Museum'], hotell: ['Spelarhotell', 'Team Hotel'],
 };
 const BD = {
   lang: ['Fler åskådare på hemmamatcherna', 'More fans at home games'], kort: ['Ståplats bakom målen: fler åskådare', 'Terraces behind the goals: more fans'],
@@ -47,7 +48,30 @@ const BD = {
   traning: ['Snabbare träning som ger mer', 'Faster training that gives more'], akademi: ['En ny talang varje dag', 'A new talent every day'],
   ljus: ['Kvällsmatcher lockar fler åskådare', 'Evening games draw bigger crowds'], parkering: ['Biljetterna kan kosta mer', 'Tickets can cost more'],
   butik: ['Halsdukar och tröjor: intäkt varje timme', 'Scarves and shirts: money every hour'],
+  vip: ['Gäster betalar varje hemmamatch', 'Guests pay every home game'],
+  skarm: ['Fler supportrar och reklam varje hemmamatch', 'More fans and ad money every home game'],
+  museum: ['Pokalerna lockar besökare varje timme', 'The trophies draw visitors every hour'],
+  hotell: ['Utvilade spelare och gäster som betalar', 'Rested players and paying guests'],
 };
+// ---------- s6: arenan växer vidare ----------
+// stjärnorna: fem för nivå 1–5 och, när de är fulla, fem röda till för läktarnas nivå 6–10. De nya byggnaderna har tre.
+function arenaStjarnor(I) {
+  const top = I.top || 5, a = Math.min(I.lvl, 5);
+  let h = `<span style="color:#a87020">${'★'.repeat(a)}${'☆'.repeat(Math.min(5, top) - a)}</span>`;
+  if (top > 5 && I.lvl >= 5) h += ` <span class="arena-st6">${'★'.repeat(I.lvl - 5)}${'☆'.repeat(top - I.lvl)}</span>`;
+  return h;
+}
+// vad nästa nivå ger, med siffror (läktarnas nivå 6–10 och de nya byggnaderna)
+function arenaNasta(S, k, I) {
+  if (I.max) return '';
+  const B = G0.BUILDINGS[k], l = I.lvl, n = l + 1;
+  if ((k === 'lang' || k === 'kort') && n >= 6) return t('Nästa nivå: +{n} platser', 'Next level: +{n} seats', { n: num(B.cap[n] - B.cap[l]) });
+  if (k === 'vip') return t('Nästa nivå: +{n} per hemmamatch', 'Next level: +{n} per home game', { n: num(B.perMatch[n] - B.perMatch[l]) });
+  if (k === 'skarm') return t('Nästa nivå: +{n} per hemmamatch, supportertak +{p} %', 'Next level: +{n} per home game, fan cap +{p}%', { n: num(B.perMatch[n] - B.perMatch[l]), p: Math.round((B.fansTak[n] - B.fansTak[l]) * 100) });
+  if (k === 'museum') { const p = G0.pokalAntal(S); return t('Nästa nivå: +{n} per timme ({k} pokaler)', 'Next level: +{n} per hour ({k} trophies)', { n: num(B.perHour[n] - B.perHour[l] + (B.perPokal[n] - B.perPokal[l]) * p), k: p }); }
+  if (k === 'hotell') return t('Nästa nivå: kondition +{p} % fortare, +{n} per timme', 'Next level: fitness +{p}% faster, +{n} per hour', { p: Math.round((B.fys[n] - B.fys[l]) * 100), n: num(B.perHour[n] - B.perHour[l]) });
+  return '';
+}
 const TN = { kondition: ['Kondition', 'Fitness'], teknik: ['Teknik', 'Passing'], avslut: ['Avslut', 'Shooting'], forsvar: ['Försvar', 'Defending'], malvakt: ['Målvakt', 'Goalkeeping'] };
 const TD = { kondition: ['Snabbare spelare', 'Faster players'], teknik: ['Säkrare passningar', 'Safer passes'], avslut: ['Fler mål', 'More goals'], forsvar: ['Fler brytningar', 'More tackles won'], malvakt: ['Fler räddningar (bara målvakter)', 'More saves (keepers only)'] };
 const TACN = { def: ['Försvar', 'Defend'], bal: ['Balans', 'Balanced'], att: ['Anfall', 'Attack'] };
@@ -338,7 +362,7 @@ export function tapPlace(G, hit, wx, wy) {
   play('click');
   if (hit === 'plan') { openLaget(G); return; }
   if (hit === 'pokal') { openPokal(G); return; }
-  if ((hit === 'kiosk' || hit === 'klubbhus' || hit === 'butik') && G.S.pending >= 1) { collect(G); return; }
+  if ((hit === 'kiosk' || hit === 'klubbhus' || hit === 'butik' || ((hit === 'museum' || hit === 'hotell') && G.S.buildings[hit] > 0)) && G.S.pending >= 1) { collect(G); return; }
   openBygg(G, hit);
 }
 export function refresh(G) {
@@ -703,9 +727,9 @@ export function openBygg(G, focus = null, tab = 'bygg') {
     return tabs + `<p class="liten">${t('Kassa {c} · intäkt {h} per timme · {a} platser', 'Bank {c} · income {h} per hour · {a} seats', { c: num(S.cash), h: num(G0.incomePerHour(S)), a: num(G0.capacity(S)) })}</p>` +
       order.map((k) => {
         const I = G0.buildInfo(S, k);
-        const stars = '★'.repeat(I.lvl) + '☆'.repeat(5 - I.lvl);
-        const btn = I.max ? `<span class="liten">${t('Max', 'Max')}</span>` : I.locked ? `<span class="lasrad">${icon('las', 1)} ${esc(divName(I.need))}</span>` : `<button class="knapp ${I.canAfford ? 'gron' : 'av'} liten" id="by-${k}" data-act="bygg" data-k="${k}">${icon('mynt', 1)} ${num(I.cost)}</button>`;
-        return `<div class="rad" style="${focus === k ? 'background:rgba(246,208,80,.4)' : ''}"><span>${icon(G0.BUILDINGS[k].icon)}</span><span class="txt"><b>${t(...BN[k])} <span style="color:#a87020">${stars}</span></b><small>${t(...BD[k])}</small></span>${btn}</div>`;
+        const btn = I.max ? `<span class="liten">${t('Max', 'Max')}</span>` : I.locked ? `<span class="lasrad krav">${icon('las', 1)} ${t('Kräver {d}', 'Requires {d}', { d: esc(divName(I.need)) })}</span>` : `<button class="knapp ${I.canAfford ? 'gron' : 'av'} liten" id="by-${k}" data-act="bygg" data-k="${k}">${icon('mynt', 1)} ${num(I.cost)}</button>`;
+        const nasta = arenaNasta(S, k, I);
+        return `<div class="rad${G0.NYA.includes(k) ? ' arena-ny' : ''}" id="byrad-${k}" style="${focus === k ? 'background:rgba(246,208,80,.4)' : ''}"><span>${icon(G0.BUILDINGS[k].icon)}</span><span class="txt"><b>${t(...BN[k])} ${arenaStjarnor(I)}</b><small>${t(...BD[k])}</small>${nasta ? `<small class="arena-nasta">${nasta}</small>` : ''}</span>${btn}</div>`;
       }).join('');
   }, { name: 'bygg' });
 }
@@ -766,6 +790,7 @@ function leagueLadder(S, oppen = S.div) {
       <small>${t('{p} % av spelarna kommer från {land}', '{p}% of the players are from {land}', { p: Math.round(HOME_SHARE[d] * 100), land })}</small>
       ${d > 0 ? `<small>${t('Topp 2 går upp till {u} och får {b} i belöning.', 'Top 2 go up to {u} and get {b} as a reward.', { u: divName(d - 1), b: num(DIVS[d].promo) })}${d < 4 ? ' ' + t('Sist åker ur.', 'Bottom goes down.') : ''}</small>` : `<small>${t('Seriesegern är spelets största pokal.', 'The title is the biggest trophy in the game.')} ${t('Sist åker ur.', 'Bottom goes down.')}</small>`}
       ${unlock[d] ? `<small>${icon('hammare', 1)} ${t('Låser upp byggnadernas nivå {n}', 'Unlocks building level {n}', { n: unlock[d] })}</small>` : ''}
+      ${d === 1 ? `<small>${icon('tribun', 1)} ${t('Låser upp läktarnas nivå 6–7 och fyra nya byggnader', 'Unlocks stand levels 6–7 and four new buildings')}</small>` : d === 0 ? `<small>${icon('tribun', 1)} ${t('Låser upp läktarnas nivå 8–10 och de nya byggnadernas nivå 2–3', 'Unlocks stand levels 8–10 and levels 2–3 of the new buildings')}</small>` : ''}
       ${!here ? `<small class="mitt">${t('Tryck för att stänga', 'Tap to close')}</small>` : ''}
     </div>${pil}`;
   }).join('');
@@ -811,8 +836,8 @@ function kassaRacker(S, cash) {
   const steps = [];
   for (const b of G0.BUILD_ORDER) {
     const lv = S.buildings[b] || 0;
-    for (let l = lv + 1; l <= 5; l++) {
-      if (G0.levelNeedsDiv(l) < S.div) break;   // nivån kräver en högre serie
+    for (let l = lv + 1; l <= G0.maxLevel(b); l++) {
+      if (G0.needDiv(b, l) < S.div) break;   // nivån kräver en högre serie
       const c = G0.BUILDINGS[b].cost[l - 1];
       if (!(c > 0)) break;
       steps.push(c);
@@ -1158,6 +1183,7 @@ export function matchReport(G, R) {
       <div class="panel" style="margin:4px 0">
         ${R.attendance != null ? `<div class="rad" style="padding:2px 4px"><span class="txt">${t('Biljetter ({n} åskådare)', 'Tickets ({n} fans)', { n: num(R.attendance) })}</span><b>+${num(money.ticket)}</b></div>` : `<div class="rad" style="padding:2px 4px"><span class="txt">${t('Biljetter', 'Tickets')}<small>${t('Bortamatch: biljetterna går till hemmalaget.', 'Away game: the ticket money goes to the home team.')}</small></span><b>0</b></div>`}
         ${money.kiosk ? `<div class="rad" style="padding:2px 4px"><span class="txt">${t('Kiosken', 'Kiosk')}</span><b>+${num(money.kiosk)}</b></div>` : ''}
+        ${money.arena ? `<div class="rad" style="padding:2px 4px"><span class="txt">${t('VIP-loge och storbildsskärm', 'VIP lounge and big screen')}</span><b>+${num(money.arena)}</b></div>` : ''}
         ${money.prize ? `<div class="rad" style="padding:2px 4px"><span class="txt">${t('Prispengar', 'Prize money')}</span><b>+${num(money.prize)}</b></div>` : ''}
         <div class="rad" style="padding:2px 4px"><span class="txt">${t('Löner', 'Wages')}</span><b style="color:#c23e3a">−${num(money.wages)}</b></div>
         ${money.staff ? `<div class="rad" style="padding:2px 4px"><span class="txt">${t('Personalen', 'Staff')}</span><b style="color:#c23e3a">−${num(money.staff)}</b></div>` : ''}

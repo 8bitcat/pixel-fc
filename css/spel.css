@@ -401,3 +401,8 @@ small.upp { font-size: 13px; }
 .erbjrad { background: rgba(246, 208, 80, .3); border: 2px solid rgba(168, 112, 32, .55); }
 .rad small.fel, .rad b.fel { color: var(--red); }
 .kontraktrad .knapp.liten, .erbjrad .knapp.liten { flex: none; min-width: 72px; }
+/* arenan växer vidare (s6): läktarnas nivå 6–10, de nya byggnaderna och nästa nivås nytta i Bygg */
+.arena-st6 { color: #c23e3a; white-space: nowrap; }
+.rad .arena-nasta { color: #4c8a36; font-weight: 700; }
+.lasrad.krav { flex: 0 1 auto; max-width: 42%; text-align: right; line-height: 1.15; }
+.rad.arena-ny .ik { image-rendering: pixelated; }

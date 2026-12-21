@@ -90,7 +90,8 @@ export function bildAvKlubb(S, lineup, ovr) {
   return validera({
     name: S.club.name, kit: S.club.kit, keeperKit: S.club.keeperKit, crest: S.club.crest, nat: S.club.nat,
     formation: S.formation, tactic: S.tactic, tackling: S.tackling || 'norm', div: S.div,
-    arena: { lang: S.buildings.lang, kort: S.buildings.kort, ljus: S.buildings.ljus, fans: S.fans },
+    // läktarna skickas som högst nivå 5 (s6: nivå 6–10 finns bara på telefonen, servern godtar 0–5)
+    arena: { lang: Math.min(5, S.buildings.lang | 0), kort: Math.min(5, S.buildings.kort | 0), ljus: S.buildings.ljus, fans: S.fans },
     players: [...xi, ...bank].map(ut),
   });
 }
