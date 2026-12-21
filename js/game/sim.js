@@ -14,6 +14,9 @@ const MIN = 60000, HOUR = 3600000, DAY = 86400000;
 export const SQUAD_MAX = 22, SQUAD_MIN = 14;
 export const OFFLINE_CAP_H = 8;
 export const FIT_FULL_MIN = 30;          // minuter från helt slut till utvilad
+// statistikens krok: main.js sätter hooks.ev = (namn, fält) => stats8.h(namn, fält). Provverktygen (node) lämnar den tom.
+export const hooks = { ev: null };
+const ev = (namn, falt) => { try { hooks.ev?.(namn, falt); } catch { /* statistiken får aldrig stoppa spelet */ } };
 
 // ---------- byggnaderna ----------
 export const BUILDINGS = {
@@ -38,6 +41,7 @@ export function buildInfo(S, k) {
 }
 export function build(S, k) {
   const I = buildInfo(S, k);
+  if (!I.max && !I.locked && !I.canAfford) ev('kassa_racker_inte', { plats: 'bygg_' + k });
   if (I.max || I.locked || !I.canAfford) return false;
   S.cash -= I.cost; S.buildings[k] = I.lvl + 1; S.stats.built++;
   news(S, 'built', { b: k, lvl: I.lvl + 1 });
@@ -234,7 +238,7 @@ export function sign(S, pid, from = 'transfers') {
   const L = S[from].list, ix = L.findIndex((p) => p.id === pid);
   if (ix < 0 || S.squad.length >= SQUAD_MAX) return false;
   const p = L[ix], price = from === 'youth' ? 0 : value(p);
-  if (S.cash < price) return false;
+  if (S.cash < price) { ev('kassa_racker_inte', { plats: from === 'youth' ? 'akademi' : 'varva' }); return false; }
   S.cash -= price; L.splice(ix, 1); p.fit = 1; S.squad.push(p); S.stats.signed++;
   news(S, 'signed', { name: `${p.fn} ${p.ln}`, price });
   return true;
@@ -496,6 +500,7 @@ export function endSeason(S) {
   newSeasonFixtures(S, r);
   refreshDaily(S, Date.now(), true);
   news(S, 'season', res);
+  ev('sasong_klar', { plats: 's' + Math.min(res.season, 30) });   // vilken säsong som spelades klart (tratten per säsong)
   return res;
 }
 function balanceDivs(S, r) {

@@ -201,6 +201,7 @@ I18N.id = {
  "Tap Play match.": "Ketuk Main pertandingan.",
  "Tap Team to see your players.": "Ketuk Tim untuk melihat pemainmu.",
  "Tap Training.": "Ketuk Latihan.",
+ "Tap a building to upgrade it": "Ketuk bangunan untuk meningkatkannya",
  "Tap a player to take off.": "Ketuk pemain untuk menggantinya keluar.",
  "Tap a position to change player.": "Ketuk posisi untuk mengganti pemain.",
  "Team": "Tim",

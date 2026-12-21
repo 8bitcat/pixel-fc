@@ -201,6 +201,7 @@ I18N.nl = {
  "Tap Play match.": "Tik op Wedstrijd spelen.",
  "Tap Team to see your players.": "Tik op Team om je spelers te zien.",
  "Tap Training.": "Tik op Training.",
+ "Tap a building to upgrade it": "Tik op een gebouw om het uit te breiden",
  "Tap a player to take off.": "Tik op een speler om hem eraf te halen.",
  "Tap a position to change player.": "Tik op een positie om van speler te wisselen.",
  "Team": "Team",

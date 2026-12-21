@@ -201,6 +201,7 @@ I18N.vi = {
  "Tap Play match.": "Chạm vào Đá trận.",
  "Tap Team to see your players.": "Chạm vào Đội để xem cầu thủ của bạn.",
  "Tap Training.": "Chạm vào Tập luyện.",
+ "Tap a building to upgrade it": "Chạm vào một công trình để nâng cấp",
  "Tap a player to take off.": "Chạm vào một cầu thủ để cho ra sân.",
  "Tap a position to change player.": "Chạm vào một vị trí để đổi cầu thủ.",
  "Team": "Đội",

@@ -201,6 +201,7 @@ I18N.pl = {
  "Tap Play match.": "Stuknij Zagraj mecz.",
  "Tap Team to see your players.": "Stuknij Drużyna, aby zobaczyć zawodników.",
  "Tap Training.": "Stuknij Trening.",
+ "Tap a building to upgrade it": "Dotknij budynku, aby go rozbudować",
  "Tap a player to take off.": "Stuknij zawodnika, aby go zdjąć.",
  "Tap a position to change player.": "Stuknij pozycję, aby zmienić zawodnika.",
  "Team": "Drużyna",

@@ -201,6 +201,7 @@ I18N.nb = {
  "Tap Play match.": "Trykk på Spill kamp.",
  "Tap Team to see your players.": "Trykk på Lag for å se spillerne dine.",
  "Tap Training.": "Trykk på Trening.",
+ "Tap a building to upgrade it": "Trykk på en bygning for å bygge den ut",
  "Tap a player to take off.": "Trykk på en spiller for å ta ham av.",
  "Tap a position to change player.": "Trykk på en posisjon for å bytte spiller.",
  "Team": "Lag",

@@ -201,6 +201,7 @@ I18N.es = {
  "Tap Play match.": "Toca Jugar partido.",
  "Tap Team to see your players.": "Toca Equipo para ver a tus jugadores.",
  "Tap Training.": "Toca Entrenamiento.",
+ "Tap a building to upgrade it": "Toca un edificio para mejorarlo",
  "Tap a player to take off.": "Toca a un jugador para sacarlo.",
  "Tap a position to change player.": "Toca una posición para cambiar de jugador.",
  "Team": "Equipo",

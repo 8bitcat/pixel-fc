@@ -201,6 +201,7 @@ I18N.da = {
  "Tap Play match.": "Tryk på Spil kamp.",
  "Tap Team to see your players.": "Tryk på Hold for at se dine spillere.",
  "Tap Training.": "Tryk på Træning.",
+ "Tap a building to upgrade it": "Tryk på en bygning for at udbygge den",
  "Tap a player to take off.": "Tryk på en spiller for at tage ham af.",
  "Tap a position to change player.": "Tryk på en position for at skifte spiller.",
  "Team": "Hold",
