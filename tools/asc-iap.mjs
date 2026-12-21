@@ -129,6 +129,30 @@ if (cmd === 'not') {
     console.log(`✓ Review Notes: ${iap.attributes.productId}`);
   }
 }
+// byter beskrivningen (inte namnet) på befintliga köp: node tools/asc-iap.mjs beskriv docs/kopstexter-p7.json
+// filen: { nyckel: { locale: [namn, beskrivning] } } – nycklar som börjar med _ hoppas över
+if (cmd === 'beskriv') {
+  const fil = process.argv[3];
+  if (!fil || !fs.existsSync(fil)) throw new Error('ange filen: node tools/asc-iap.mjs beskriv <fil.json>');
+  const x = JSON.parse(fs.readFileSync(fil, 'utf8'));
+  const list = await befintliga();
+  for (const [k, locs] of Object.entries(x)) {
+    if (k.startsWith('_')) continue;
+    const iap = list.find((i) => i.attributes.productId === PFX + k);
+    if (!iap) { console.log(`? ${k} finns inte`); continue; }
+    const har = await alla(`/v2/inAppPurchases/${iap.id}/inAppPurchaseLocalizations?limit=50`);
+    let n = 0;
+    for (const [locale, [, description]] of Object.entries(locs)) {
+      if (!description || description.length > 55) throw new Error(`fel längd (${k} ${locale}): ${description?.length}/55`);
+      const fin = har.find((l) => l.attributes.locale === locale);
+      if (!fin) { console.log(`  ? ${k} ${locale} saknas – hoppas över`); continue; }
+      if (fin.attributes.description === description) continue;
+      await call('PATCH', `/v1/inAppPurchaseLocalizations/${fin.id}`, { data: { type: 'inAppPurchaseLocalizations', id: fin.id, attributes: { description } } });
+      n++;
+    }
+    console.log(`✓ ${k}: ${n} beskrivningar bytta`);
+  }
+}
 if (cmd === 'allt') {
   const list = await befintliga();
   const terr = (await alla('/v1/territories?limit=200')).filter((t) => t.id !== 'CHN');   // utom Kina (se APPSTORE-AUTOMATION.md)
