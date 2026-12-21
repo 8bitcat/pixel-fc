@@ -6,6 +6,8 @@
 // Matchen är DUR sekunder lång i normalfart (90 matchminuter), med halvtid efter halva tiden.
 import { rng, clamp } from './rng.js';
 import { slots, posFit, ovrAt } from './data.js';
+// hypot, sin och pow ur detmath.js: samma bitar i alla JavaScript-motorer (servern i kompisligan och telefonen)
+import { hypot, sin as dsin, pow as dpow } from './detmath.js';
 
 export const W = 68, L = 105;
 export const DT = 0.05;                 // 20 steg per matchsekund
@@ -13,7 +15,7 @@ export const DUR = 140;                 // sekunder i normalfart
 const GOAL_HALF = 3.66;                 // halva målbredden (7,32 m)
 const BOX_Y = 16.5, BOX_HALF = 20.16;
 
-const dist = (ax, ay, bx, by) => Math.hypot(ax - bx, ay - by);
+const dist = (ax, ay, bx, by) => hypot(ax - bx, ay - by);
 // fy = andel från eget mål (0–1), fx = andel från vänster sett i lagets anfallsriktning
 const toWorld = (team, fx, fy) => (team === 0 ? { x: W * fx, y: L * (1 - fy) } : { x: W * (1 - fx), y: L * fy });
 const goalY = (team) => (team === 0 ? 0 : L);           // målet laget anfaller mot
@@ -184,7 +186,7 @@ export function step(M) {
 
   // trötthet
   for (const s of M.pl) {
-    const sp = Math.hypot(s.vx, s.vy);
+    const sp = hypot(s.vx, s.vy);
     s.p.fit = clamp((s.p.fit ?? 1) - DT * (0.0006 + sp * 0.00022), 0.15, 1);
     if (s.tackleCd > 0) s.tackleCd -= DT;
     if (s.beaten > 0) s.beaten -= DT;
@@ -254,7 +256,7 @@ function playStep(M) {
       const pass = b.pass;
       if (pass && pass.to && pass.to.team === ti) {
         // närmaste punkt på bollens bana framför bollen
-        const sp = Math.hypot(b.vx, b.vy) || 1, ux = b.vx / sp, uy = b.vy / sp;
+        const sp = hypot(b.vx, b.vy) || 1, ux = b.vx / sp, uy = b.vy / sp;
         const t = clamp((pass.to.x - b.x) * ux + (pass.to.y - b.y) * uy, 0.5, 30);
         pass.to.chase = true; moveTo(pass.to, b.x + ux * t, b.y + uy * t, 1);
         if (near[0] && near[0] !== pass.to) { near[0].chase = true; moveTo(near[0], target.x, target.y, 1); }
@@ -291,7 +293,7 @@ function shape(M, ti, attTeam) {
     // ingen springer förbi bollen bakåt i onödan: försvararna håller sig bakom bollen när laget försvarar
     if (!attacking && sl.pos === 'DF') fy = Math.min(fy, prog - 0.03);
     let fx = sl.x * 0.72 + bfx * 0.28;
-    fx += Math.sin((M.t + s.i * 1.7) * 0.9) * 0.02;   // lite liv
+    fx += dsin((M.t + s.i * 1.7) * 0.9) * 0.02;   // lite liv
     const w = toWorld(ti, clamp(fx, 0.04, 0.96), clamp(fy, 0.04, 0.95));
     s.tx = w.x; s.ty = w.y;
   }
@@ -302,11 +304,11 @@ function ownerStep(M, s) {
   s.decide -= DT;
   const gy = goalY(s.team);
   // dribbla mot mål, lite mot mitten
-  const tx = W / 2 + (s.x - W / 2) * 0.6 + Math.sin(M.t * 1.3 + s.i) * 4;
+  const tx = W / 2 + (s.x - W / 2) * 0.6 + dsin(M.t * 1.3 + s.i) * 4;
   moveTo(s, tx, gy, 0.9);
   s.x = clamp(s.x, 0.8, W - 0.8);
   b.x = clamp(s.x + (s.vx * 0.12), 0.4, W - 0.4); b.y = s.y + (s.vy * 0.12) + (s.team === 0 ? -0.5 : 0.5); b.z = 0; b.vx = s.vx; b.vy = s.vy;
-  b.spin += Math.hypot(s.vx, s.vy) * DT;
+  b.spin += hypot(s.vx, s.vy) * DT;
   const opp = nearestOpp(M, s);
   const press = opp ? dist(opp.x, opp.y, s.x, s.y) : 99;
   const d = dist(s.x, s.y, W / 2, gy);
@@ -397,7 +399,7 @@ function pass(M, s, opt = {}) {
   let speed = thr ? clamp(7 + d * 0.32, 8, 13) : clamp(8 + d * 0.42, 9, 21);
   const tt = d / speed;
   let tx = best.x + best.vx * tt * 0.8, ty = best.y + best.vy * tt * 0.8;
-  const err = Math.pow((100 - pas) / 100, 1.4) * (1.6 + d * 0.11) * M.teams[s.team].err;
+  const err = dpow((100 - pas) / 100, 1.4) * (1.6 + d * 0.11) * M.teams[s.team].err;
   tx += M.r.norm() * err; ty += M.r.norm() * err;
   // felpass: för hårt och snett ut mot kanten, så att bollen ofta går ut (inkast)
   const over = !s.keeper && M.r() < 0.12 * M.teams[s.team].err * (1.45 - pas / 100) && !thr;
@@ -614,7 +616,7 @@ function rollBall(M) {
   // ett skott på väg bromsas inte (utfallet är redan bestämt), annars rullar bollen ut
   const fr = b.shot && !b.shot.done ? 1 : b.z > 0 ? 0.995 : 0.975;
   b.vx *= fr; b.vy *= fr;
-  b.spin += Math.hypot(b.vx, b.vy) * DT;
+  b.spin += hypot(b.vx, b.vy) * DT;
   // skott: keepern räddar när bollen når honom
   const sh = b.shot;
   if (sh && sh.outcome === 'wall' && !sh.done && dist(b.x, b.y, sh.wallPt.x, sh.wallPt.y) < 1.1) {
@@ -639,7 +641,7 @@ function rollBall(M) {
 function tryControl(M) {
   const b = M.ball;
   if (b.kickCd > 0 || b.z > 1.6) return;
-  const sp = Math.hypot(b.vx, b.vy);
+  const sp = hypot(b.vx, b.vy);
   const sh = b.shot;
   if (sh && (sh.outcome === 'goal' || sh.outcome === 'miss' || sh.outcome === 'wall') && !sh.done) return;   // skottet går där det ska
   // bollens väg under steget (en passning i 20 m/s flyttar en meter per steg)
@@ -844,7 +846,7 @@ function netBall(M) {
   b.x += b.vx * DT; b.y += b.vy * DT; b.vx *= 0.8; b.vy *= 0.8;
   if (b.z > 0) { b.vz -= 9.8 * DT * 1.4; b.z = Math.max(0, b.z + b.vz * DT); }
   b.y = top ? clamp(b.y, -2.2, -0.3) : clamp(b.y, L + 0.3, L + 2.2);
-  b.spin += Math.hypot(b.vx, b.vy) * DT;
+  b.spin += hypot(b.vx, b.vy) * DT;
 }
 function celebrateStep(M) {
   const C = M.cel;
@@ -945,7 +947,9 @@ function restartStep(M) {
         if (pass(M, R.taker, { throwIn: true })) { b.z = 2.4; b.vz = Math.max(b.vz, 2.6); R.taker.kickT = 0; R.taker.throwT = 0.35; } else { R.taker.decide = 0.1; b.z = 0; }
       } else if (R.kind === 'corner') {
         // inlägg mot en medspelare i straffområdet
-        const box = M.pl.filter((s) => s.team === R.team && !s.keeper && Math.abs(s.y - goalY(R.team)) < 16).sort(() => M.r() - 0.5);
+        const box = M.pl.filter((s) => s.team === R.team && !s.keeper && Math.abs(s.y - goalY(R.team)) < 16);
+        // slumpa ordningen med Fisher–Yates (en sort med slumpad jämförelse drar olika många slumptal i olika motorer)
+        for (let i = box.length - 1; i > 0; i--) { const j = Math.floor(M.r() * (i + 1)); [box[i], box[j]] = [box[j], box[i]]; }
         const to = box[0];
         if (to) { kick(M, R.taker, to.x + M.r.norm() * 2, to.y + M.r.norm() * 2, 17, 6); b.pass = { from: R.taker, to, team: R.team, t: M.t, cross: true }; }
       } else R.taker.decide = 0.1;
@@ -962,7 +966,7 @@ function moveTo(s, tx, ty, eff) {
     s.x = clamp(s.x + s.vx * DT, -2, W + 2); s.y = clamp(s.y + s.vy * DT, -3, L + 3);
     return;
   }
-  const dx = tx - s.x, dy = ty - s.y, d = Math.hypot(dx, dy);
+  const dx = tx - s.x, dy = ty - s.y, d = hypot(dx, dy);
   let sp = topSpeed(s) * eff;
   if (d < 3) sp *= d / 3;   // saktar in vid målet
   const vx = d > 0.05 ? dx / d * sp : 0, vy = d > 0.05 ? dy / d * sp : 0;
@@ -982,7 +986,7 @@ function anim(s) {
   if (slide) { s.anim = 'slide'; return; }
   if (fall) { s.anim = 'fall'; return; }
   if (hold) { s.anim = 'hold'; return; }
-  const sp = Math.hypot(s.vx, s.vy);
+  const sp = hypot(s.vx, s.vy);
   s.anim = sp > 0.6 ? 'run' : 'idle';
   if (sp > 0.3) s.dir = Math.abs(s.vx) > Math.abs(s.vy) * 1.2 ? (s.vx < 0 ? 2 : 3) : (s.vy < 0 ? 1 : 0);
 }
@@ -1001,7 +1005,7 @@ function refStep(M) {
   else if (M.state === 'kickoff') { tx = W / 2 + 9; ty = L / 2 + 4; }
   else { tx = b.x + (b.x < W / 2 ? 9 : -9); ty = b.y + 5; }
   tx = clamp(tx, 1, W - 1); ty = clamp(ty, 2, L - 2);
-  const dx = tx - R.x, dy = ty - R.y, d = Math.hypot(dx, dy), sp = Math.min(d * 1.5, top);
+  const dx = tx - R.x, dy = ty - R.y, d = hypot(dx, dy), sp = Math.min(d * 1.5, top);
   R.vx = d > 0.1 ? dx / d * sp : 0; R.vy = d > 0.1 ? dy / d * sp : 0;
   R.x += R.vx * DT; R.y += R.vy * DT;
   R.anim = sp > 0.6 ? 'run' : 'idle';

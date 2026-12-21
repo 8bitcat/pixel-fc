@@ -70,7 +70,7 @@ export function newGame(opt = {}) {
     training: null, transfers: { day: '', list: [] }, youth: { day: '', list: [] },
     lastTick: Date.now(), pending: 0, fitTick: Date.now(),
     stats: { matches: 0, wins: 0, draws: 0, losses: 0, gf: 0, ga: 0, built: 0, signed: 0, trained: 0, titles: 0, cups: 0, promotions: 0, firstWin: 0 },
-    log: [], lastMatch: null, guide: { step: 0, done: false },
+    log: [], lastMatch: null, guide: { step: 0, done: false }, h2h: {},
   };
   // lagen: 39 påhittade + vår klubb sist i Byserien. Namnen från klubbens land (js/game/lagnamn.js, s5): lägre serier
   // bara hemlandet, högre upp blandat. Egen slump, så att resten av den nya klubben blir som förut med samma frö.
@@ -298,11 +298,20 @@ export function nextMatch(S) {
   return { type: 'league', opp: f.h === 'me' ? f.a : f.h, home: f.h === 'me', fixture: f };
 }
 
-// motståndarlaget: truppen tas fram ur lagets id och säsong (samma lag samma säsong = samma spelare)
-export function aiTeam(S, id) {
+// Datorlagens trupp (s11): fast per lag och säsong. Fröet är lagets id och säsongen, och spelarna får fasta id:n
+// (AI_ID + lag · 100 + nummer), så att samma spelare möts igen, både i matchen och på lagkortet. Truppen sparas inte i
+// sparfilen utan tas fram igen när den behövs (18 spelare, går på någon millisekund). Lagets styrka och serie ändras
+// bara vid säsongsslutet, när säsongen också byts, så truppen står still under säsongen.
+export const AI_ID = 1000000;
+const aiNr = (id) => (typeof id === 'number' ? id : 99);
+export function aiSquad(S, id) {
   const T = teamById(S, id);
-  const r = rng(((typeof id === 'number' ? id : 99) + 1) * 7919 + S.season * 104729);
-  const sq = makeSquad(r, T.str, 0.8, { home: S.club.nat || 'EN', div: T.div });
+  if (!T) return [];
+  const r = rng((aiNr(id) + 1) * 7919 + S.season * 104729);
+  return makeSquad(r, T.str, 0.8, { home: S.club.nat || 'EN', div: T.div, idBas: AI_ID + (aiNr(id) + 1) * 100 });
+}
+// datorlagets uppställning: formationen efter lagets id och den bästa på varje plats
+export function aiLineup(S, id, sq = aiSquad(S, id)) {
   const fid = FORMATION_IDS[(typeof id === 'number' ? id : 0) % FORMATION_IDS.length];
   const sl = slots(fid), used = new Set(), xi = [];
   for (const s of sl) {
@@ -310,9 +319,50 @@ export function aiTeam(S, id) {
       || sq.filter((p) => !used.has(p.id)).sort((a, b) => ovr(b) - ovr(a))[0];
     used.add(best.id); xi.push(best);
   }
+  return { formation: fid, xi, bench: sq.filter((p) => !used.has(p.id)) };
+}
+// motståndarlaget i matchen
+export function aiTeam(S, id) {
+  const T = teamById(S, id);
+  const { formation: fid, xi, bench } = aiLineup(S, id);
   for (const p of xi) p.fit = 1;
   const tk = ['norm', 'norm', 'hard', 'safe', 'norm', 'hard'][(typeof id === 'number' ? id : 0) % 6];
-  return { tackling: tk, id, name: T.name, kit: T.kit, crest: T.crest, keeperKit: KEEPER_KITS[1 + ((typeof id === 'number' ? id : 0) % 3)], formation: fid, tactic: 'bal', players: xi, bench: sq.filter((p) => !used.has(p.id)) };
+  return { tackling: tk, id, name: T.name, kit: T.kit, crest: T.crest, keeperKit: KEEPER_KITS[1 + ((typeof id === 'number' ? id : 0) % 3)], formation: fid, tactic: 'bal', players: xi, bench };
+}
+// lagets arena: vår egen efter byggena, datorlagens efter serien (samma som matchens läktare i main.js arenaOf)
+export function teamArena(S, id) {
+  if (id === 'me') return { lang: S.buildings.lang, kort: S.buildings.kort, ljus: S.buildings.ljus, cap: capacity(S) };
+  const d = Math.max(0, Math.min(4, teamById(S, id)?.div ?? 4));
+  const lang = [5, 4, 3, 1, 0][d], kort = [4, 3, 2, 1, 0][d];
+  return { lang, kort, ljus: [4, 3, 2, 0, 0][d], cap: 100 + BUILDINGS.lang.cap[lang] + BUILDINGS.kort.cap[kort] };
+}
+// formen: de senaste fem serieresultaten för ett lag, nyast först ('V', 'O', 'F')
+export function teamForm(S, id, n = 5) {
+  const out = [];
+  for (let i = Math.min(S.round, S.fixtures.length) - 1; i >= 0 && out.length < n; i--) {
+    const f = S.fixtures[i]?.find((m) => m.h === id || m.a === id); if (!f?.s) continue;
+    const [x, y] = f.h === id ? f.s : [f.s[1], f.s[0]];
+    out.push(x > y ? 'V' : x === y ? 'O' : 'F');
+  }
+  return out;
+}
+// inbördes möten mot ett lag, alla säsonger: { w, d, l, gf, ga, sen: [[säsong, 'l'|'c', gf, ga, hemma], …] }
+export function noteraMote(S, opp, gf, ga, typ, home) {
+  if (opp == null || opp === 'me') return;
+  const H = (S.h2h ||= {}), h = (H[opp] ||= { w: 0, d: 0, l: 0, gf: 0, ga: 0, sen: [] });
+  if (gf > ga) h.w++; else if (gf === ga) h.d++; else h.l++;
+  h.gf += gf; h.ga += ga;
+  h.sen.unshift([S.season, typ === 'cup' ? 'c' : 'l', gf, ga, home ? 1 : 0]);
+  if (h.sen.length > 5) h.sen.length = 5;
+}
+// gamla sparfiler (före s11): de inbördes mötena byggs ur säsongens spelade serieomgångar
+function h2hFranSchema(S) {
+  S.h2h = {};
+  for (let i = 0; i < Math.min(S.round, S.fixtures.length); i++) {
+    const f = S.fixtures[i]?.find((m) => m.h === 'me' || m.a === 'me'); if (!f?.s) continue;
+    const home = f.h === 'me', [gf, ga] = home ? f.s : [f.s[1], f.s[0]];
+    noteraMote(S, home ? f.a : f.h, gf, ga, 'league', home);
+  }
 }
 export function myMatchTeam(S) {
   const xi = lineupPlayers(S);
@@ -338,6 +388,7 @@ export function prepareMatch(S) {
 export function applyMatch(S, M) {
   const R = matchResult(M), nm = M.meta;
   const [gf, ga] = R.score;
+  noteraMote(S, nm.opp, gf, ga, nm.type, nm.home);   // inbördes möten (lagkortet, s11)
   const win = gf > ga, draw = gf === ga;
   const D = DIVS[S.div];
   const report = { type: nm.type, opp: nm.opp, oppName: nm.oppName, home: nm.home, score: [gf, ga], win, draw, money: {}, events: R.events, stats: R.stats, an: R.an, ratings: R.ratings.filter((x) => x.team === 0), round: S.round, season: S.season };
@@ -545,6 +596,7 @@ export function deserialize(json, lang = 'en', locale = '') {
 // sparfiler från 0.1: klubben får landet för spelets språk, spelarna en nationalitet och ett namn från sitt land
 export function migrate(S, lang, locale = '') {
   if (!S.club.nat) S.club.nat = nationForLang(lang, locale);
+  if (!S.h2h) h2hFranSchema(S);
   const home = S.club.nat;
   const fix = (p, div) => {
     if (p.nat) return;

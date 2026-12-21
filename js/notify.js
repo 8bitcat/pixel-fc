@@ -109,7 +109,8 @@ export function startNotify(G) {
   if (ln) ln.addListener?.('localNotificationActionPerformed', () => st8('notis_oppnad'));
   if (pn) {
     pn.addListener?.('registration', (tok) => { if (tok?.value) { N.token = tok.value; persistN(); tellServer(); } });
-    pn.addListener?.('pushNotificationActionPerformed', () => st8('notis_oppnad'));
+    // tryck på en push: kompisarnas pushar (vänmatch, kompisligan) öppnar rätt ruta (ui/kompisar.js lyssnar)
+    pn.addListener?.('pushNotificationActionPerformed', (a) => { st8('notis_oppnad'); const d = a?.notification?.data; if (d?.typ === 'van' || d?.typ === 'liga') { try { window.dispatchEvent(new CustomEvent('pfc-push', { detail: d })); } catch { /* ok */ } } });
     if (N.asked) registerPush();
   }
   if (!ln && !pn) return;
@@ -127,4 +128,6 @@ export function setNotis(on) {
   if (!on) clearLocal();
   tellServer();
 }
+// pushkoden (kompisarnas pushar skickas till samma kod), tom om notiserna är av
+export const pushToken = () => (N.on !== false ? N.token || '' : '');
 export const _notis = { N, plan, streak, askOnce };
