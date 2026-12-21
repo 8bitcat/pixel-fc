@@ -1,0 +1,293 @@
+{
+ "_om": "Nya köp i Pixel FC (p8 Månadens klubbpass och p9 utseendepaketen, 21 dec). Ingen produkt är skapad i App Store Connect. Namn högst 30 tecken och beskrivning högst 45 (samma gräns som tools/asc-iap.mjs), inga prisord (Apple 2.3.7). Samma 15 språk som de andra köpen. Befintliga köp ändras inte.",
+ "_hur": [
+  "tools/asc-iap.mjs: lägg en rad per produkt i PRODUKTER, t.ex. { sku: PFX + 'klubbpass', typ: 'CONSUMABLE', usd: 4.99, loc: { 'en-US': [...], sv: [...] } } med en-US och sv härifrån.",
+  "store/iap-sprak.json: lägg övriga 13 språk under nyckeln (klubbpass, drakter, bollar, arenor), utan en-US och sv.",
+  "Granskningsanteckningen: REVIEW i asc-iap.mjs är en för alla köp. Lägg till «review_tillagg» nedan sist i REVIEW, eller sätt produktens egen «granskning».",
+  "Granskningsbilder: docs/kop-bilder/<nyckel>.jpg, 1206×2622 (PP_PORT=8987 node tools/kop-bilder.mjs).",
+  "Spelet visar «Kommer snart» på raderna tills StoreKit returnerar produkten, så koden kan släppas före produkterna."
+ ],
+ "review_tillagg": "Club Pass of the Month (consumable): unlocks the paid row of the in-game club pass for the current calendar month only; not a subscription, nothing renews automatically, no randomness. Kit Pack, Ball Pack and Stadium Themes (non-consumable): purely cosmetic looks for kits, the match ball and the stadium; matches play out exactly the same; chosen in Menu > Kit and badge; restorable with Restore purchases.",
+ "produkter": [
+  {
+   "nyckel": "klubbpass",
+   "productId": "io.eightbitcat.pixelfc.klubbpass",
+   "typ": "CONSUMABLE",
+   "usd": 4.99,
+   "referensnamn": "Club Pass of the Month",
+   "granskning": "Club Pass of the Month (consumable, one-time purchase): unlocks the paid row of the in-game club pass for the current calendar month only. It is not a subscription and nothing renews automatically; next month the player can choose to buy it again or keep playing the free row. The player sees exactly what the paid row contains before buying: in-game coins on every step, one gold player at step 10 and the month's cosmetic kit at step 20. Steps unlock with pass points from ordinary play (matches, wins, daily tasks, season goals). Rewards that were reached can be collected for the rest of the month. There is no randomness and no loot box. To find it: start a club (type a name, tap Start the club), tap the Shop button on the left side of the club screen and scroll to Club Pass; the whole ladder opens with View or from the Goals button (Club Pass panel at the top).",
+   "loc": {
+    "en-US": [
+     "Club Pass of the Month",
+     "This month only: coins, gold player and kit"
+    ],
+    "sv": [
+     "Månadens klubbpass",
+     "Bara denna månad: mynt, guldspelare, dräkt"
+    ],
+    "da": [
+     "Månedens klubpas",
+     "Kun denne måned: mønter, guldspiller, dragt"
+    ],
+    "de-DE": [
+     "Klubpass des Monats",
+     "Nur diesen Monat: Münzen, Goldspieler, Trikot"
+    ],
+    "es-ES": [
+     "Pase del club del mes",
+     "Solo este mes: monedas, jugador de oro, kit"
+    ],
+    "fr-FR": [
+     "Pass du club du mois",
+     "Ce mois-ci : pièces, joueur en or, maillot"
+    ],
+    "id": [
+     "Club Pass Bulan Ini",
+     "Bulan ini saja: koin, pemain emas, seragam"
+    ],
+    "it": [
+     "Pass del club del mese",
+     "Questo mese: monete, giocatore d'oro, maglia"
+    ],
+    "no": [
+     "Månedens klubbpass",
+     "Kun denne måneden: mynter, gullspiller, drakt"
+    ],
+    "nl-NL": [
+     "Clubpas van de maand",
+     "Alleen deze maand: munten, goudspeler, tenue"
+    ],
+    "pl": [
+     "Karnet klubu na ten miesiąc",
+     "Tylko ten miesiąc: monety, złoty gracz, strój"
+    ],
+    "pt-BR": [
+     "Passe do clube do mês",
+     "Só este mês: moedas, craque de ouro, uniforme"
+    ],
+    "tr": [
+     "Ayın Kulüp Kartı",
+     "Sadece bu ay: jeton, altın oyuncu ve forma"
+    ],
+    "vi": [
+     "Thẻ CLB của tháng",
+     "Chỉ tháng này: xu, cầu thủ vàng và áo đấu"
+    ],
+    "ar-SA": [
+     "بطاقة النادي لهذا الشهر",
+     "لهذا الشهر فقط: عملات ولاعب ذهبي وزي"
+    ]
+   }
+  },
+  {
+   "nyckel": "drakter",
+   "productId": "io.eightbitcat.pixelfc.drakter",
+   "typ": "NON_CONSUMABLE",
+   "usd": 1.99,
+   "referensnamn": "Kit Pack",
+   "granskning": "Kit Pack (non-consumable): four special kit designs (Gold Star, Checkers, Lightning, Retro) for the player's own club. Purely cosmetic: matches play out exactly the same. Choose a kit in Menu > Kit and badge. Restorable with Restore purchases at the bottom of the Shop.",
+   "loc": {
+    "en-US": [
+     "Kit Pack",
+     "Four special kits for your club"
+    ],
+    "sv": [
+     "Dräktpaketet",
+     "Fyra särskilda dräkter till din klubb"
+    ],
+    "da": [
+     "Dragtpakken",
+     "Fire særlige dragter til din klub"
+    ],
+    "de-DE": [
+     "Trikotpaket",
+     "Vier besondere Trikots für deinen Verein"
+    ],
+    "es-ES": [
+     "Pack de equipaciones",
+     "Cuatro equipaciones especiales para tu club"
+    ],
+    "fr-FR": [
+     "Pack de maillots",
+     "Quatre maillots spéciaux pour ton club"
+    ],
+    "id": [
+     "Paket Seragam",
+     "Empat seragam spesial untuk klubmu"
+    ],
+    "it": [
+     "Pacchetto divise",
+     "Quattro divise speciali per il tuo club"
+    ],
+    "no": [
+     "Draktpakken",
+     "Fire spesielle drakter til klubben din"
+    ],
+    "nl-NL": [
+     "Tenuepakket",
+     "Vier speciale tenues voor je club"
+    ],
+    "pl": [
+     "Pakiet strojów",
+     "Cztery specjalne stroje dla twojego klubu"
+    ],
+    "pt-BR": [
+     "Pacote de uniformes",
+     "Quatro uniformes especiais para seu clube"
+    ],
+    "tr": [
+     "Forma Paketi",
+     "Kulübün için dört özel forma"
+    ],
+    "vi": [
+     "Gói áo đấu",
+     "Bốn bộ áo đấu đặc biệt cho CLB của bạn"
+    ],
+    "ar-SA": [
+     "حزمة الأزياء",
+     "أربعة أزياء خاصة لناديك"
+    ]
+   }
+  },
+  {
+   "nyckel": "bollar",
+   "productId": "io.eightbitcat.pixelfc.bollar",
+   "typ": "NON_CONSUMABLE",
+   "usd": 0.99,
+   "referensnamn": "Ball Pack",
+   "granskning": "Ball Pack (non-consumable): three match balls (gold, leather, rainbow) that are shown in the player's matches and on the club training pitch. Purely cosmetic: matches play out exactly the same. Choose in Menu > Kit and badge > Ball and stadium. Restorable with Restore purchases at the bottom of the Shop.",
+   "loc": {
+    "en-US": [
+     "Ball Pack",
+     "Three match balls: gold, leather, rainbow"
+    ],
+    "sv": [
+     "Bollpaketet",
+     "Tre matchbollar: guld, läder och regnbåge"
+    ],
+    "da": [
+     "Boldpakken",
+     "Tre kampbolde: guld, læder og regnbue"
+    ],
+    "de-DE": [
+     "Ballpaket",
+     "Drei Spielbälle: Gold, Leder und Regenbogen"
+    ],
+    "es-ES": [
+     "Pack de balones",
+     "Tres balones: dorado, de cuero y arcoíris"
+    ],
+    "fr-FR": [
+     "Pack de ballons",
+     "Trois ballons : or, cuir et arc-en-ciel"
+    ],
+    "id": [
+     "Paket Bola",
+     "Tiga bola: emas, kulit, dan pelangi"
+    ],
+    "it": [
+     "Pacchetto palloni",
+     "Tre palloni: oro, cuoio e arcobaleno"
+    ],
+    "no": [
+     "Ballpakken",
+     "Tre kampballer: gull, lær og regnbue"
+    ],
+    "nl-NL": [
+     "Ballenpakket",
+     "Drie wedstrijdballen: goud, leer, regenboog"
+    ],
+    "pl": [
+     "Pakiet piłek",
+     "Trzy piłki: złota, skórzana i tęczowa"
+    ],
+    "pt-BR": [
+     "Pacote de bolas",
+     "Três bolas: dourada, de couro e arco-íris"
+    ],
+    "tr": [
+     "Top Paketi",
+     "Üç maç topu: altın, deri ve gökkuşağı"
+    ],
+    "vi": [
+     "Gói bóng",
+     "Ba quả bóng: vàng, da và cầu vồng"
+    ],
+    "ar-SA": [
+     "حزمة الكرات",
+     "ثلاث كرات: ذهبية وجلدية وقوس قزح"
+    ]
+   }
+  },
+  {
+   "nyckel": "arenor",
+   "productId": "io.eightbitcat.pixelfc.arenor",
+   "typ": "NON_CONSUMABLE",
+   "usd": 1.99,
+   "referensnamn": "Stadium Themes",
+   "granskning": "Stadium Themes (non-consumable): winter, night game and autumn looks for the match stadium and the club screen. Purely cosmetic: matches play out exactly the same. Choose in Menu > Kit and badge > Ball and stadium. Restorable with Restore purchases at the bottom of the Shop.",
+   "loc": {
+    "en-US": [
+     "Stadium Themes",
+     "Winter, night and autumn looks for your club"
+    ],
+    "sv": [
+     "Arenateman",
+     "Vinter, kväll och höst på arenan och ängen"
+    ],
+    "da": [
+     "Stadiontemaer",
+     "Vinter, aften og efterår på dit stadion"
+    ],
+    "de-DE": [
+     "Stadionthemen",
+     "Winter, Flutlicht und Herbst fürs Stadion"
+    ],
+    "es-ES": [
+     "Temas de estadio",
+     "Invierno, noche y otoño para tu estadio"
+    ],
+    "fr-FR": [
+     "Thèmes de stade",
+     "Hiver, nocturne et automne pour ton stade"
+    ],
+    "id": [
+     "Tema Stadion",
+     "Musim dingin, malam, dan gugur di stadion"
+    ],
+    "it": [
+     "Temi dello stadio",
+     "Inverno, notturna e autunno per lo stadio"
+    ],
+    "no": [
+     "Stadiontemaer",
+     "Vinter, kveld og høst på stadion"
+    ],
+    "nl-NL": [
+     "Stadionthema's",
+     "Winter, avond en herfst voor je stadion"
+    ],
+    "pl": [
+     "Motywy stadionu",
+     "Zima, wieczór i jesień na twoim stadionie"
+    ],
+    "pt-BR": [
+     "Temas de estádio",
+     "Inverno, noite e outono no seu estádio"
+    ],
+    "tr": [
+     "Stadyum Temaları",
+     "Stadyumun için kış, akşam ve sonbahar"
+    ],
+    "vi": [
+     "Chủ đề sân",
+     "Mùa đông, buổi tối và mùa thu cho sân"
+    ],
+    "ar-SA": [
+     "سمات الملعب",
+     "الشتاء والمساء والخريف لملعبك"
+    ]
+   }
+  }
+ ]
+}

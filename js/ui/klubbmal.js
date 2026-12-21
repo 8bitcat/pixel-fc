@@ -11,6 +11,7 @@ import * as VCUI from './varldscup.js';   // målet «Topp 2 → Världscupen» 
 import { play } from '../sound.js';
 import { sheet, closeSheet, ruta, stangRuta, toast, divName, BN, refresh, openShop } from './skarmar.js';
 import * as UPP from '../uppflytt.js';
+import * as KN from './kopnya.js';    // månadens klubbpass överst i Mål (p8)
 
 ikoner();   // målblocket m.fl. i PFA.ikon innan någon ikon ritas
 const $ = (s) => document.querySelector(s);
@@ -83,10 +84,11 @@ export function openMal(G) {
       cur(); refresh(G);
     };
     acts.pokal = () => openPokal(G);
+    acts.pass = () => KN.openPass(G);
     acts.vc = () => VCUI.openVarldscup(G, () => openMal(G));   // världscupen (s9)
     clearInterval(timer); timer = setInterval(() => { const el = $('#upp-tid'); if (!el) { clearInterval(timer); return; } el.textContent = fmtTid(MAL.tillMidnatt()); if (MAL.nyDag(S)) { G.persist(); cur(); } }, 1000);
     const klara = S.mal.lista.filter((g) => g.klar).length;
-    return `<p class="rubrik malrub">${t('Styrelsens mål', "The board's goals")} <small>${t('Säsong {n}', 'Season {n}', { n: S.season })} · ${klara}/3</small></p>
+    return KN.malPanel(G) + `<p class="rubrik malrub">${t('Styrelsens mål', "The board's goals")} <small>${t('Säsong {n}', 'Season {n}', { n: S.season })} · ${klara}/3</small></p>
       <div class="mallista">${S.mal.lista.map((g) => malRad(S, g)).join('')}${VCUI.malRad(S)}</div>
       <p class="rubrik malrub">${t('Dagens uppdrag', "Today's tasks")} <small>${t('Nya om', 'New in')} <span id="upp-tid" class="hel">${fmtTid(MAL.tillMidnatt())}</span></small></p>
       <div class="mallista">${(S.uppdrag?.lista || []).map(uppdragRad).join('')}</div>
@@ -150,7 +152,7 @@ export function tick(G) {
   const S = G.S; if (!S || G.scene !== 'klubb') return;
   const knapp = document.getElementById('b-mal');
   if (knapp) {
-    const prick = MAL.attHamta(S) > 0 || (S.mal && (S.mal.sett || 0) < S.season && guideKlar());
+    const prick = MAL.attHamta(S) > 0 || (S.mal && (S.mal.sett || 0) < S.season && guideKlar()) || (guideKlar() && KN.attHamta() > 0);
     const has = knapp.querySelector('.prick');
     if (prick && !has) knapp.insertAdjacentHTML('beforeend', '<i class="prick"></i>'); else if (!prick && has) has.remove();
   }

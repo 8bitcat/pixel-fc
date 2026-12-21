@@ -174,7 +174,10 @@ PFA.emblem = (kit, form = 0, seed = 0) => { kit = kit || { shirt: 0x67a63e, shir
     for(const k of inne){ const [x, y] = k.split(',').map(Number); let tva = false;
       switch(kit.pattern){ case 'stripes': tva = x === 4 || x === 5 || x === 10 || x === 11; break; case 'hoops': tva = y === 3 || y === 4 || y === 11 || y === 12; break; case 'halves': tva = x >= 8; break; case 'sash': tva = Math.abs(x - y) <= 1 && (x < 5 || x > 10); break;
         case 'tunna': tva = x % 3 === 1; break; case 'band': tva = y === 7 || y === 8; break; case 'kvartar': tva = (x >= 8) !== (y >= 8); break;
-        case 'mittrand': tva = x === 7 || x === 8; break; case 'v': { const d = Math.abs(x - 7.5); tva = y >= 9.5 - d && y <= 11 - d; break; } case 'axlar': tva = y <= 4; break; }
+        case 'mittrand': tva = x === 7 || x === 8; break; case 'v': { const d = Math.abs(x - 7.5); tva = y >= 9.5 - d && y <= 11 - d; break; } case 'axlar': tva = y <= 4; break;
+        // p9 dräktpaketet och p8 månadens dräkt
+        case 'rutor': tva = ((x >> 2) + (y >> 2)) % 2 === 0; break; case 'blixt': tva = Math.abs(x + y * 0.5 - 12) <= 1 && y >= 3 && y <= 12; break;
+        case 'retro': tva = y <= 3 && x >= 6 && x <= 9; break; case 'manad': tva = (x + y) % 4 < 2; break; }
       if(kant(x, y)) M.px(x, y, gk); else if(tva) M.px(x, y, b, 1); else M.px(x, y, a, 1); }
     // symbolen i den färg som syns bäst mot båda lagfärgerna
     const val = [CREAM, 0x3c3242, PAL.gul[1]].map(c => [Math.min(Math.abs(lum(c) - lum(kit.shirt)), kit.pattern === 'halves' ? Math.abs(lum(c) - lum(c2)) : 999), c]).sort((p, q) => q[0] - p[0])[0][1];

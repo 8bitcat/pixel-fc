@@ -20,6 +20,10 @@ import { guide } from './ui/guide.js';
 import { kompisMatch } from './game/kompis.js';
 import { synka as kompisSynka } from './kompisnat.js';
 import { startKompisar } from './ui/kompisar.js';
+import { valdBoll, valtTema } from './utseende.js';
+import * as UTS from './utseende.js';
+import * as PASS from './pass.js';
+import './ui/kopnya.js';   // p8 klubbpasset och p9 utseendet: butikens nya rader, passet och valet av boll och arena
 
 startaAppuppdatering();   // tidigt: Capgo vill ha notifyAppReady inom 15 s
 
@@ -77,7 +81,7 @@ export const G = {
     const M = G0.prepareMatch(S);
     if (!M) { UI.seasonEnd(G); return; }
     S._scout = owns('scout');
-    G.match = { M, V: makeMatchView(M, { pitchLvl: pitchLvl(S), arena: arenaOf(S, M), onEvent: (e) => UI.matchEvent(G, e) }) };
+    G.match = { M, V: makeMatchView(M, { pitchLvl: pitchLvl(S), arena: arenaOf(S, M), boll: valdBoll(), tema: valtTema(), onEvent: (e) => UI.matchEvent(G, e) }) };
     G.scene = 'match';
     play('bell');
     UI.mountMatch(G);
@@ -94,7 +98,7 @@ export const G = {
     const a = K.hem.arena || {}, cap = 100 + G0.BUILDINGS.lang.cap[a.lang | 0] + G0.BUILDINGS.kort.cap[a.kort | 0];
     const arena = { lang: a.lang | 0, kort: a.kort | 0, ljus: a.ljus | 0, fyll: Math.min(1, (a.fans || 60) / cap), folk: Math.min(cap, a.fans || 60), kit: K.hem.kit, home: 0 };
     G.match = {
-      M, V: makeMatchView(M, { pitchLvl: Math.min(4, ((a.lang | 0) + (a.kort | 0)) >> 1), arena, onEvent: (e) => UI.matchEvent(G, e) }),
+      M, V: makeMatchView(M, { pitchLvl: Math.min(4, ((a.lang | 0) + (a.kort | 0)) >> 1), arena, boll: valdBoll(), tema: valtTema(), onEvent: (e) => UI.matchEvent(G, e) }),
       kompis: { namn: [K.hem.name, K.bort.name], kit: [K.hem.kit, K.bort.kit], crest: [K.hem.crest, K.bort.crest], mig: K.mig ?? 0, interaktiv: !!K.interaktiv, rubrik: K.rubrik || '', slut: K.slut },
     };
     G.scene = 'match';
@@ -114,7 +118,7 @@ export const G = {
     UI.matchReport(G, R);
   },
 };
-window.__pfc = { G, sim: G0, makeMatchView, arenaOf: (S, M) => arenaOf(S, M) };
+window.__pfc = { G, sim: G0, makeMatchView, arenaOf: (S, M) => arenaOf(S, M), pass: PASS, utseende: UTS };
 G0.hooks.ev = (namn, falt) => G.st8(namn, falt);     // säsong klar och kassan räckte inte (sim.js)
 // läktarna och publiken runt matchplanen: hemma våra egna byggen och supportrar (fler platser = fler åskådare),
 // borta en arena som passar serien

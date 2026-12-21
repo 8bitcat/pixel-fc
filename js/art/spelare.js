@@ -88,6 +88,12 @@ function monster(pat, i, j, w){
     case 'mittrand': return w % 2 ? i === (w >> 1) : i === w / 2 - 1 || i === w / 2;   // en rand mitt fram
     case 'v': return j === Math.round(2 - Math.abs(i - (w - 1) / 2) * (w >= 10 ? 1 / 3 : 1));   // v-märke över bröstet
     case 'axlar': return j === 0;                                                  // axlarna i andra färgen
+    // p9 dräktpaketet: stjärna mitt på bröstet, schackrutor, blixt och retrokrage; p8 månadens dräkt: sneda ränder
+    case 'stjarna': { const d = Math.abs(i - (w - 1) / 2); return j === 1 ? d < 1 : j === 2 ? d < 2 : j === 3 ? d >= 1 && d < 2 : false; }
+    case 'rutor': return (i + j) % 2 === 0;
+    case 'blixt': { const k = w >> 1; return j === 2 ? Math.abs(i - k) <= 1 : i === k + [1, 0, 0, 0, -1][j]; }
+    case 'retro': { const d = Math.abs(i - (w - 1) / 2); return j === 0 ? d <= 1.5 : j === 1 ? d < 0.6 : false; }
+    case 'manad': return (i + j) % 3 === 0;
     case 'domare': return j === 0;
     case 'jacka': return j === 0 || (i === (w >> 1) && j > 0);
     default: return false;

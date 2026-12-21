@@ -11,6 +11,8 @@ import * as HUD from './klubbhud.js';
 import '../art/djur.js';             // Drömgårdens ko (kopierad oförändrad, bara klubbskärmen använder den)
 import { skap, SKAP } from './pokalart.js';
 import { pokaler } from '../game/historia.js';
+import { valtTema, valdBoll } from '../utseende.js';
+import { temaBild, kvallSlojja, partiklar, bollBild } from './kosmetikart.js';   // p9: arenatemat och bollen på ängen
 
 arenaIkoner();   // s6: ikonerna till de nya byggnaderna i PFA.ikon
 
@@ -184,8 +186,9 @@ export function makeClubView() {
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.fillStyle = '#67a63e'; ctx.fillRect(0, 0, cw, ch);
     ctx.setTransform(k, 0, 0, k, -cx * k, -cy * k);
-    // gräset i rutor om 64
-    for (let y = -64; y < WH + 64; y += 64) for (let x = -64; x < WW + 64; x += 64) ctx.drawImage(c('mark' + ((x / 64 + y / 64) & 3), () => art('mark', 64, 64, (x / 64 + y / 64) & 3)), x, y);
+    // gräset i rutor om 64 (arenatemat p9: snö eller höstgräs; samma rutor med andra toner)
+    const tema = valtTema();
+    for (let y = -64; y < WH + 64; y += 64) for (let x = -64; x < WW + 64; x += 64) { const sd = (x / 64 + y / 64) & 3; ctx.drawImage(temaBild(c('mark' + sd, () => art('mark', 64, 64, sd)), tema, 'mark'), x, y); }
     // stigen från nederkanten till klubbhuset
     ctx.drawImage(c('stig', () => art('stig', 20, 70)), 97, 330);
     const b = V.shown || S.buildings;
@@ -233,12 +236,16 @@ export function makeClubView() {
       const [nw, nh] = NATUR_MATT[typ] || [16, 16];
       if (NYA.some((k) => visaNy(S, k) && krockar(x, y, nw, nh, SLOTS[k]))) continue;
       if ((b.lang | 0) >= 6 && krockar(x, y, nw, nh, { x: SLOTS.lang.x, y: SLOTS.lang.y - 16, w: SLOTS.lang.w, h: 16 })) continue;
-      const im = c(`n:${typ}:${seed}`, () => art('natur', typ, seed)); ctx.drawImage(im, x, y);
+      const im = c(`n:${typ}:${seed}`, () => art('natur', typ, seed)); ctx.drawImage(typ === 'staket' ? im : temaBild(im, tema, 'lov'), x, y);
     }
     // dammet från byggena
     for (const d of V.dust) { const r = Math.max(1, Math.round(d.r * (1 - d.t / d.liv) + 0.4)); ctx.drawImage(damm(r), Math.round(d.x) - r, Math.round(d.y) - r); }
     // mynt i luften
+    // kvällsmatch: hela ängen i kvällsljus (mynten ovanpå), sedan snö eller löv över skärmen
+    if (tema === 'kvall') kvallSlojja(ctx, cx - 2, cy - 2, vw + 4, vh + 4, null);
     for (const f of V.coins) { if (f.t < 0) continue; ctx.drawImage(mynt(Math.floor(V.t * 12 + f.f)), Math.round(f.x) - 5, Math.round(f.y) - 5); }
+    ctx.setTransform(k, 0, 0, k, 0, 0);
+    partiklar(ctx, tema, V.t, vw, vh);
     ctx.setTransform(1, 0, 0, 1, 0, 0);
   };
 
@@ -362,7 +369,7 @@ export function makeClubView() {
     const lista = [...fig.map((F) => ({ y: F.y, F })), ...bollar.map((B) => ({ y: B.y + 0.5, B }))].sort((p, q) => p.y - q.y);
     for (const o of lista) {
       if (o.F) { const F = o.F, im = art('spelare', F.keeper ? gkKit : kit, F.p.look, F.anim, F.dir, F.f, F.keeper); ctx.drawImage(im, Math.round(F.x) - 8, Math.round(F.y) - 20); }
-      else { const B = o.B, im = art('boll', B.f); ctx.drawImage(im, Math.round(B.x) - 3, Math.round(B.y) - 5 - B.h); }
+      else { const B = o.B, bt = valdBoll(), im = bt === 'std' ? art('boll', B.f) : bollBild(B.f, bt); ctx.drawImage(im, Math.round(B.x) - 3, Math.round(B.y) - 5 - B.h); }
     }
   }
 
