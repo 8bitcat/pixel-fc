@@ -58,7 +58,8 @@ console.log('frö:', JSON.stringify(found));
 await page.evaluate((borta) => {
   const P = window.__pfc, G = P.G; G.playMatch();
   const M = G.match.M;
-  if (!borta && !M.meta.home) { M.meta.home = true; const on = G.match.V.onEvent; G.match.V = P.makeMatchView(M, { pitchLvl: Math.min(4, Math.floor((G.S.buildings.lang + G.S.buildings.traning) / 2)), arena: P.arenaOf(G.S, M), onEvent: on }); }
+  if (!borta && !M.meta.home) { M.meta.home = true; const on = G.match.V.onEvent; const ln = [...document.querySelectorAll('#mhud .lagn')]; if (ln.length === 2) [ln[0].textContent, ln[1].textContent] = [ln[1].textContent, ln[0].textContent];
+    G.match.V = P.makeMatchView(M, { pitchLvl: Math.min(4, Math.floor((G.S.buildings.lang + G.S.buildings.traning) / 2)), arena: P.arenaOf(G.S, M), onEvent: on }); }
   G.match.V.speed = 0;
 }, process.argv.includes('--borta'));
 let n = 0;

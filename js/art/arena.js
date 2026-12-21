@@ -473,7 +473,13 @@ PFA.MATCHARENA = MA;
 PFA.matcharena = (o = {}) => { const niva = Math.max(0, Math.min(4, o.niva | 0)), lv = Math.max(0, Math.min(5, o.lang | 0)), kv = Math.max(0, Math.min(5, o.kort | 0)), lj = Math.max(0, Math.min(5, o.ljus | 0)),
     fyll = Math.max(0, Math.min(1, o.fyll ?? 0.6)), folk = Math.max(0, o.folk | 0), frame = (o.frame | 0) & 1, kit = o.kit;
   const kf = kit ? kit.shirt + ',' + kit.shirt2 : '-';
-  return memo(['ma', niva, lv, kv, lj, Math.round(fyll * 20), Math.min(80, folk >> 2), frame, kf].join('|'), () => {
+  // egen liten cache (de fyra senaste): bilden är stor och fyllnaden ändras från match till match
+  const key = ['ma', niva, lv, kv, lj, Math.round(fyll * 20), Math.min(80, folk >> 2), frame, kf].join('|');
+  const hit = ARENOR.get(key); if(hit) return hit;
+  const ny = ritaArena();
+  ARENOR.set(key, ny); if(ARENOR.size > 4) ARENOR.delete(ARENOR.keys().next().value);
+  return ny;
+  function ritaArena(){
     const c = Object.assign(document.createElement('canvas'), { width: MA.w, height: MA.h }), g = c.getContext('2d'); g.imageSmoothingEnabled = false;
     // marken runt planen
     const G = A.Pix(MA.w, MA.h);
@@ -483,7 +489,7 @@ PFA.matcharena = (o = {}) => { const niva = Math.max(0, Math.min(4, o.niva | 0))
     const r = rng(9173 + lv * 31 + kv * 7), vald = (n, k) => { const ut = []; for(let i = 0; i < n; i++) ut.push(i); for(let i = n - 1; i > 0; i--){ const j = (r() * (i + 1)) | 0; [ut[i], ut[j]] = [ut[j], ut[i]]; } return new Set(ut.slice(0, k)); };
     const en = (seed) => PFA.publik(1, seed, frame, kit);
     // ---- långsidorna: läktare i fem sektioner på varje sida (eller folk som står på gräset) ----
-    const sektioner = [0, 1, 2, 3, 4, 5].map(k => MA.y + 10 + k * 98).filter(y => y + 96 <= MA.h + 6);
+    const sektioner = [0, 1, 2, 3, 4].map(k => MA.y + 21 + k * 105);   // fem sektioner längs sidlinjen, plats för strålkastarna i hörnen
     for(const hoger of [false, true]){
       const x0 = hoger ? MA.x + 360 + 12 : MA.x - 12 - 32;
       if(lv > 0){
@@ -518,8 +524,9 @@ PFA.matcharena = (o = {}) => { const niva = Math.max(0, Math.min(4, o.niva | 0))
       g.fillStyle = 'rgba(30,26,20,0.24)'; g.fillRect(x + 1, y + 8, 48, 2); g.drawImage(PFA.reklam(i, 48), x, y); } };
     skyltar(MA.y - 16); skyltar(MA.y + 560 + 4);
     // ---- strålkastarna i hörnen ----
-    if(lj > 0){ const m = PFA.byggnad('ljus', lj); for(const [x, y] of [[MA.x - 26, MA.y - 56], [MA.x + 360 + 14, MA.y - 56], [MA.x - 26, MA.y + 560 - 30], [MA.x + 360 + 14, MA.y + 560 - 30]]) g.drawImage(m, x, y); }
-    return c; }); };
+    if(lj > 0){ const m = PFA.byggnad('ljus', lj); for(const [x, y] of [[MA.x - 26, MA.y - 56], [MA.x + 360 + 14, MA.y - 56], [MA.x - 26, MA.y + 540], [MA.x + 360 + 14, MA.y + 540]]) g.drawImage(m, x, y); }
+    return c; } };
+const ARENOR = new Map();
 
 // ---------- mark och stig ----------
 function grasPx(x, y, s){
