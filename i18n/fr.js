@@ -201,6 +201,7 @@ I18N.fr = {
  "Tap Play match.": "Touche Jouer le match.",
  "Tap Team to see your players.": "Touche Équipe pour voir tes joueurs.",
  "Tap Training.": "Touche Entraînement.",
+ "Tap a building to upgrade it": "Touche un bâtiment pour l'améliorer",
  "Tap a player to take off.": "Touche un joueur pour le sortir.",
  "Tap a position to change player.": "Touche un poste pour changer de joueur.",
  "Team": "Équipe",

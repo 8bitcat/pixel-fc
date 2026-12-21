@@ -201,6 +201,7 @@ I18N.ar = {
  "Tap Play match.": "اضغط العب المباراة.",
  "Tap Team to see your players.": "اضغط الفريق لرؤية لاعبيك.",
  "Tap Training.": "اضغط التدريب.",
+ "Tap a building to upgrade it": "اضغط على مبنى لتطويره",
  "Tap a player to take off.": "اضغط لاعبًا لإخراجه.",
  "Tap a position to change player.": "اضغط مركزًا لتغيير اللاعب.",
  "Team": "الفريق",

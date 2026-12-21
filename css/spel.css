@@ -201,3 +201,26 @@ small.upp { font-size: 13px; }
 
 .flikar.fem button { font-size: 12px; border-width: 6px; min-width: 0; padding: 0; }
 .rad .txt small .flagga { margin: -4px 2px -3px 0; }
+
+/* --- klubbskärmen (rapporten u3 + a11, rapport/klubb) ------------------------------------------------------ */
+/* pil vid klubbens namn: den öppnar tabellen */
+.klubbrad .pil { position: relative; flex: none; width: 6px; height: 10px; margin: 0 4px 0 2px; }
+.klubbrad .pil::before { content: ''; position: absolute; left: 0; top: 0; width: 2px; height: 2px; background: var(--cream);
+  box-shadow: 0 2px var(--cream), 2px 2px var(--cream), 0 4px var(--cream), 2px 4px var(--cream), 4px 4px var(--cream), 0 6px var(--cream), 2px 6px var(--cream), 0 8px var(--cream); }
+[dir=rtl] .klubbrad .pil { transform: scaleX(-1); }
+/* kassaskåpet: «Hämta» och beloppet under */
+#b-kassa { height: 70px; }
+#b-kassa b { font-size: 11px; line-height: 1; margin-top: 2px; white-space: nowrap; }
+/* «+… till kassan» under kassan */
+#kassalapp { position: fixed; z-index: 55; display: none; transform: translateX(-50%); pointer-events: none; white-space: nowrap; font-size: 15px;
+  border: 10px solid transparent; border-image: var(--panel) 16 fill / 10px stretch; padding: 0 2px; }
+#kassalapp.syns { display: block; animation: kassalapp .2s steps(2); }
+@keyframes kassalapp { from { transform: translate(-50%, -8px); } }
+/* tipset om byggnaderna, de tre första gångerna */
+#byggtips { position: fixed; left: 50%; z-index: 40; transform: translateX(-50%); width: max-content; max-width: calc(100% - 32px); pointer-events: none;
+  text-align: center; font-size: 14px; border: 10px solid transparent; border-image: var(--panel) 16 fill / 10px stretch; padding: 0 2px; animation: kassalapp .2s steps(2); }
+#byggtips::after { content: ''; position: absolute; left: calc(50% - 1px); bottom: -14px; width: 2px; height: 2px; background: var(--cream);
+  box-shadow: -4px 0 var(--cream), -2px 0 var(--cream), 2px 0 var(--cream), 4px 0 var(--cream), -6px 0 var(--ink), 6px 0 var(--ink),
+    -2px 2px var(--cream), 0 2px var(--cream), 2px 2px var(--cream), -4px 2px var(--ink), 4px 2px var(--ink),
+    0 4px var(--cream), -2px 4px var(--ink), 2px 4px var(--ink), 0 6px var(--ink); }
+/* --- slut klubbskärmen --- */

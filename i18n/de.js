@@ -201,6 +201,7 @@ I18N.de = {
  "Tap Play match.": "Tippe auf Spiel starten.",
  "Tap Team to see your players.": "Tippe auf Team, um deine Spieler zu sehen.",
  "Tap Training.": "Tippe auf Training.",
+ "Tap a building to upgrade it": "Tippe auf ein Gebäude, um es auszubauen",
  "Tap a player to take off.": "Tippe auf einen Spieler, der raus soll.",
  "Tap a position to change player.": "Tippe auf eine Position, um den Spieler zu wechseln.",
  "Team": "Team",

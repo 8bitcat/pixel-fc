@@ -196,14 +196,14 @@ export function mountClub(G) {
   const root = ui();
   root.innerHTML = `
   <div id="hud">
-    <div class="chip klubbrad" data-g="klubb"><span id="h-crest"></span><span style="min-width:0"><div class="namn" id="h-namn"></div><div class="serie" id="h-serie"></div></span></div>
+    <div class="chip klubbrad" data-g="klubb"><span id="h-crest"></span><span style="min-width:0"><div class="namn" id="h-namn"></div><div class="serie" id="h-serie"></div></span><i class="pil"></i></div>
     <div class="chip" id="h-kassa">${icon('mynt')}<span></span></div>
     <div class="chip" id="h-fans">${icon('hjarta')}<span></span></div>
   </div>
   <div id="sidoknappar" class="v">
     <button class="rund" id="b-gava" data-g="gava">${icon('gava')}<span>${t('Gåva', 'Gift')}</span></button>
     <button class="rund" id="b-butik" data-g="butik">${icon('butik')}<span>${t('Butik', 'Shop')}</span></button>
-    <button class="rund" id="b-kassa" data-g="kassaskap">${icon('kassa')}<span id="b-kassa-n"></span></button>
+    <button class="rund" id="b-kassa" data-g="kassaskap">${icon('kassa')}<span>${t('Hämta', 'Collect')}</span><b id="b-kassa-n"></b></button>
   </div>
   <div id="sidoknappar" class="h">
     <button class="rund" id="b-inst" data-g="inst">${icon('kugghjul')}<span>${t('Meny', 'Menu')}</span></button>
@@ -268,7 +268,7 @@ function playPressed(G) {
 }
 function collect(G) {
   const n = G0.collectPending(G.S);
-  if (n > 0) { play('cash'); G.club.puff(107, 270, n); toast(t('+{n} till kassan', '+{n} to the bank', { n: num(n) })); G.persist(); refresh(G); }
+  if (n > 0) { play('cash'); G.club.puff(107, 270, n, t('+{n} till kassan', '+{n} to the bank', { n: num(n) })); G.persist(); refresh(G); }   // rutan visas under kassan när mynten landar (u3)
   else toast(G0.incomePerHour(G.S) > 0 ? t('Kassaskåpet fylls på varje timme', 'The safe fills up every hour') : t('Bygg kiosk, klubbhus eller fanshop för att tjäna pengar varje timme', 'Build a kiosk, clubhouse or fan shop to earn money every hour'));
 }
 export function tapPlace(G, hit, wx, wy) {

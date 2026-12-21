@@ -201,6 +201,7 @@ I18N.tr = {
  "Tap Play match.": "Maçı oyna'ya dokun.",
  "Tap Team to see your players.": "Oyuncularını görmek için Takım'a dokun.",
  "Tap Training.": "Antrenman'a dokun.",
+ "Tap a building to upgrade it": "Geliştirmek için bir binaya dokun",
  "Tap a player to take off.": "Çıkarmak için bir oyuncuya dokun.",
  "Tap a position to change player.": "Oyuncuyu değiştirmek için bir mevkiye dokun.",
  "Team": "Takım",

@@ -125,10 +125,11 @@ function frame(now) {
     if (G.match?.endT && now - G.match.endT > 1600 && !G.match.ended) { G.match.ended = true; UI.matchFinal(G); }
   } else if (G.S) {
     if (!G.club.centered) { G.club.center(cw / K, ch / K, 60 * dpr / K, 170 * dpr / K); G.club.centered = true; }
-    G.club.update(dt);
+    G.club.update(dt, G.S);
     G.club.draw(ctx, cw, ch, K, G.S);
     hudT -= dt;
     if (hudT <= 0) { hudT = 0.5; G0.tick(G.S); UI.refresh(G); }
+    G.club.hud();            // kassans uppräkning när mynten landar, tipset om byggnaderna (view/klubbhud.js)
   } else { ctx.fillStyle = '#386c2e'; ctx.fillRect(0, 0, cw, ch); }
   requestAnimationFrame(frame);
 }
@@ -153,6 +154,7 @@ canvas.addEventListener('pointerup', (e) => {
   if (d.moved || G.scene !== 'klubb') return;
   const wx = G.club.cam.x + e.clientX * dpr / K, wy = G.club.cam.y + e.clientY * dpr / K;
   const hit = G.club.hit(wx, wy);
+  G.club.tapped(hit);      // mynten flyger från byggnaden som trycktes; tipset om byggnaderna försvinner
   if (hit) UI.tapPlace(G, hit, wx, wy);
 });
 canvas.addEventListener('pointercancel', () => { drag = null; });
