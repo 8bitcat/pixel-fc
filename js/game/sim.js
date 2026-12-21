@@ -8,6 +8,7 @@ import {
 } from './data.js';
 import { CALLUP, BREAK_AFTER, pickNation, pickName, nationForLang } from './nationer.js';
 import { createMatch, playAll, quickResult, result as matchResult } from './match.js';
+import * as MAL from './mal.js';      // säsongsmålen och dagens uppdrag (s1)
 
 export const SAVE_V = 1;
 const MIN = 60000, HOUR = 3600000, DAY = 86400000;
@@ -45,6 +46,7 @@ export function build(S, k) {
   if (I.max || I.locked || !I.canAfford) return false;
   S.cash -= I.cost; S.buildings[k] = I.lvl + 1; S.stats.built++;
   news(S, 'built', { b: k, lvl: I.lvl + 1 });
+  MAL.handelse(S, 'bygg');
   return true;
 }
 export const capacity = (S) => 100 + BUILDINGS.lang.cap[S.buildings.lang] + BUILDINGS.kort.cap[S.buildings.kort];
@@ -85,6 +87,7 @@ export function newGame(opt = {}) {
   const f0 = S.fixtures[0].find((m) => m.h === 'me' || m.a === 'me');
   const o0 = teamById(S, f0.h === 'me' ? f0.a : f0.h); o0.str = Math.min(o0.str, 27);
   refreshDaily(S, Date.now(), true);
+  MAL.nyaMal(S); MAL.nyDag(S);
   return S;
 }
 
@@ -153,9 +156,10 @@ export function tick(S, now = Date.now()) {
   const dtM = Math.max(0, (now - S.fitTick) / MIN);
   if (dtM > 0) { for (const p of S.squad) p.fit = clamp((p.fit ?? 1) + dtM / FIT_FULL_MIN, 0, 1); S.fitTick = now; }
   refreshDaily(S, now);
+  if (S.mal) MAL.nyDag(S, now);      // dagens uppdrag byts vid midnatt
   S.now = now;
 }
-export function collectPending(S) { const n = Math.floor(S.pending); S.cash += n; S.pending -= n; return n; }
+export function collectPending(S) { const n = Math.floor(S.pending); S.cash += n; S.pending -= n; if (n > 0) MAL.handelse(S, 'kassa'); return n; }
 export const pendingFull = (S) => incomePerHour(S) > 0 && S.pending >= incomePerHour(S) * OFFLINE_CAP_H - 1;
 export const teamFit = (S) => { const xi = lineupPlayers(S); return xi.length ? xi.reduce((a, p) => a + (p.fit ?? 1), 0) / xi.length : 1; };
 // när elvan är utvilad (≥ 95 %) – till notisen
@@ -230,6 +234,7 @@ export function finishTraining(S, coach, now = Date.now()) {
   out.sort((a, b) => Object.values(b.gains)[0].d - Object.values(a.gains)[0].d);
   S.stats.trained++;
   S.training = null;
+  MAL.handelse(S, 'traning');
   return { k: T, key: k, up: out };
 }
 
@@ -241,6 +246,7 @@ export function sign(S, pid, from = 'transfers') {
   if (S.cash < price) { ev('kassa_racker_inte', { plats: from === 'youth' ? 'akademi' : 'varva' }); return false; }
   S.cash -= price; L.splice(ix, 1); p.fit = 1; S.squad.push(p); S.stats.signed++;
   news(S, 'signed', { name: `${p.fn} ${p.ln}`, price });
+  MAL.handelse(S, 'varva');
   return true;
 }
 export const sellPrice = (p) => Math.round(value(p) * 0.7 / 5) * 5;
@@ -416,6 +422,7 @@ export function applyMatch(S, M) {
   report.pos = myPos(S);
   S.lastMatch = report;
   news(S, 'match', { opp: nm.oppName, s: [gf, ga], type: nm.type });
+  MAL.efterMatch(S, report);
   return report;
 }
 // landslagsuppehåll: varje spelare som är bland de bästa i sitt land (betyg minst landets gräns) tas ut.
@@ -431,6 +438,7 @@ export function nationalCall(S) {
   }
   const money = called.length * per, fans = called.length * 12 * (5 - S.div);
   S.cash += money; S.fans += fans;
+  MAL.kolla(S);
   S.stats.callups = (S.stats.callups || 0) + called.length;
   if (called.length) news(S, 'callup', { n: called.length });
   return { players: called.map((p) => ({ id: p.id, nat: p.nat, caps: p.caps })), money, fans, round: S.round };
@@ -461,6 +469,7 @@ export function endSeason(S) {
   const tab = sortedTable(S), pos = myPos(S), div = S.div;
   const up = pos <= 2 && div > 0, down = pos === TEAMS_PER_DIV && div < 4, champion = pos === 1;
   const res = { season: S.season, div, pos, up, down, champion, reward: 0, retired: [] };
+  res.mal = MAL.sasongSlut(S, pos);   // styrelsens mål: placeringen avgörs nu
   // belöning efter placering
   res.reward = Math.round(DIVS[div].prize * (TEAMS_PER_DIV + 1 - pos) * 1.5) + (up ? DIVS[div].promo : 0);   // seriens egen promo: Byserien 3 500 … Riksettan 60 000
   S.cash += res.reward;
@@ -499,6 +508,7 @@ export function endSeason(S) {
   autoLineup(S);
   newSeasonFixtures(S, r);
   refreshDaily(S, Date.now(), true);
+  MAL.nyaMal(S);
   news(S, 'season', res);
   ev('sasong_klar', { plats: 's' + Math.min(res.season, 30) });   // vilken säsong som spelades klart (tratten per säsong)
   return res;
@@ -553,5 +563,6 @@ export function migrate(S, lang, locale = '') {
   for (const p of S.squad) fix(p, S.div);
   for (const p of S.transfers?.list || []) fix(p, S.div);
   for (const p of S.youth?.list || []) fix(p, 4);
+  MAL.sakerstall(S);                  // 0.3: säsongsmål och dagens uppdrag
 }
 export { ovr, value, wage, DIVS, ROUNDS, CUP_AFTER, playAll };

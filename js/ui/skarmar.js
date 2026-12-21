@@ -4,6 +4,7 @@
 import { t, num, ordinal, SPRAK, setLang, LANG } from '../i18n.js';
 import { icon, crest, portraitUrl, iconUrl, flag, playerUrl } from './gfx.js';
 import * as G0 from '../game/sim.js';
+import * as MAL from '../game/mal.js';
 import { DIVS, FORMATION_IDS, MY_KITS, MY_NAMES, ovr, ovrAt, posFit, value, wage, slots, fullName, shortName, PATTERNS, KIT_COLORS, CREST_FORMS, CREST_SYMBOLS, makeKit, C as KC } from '../game/data.js';
 import { NATIONS, CALLUP, BREAK_AFTER, HOME_SHARE, nationForLang } from '../game/nationer.js';
 import { minute as matchMinute, playAll, substitute, DUR } from '../game/match.js';
@@ -17,6 +18,7 @@ import { APP_STORE_ID, BUNDLE, VERSION } from '../config.js';
 import { guide } from './guide.js';
 import { clearCache as clearClubArt } from '../view/klubb.js';
 import * as MV from '../view/matchvy.js';
+import * as KM from './klubbmal.js';     // säsongsmålen och dagens uppdrag (s1)
 
 const $ = (s, el = document) => el.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -27,7 +29,7 @@ const POSN = { GK: ['MV', 'GK'], DF: ['B', 'DF'], MF: ['M', 'MF'], FW: ['A', 'FW
 const posName = (p) => t(...POSN[p]);
 const POSL = { GK: ['målvakt', 'goalkeeper'], DF: ['back', 'defender'], MF: ['mittfältare', 'midfielder'], FW: ['anfallare', 'forward'] };
 const posLong = (p) => t(...POSL[p]);
-const BN = {
+export const BN = {
   lang: ['Långsidestribun', 'Main Stand'], kort: ['Kortsidesläktare', 'End Stands'], kiosk: ['Kiosk', 'Snack Kiosk'], klubbhus: ['Klubbhus', 'Clubhouse'],
   traning: ['Träningsplan', 'Training Ground'], akademi: ['Ungdomsakademi', 'Youth Academy'], ljus: ['Strålkastare', 'Floodlights'], parkering: ['Parkering', 'Car Park'], butik: ['Fanshop', 'Fan Shop'],
 };
@@ -240,6 +242,7 @@ export function mountClub(G) {
   <div id="sidoknappar" class="h">
     <button class="rund" id="b-inst" data-g="inst">${icon('kugghjul')}<span>${t('Meny', 'Menu')}</span></button>
     <button class="rund" id="b-fler" data-g="fler">${icon('fler')}<span>${t('Fler spel', 'More games')}</span></button>
+    <button class="rund" id="b-mal" data-g="mal">${icon('mal')}<span>${t('Mål', 'Goals')}</span></button>
   </div>
   <div id="bott">
     <button class="knapp gron" id="spela" data-g="spela"><span id="spela-t">${t('Spela match', 'Play match')}</span><small id="spela-s"></small><span class="kondbar"><i id="spela-k"></i></span><small id="spela-f" class="kondtxt"></small></button>
@@ -257,7 +260,7 @@ export function mountClub(G) {
     const k = el.dataset.g;
     ({ spela: () => playPressed(G), laget: () => openLaget(G), traning: () => openTraning(G), varva: () => openVarva(G), bygg: () => openBygg(G),
       tabell: () => openTabell(G), gava: () => openGava(G), butik: () => openShop(G, null, 'hud'), inst: () => openSettings(G), fler: () => openFler(G),
-      kassaskap: () => collect(G), klubb: () => openTabell(G), mynt: () => openShop(G, null, 'mynt', true) })[k]?.();
+      kassaskap: () => collect(G), klubb: () => openTabell(G), mynt: () => openShop(G, null, 'mynt', true), mal: () => KM.openMal(G) })[k]?.();
   };
   refresh(G);
   fitLabels(root);
@@ -357,6 +360,7 @@ export function refresh(G) {
   dot('b-butik', offerActive());
   const kas = document.getElementById('b-kassa');
   if (kas) { kas.style.display = G0.incomePerHour(S) > 0 ? '' : 'none'; set('b-kassa-n', num(Math.floor(S.pending))); dot('b-kassa', G0.pendingFull(S) || S.pending > G0.incomePerHour(S)); }
+  KM.tick(G);   // firar klara mål och prickar Mål (s1)
 }
 
 // ---------- Laget ----------
@@ -808,6 +812,7 @@ export function openGava(G) {
   sheet(t('Dagens gåva', "Today's gift"), 'gava', (acts) => {
     acts.ta = () => {
       const p = claim(S); if (!p) return;
+      MAL.handelse(S, 'gava');
       play('gift'); G.persist(); G.st8('gava');
       toast(t('+{n} till kassan', '+{n} to the bank', { n: num(p.kr) }) + (p.fans ? ' · ' + t('+{n} supportrar', '+{n} fans', { n: p.fans }) : '') + (p.rest ? ' · ' + t('laget utvilat', 'team rested') : ''));
       rerender(); refresh(G);
@@ -1172,12 +1177,13 @@ export function seasonEnd(G) {
   if (r.up) { G.st8('uppflyttning'); G.happy('uppflyttning'); }
   if (r.champion) G.st8('serieseger');
   sheet(r.up ? t('Uppflyttning!', 'Promoted!') : r.down ? t('Nedflyttning', 'Relegated') : t('Säsongen är slut', 'Season over'), r.up || r.champion ? 'pokal' : 'tabell', (acts) => {
-    acts.ok = () => { closeSheet(); refresh(G); };
+    acts.ok = () => { closeSheet(); refresh(G); KM.nySasong(G); };
     return `<div class="belon"><p class="stor">${t('{p} plats', '{p} place', { p: ordinal(r.pos) })}</p><p>${esc(before)}${r.champion ? ' · ' + t('Seriesegrare!', 'Champions!') : ''}</p>
       ${r.up ? `<p><b>${t('Nästa säsong spelar ni i {d}!', 'Next season you play in {d}!', { d: divName(S.div) })}</b></p>` : r.down ? `<p>${t('Nästa säsong: {d}. Kom igen!', 'Next season: {d}. Come on!', { d: divName(S.div) })}</p>` : ''}
       <p>${icon('mynt')} ${t('Säsongsbelöning {n}', 'Season reward {n}', { n: num(r.reward) })}</p>
       ${r.retired.length ? `<p class="liten">${t('Slutar: {n}', 'Retiring: {n}', { n: esc(r.retired.join(', ')) })}</p>` : ''}
       <p class="liten">${t('Alla spelare är ett år äldre. Unga blir bättre, äldre tappar lite.', 'Everyone is a year older. The young improve, the old lose a little.')}</p></div>
+      ${KM.sasongSlutHtml(S, r.mal, div0)}
       <p class="rubrik">${t('Slutställning', 'Final table')}</p>
       <table class="tabell slut"><tr><th>#</th><th style="text-align:left">${t('Lag', 'Team')}</th><th>${t('+/-', 'GD')}</th><th>${t('P', 'Pts')}</th></tr>` +
       slut.map((x, i) => `<tr class="${x.id === 'me' ? 'jag' : ''} ${i < 2 && div0 > 0 ? 'upp' : ''} ${i === slut.length - 1 && div0 < 4 ? 'ner' : ''}"><td>${i + 1}</td><td class="lag">${esc(x.name)}</td><td>${x.gf - x.ga > 0 ? '+' : ''}${x.gf - x.ga}</td><td><b>${x.pts}</b></td></tr>`).join('') + `</table>
