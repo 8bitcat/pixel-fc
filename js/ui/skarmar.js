@@ -17,6 +17,7 @@ import { APP_STORE_ID, BUNDLE, VERSION } from '../config.js';
 import { guide } from './guide.js';
 import { clearCache as clearClubArt } from '../view/klubb.js';
 import * as MV from '../view/matchvy.js';
+import { openKompisar } from './kompisar.js';
 import { openLagkort } from './lagkort.js';
 
 const $ = (s, el = document) => el.querySelector(s);
@@ -241,6 +242,7 @@ export function mountClub(G) {
   <div id="sidoknappar" class="h">
     <button class="rund" id="b-inst" data-g="inst">${icon('kugghjul')}<span>${t('Meny', 'Menu')}</span></button>
     <button class="rund" id="b-fler" data-g="fler">${icon('fler')}<span>${t('Fler spel', 'More games')}</span></button>
+    <button class="rund" id="b-kompis" data-g="kompis">${icon('kompis')}<span>${t('Kompisar', 'Friends')}</span></button>
   </div>
   <div id="bott">
     <button class="knapp gron" id="spela" data-g="spela"><span id="spela-t">${t('Spela match', 'Play match')}</span><small id="spela-s"></small><span class="kondbar"><i id="spela-k"></i></span><small id="spela-f" class="kondtxt"></small></button>
@@ -257,7 +259,7 @@ export function mountClub(G) {
     play('click');
     const k = el.dataset.g;
     ({ spela: () => playPressed(G), laget: () => openLaget(G), traning: () => openTraning(G), varva: () => openVarva(G), bygg: () => openBygg(G),
-      tabell: () => openTabell(G), gava: () => openGava(G), butik: () => openShop(G, null, 'hud'), inst: () => openSettings(G), fler: () => openFler(G),
+      tabell: () => openTabell(G), gava: () => openGava(G), butik: () => openShop(G, null, 'hud'), inst: () => openSettings(G), fler: () => openFler(G), kompis: () => openKompisar(G),
       kassaskap: () => collect(G), klubb: () => openTabell(G), mynt: () => openShop(G, null, 'mynt', true) })[k]?.();
   };
   refresh(G);
@@ -840,6 +842,7 @@ export function openSettings(G) {
     acts.betyg = () => { if (APP_STORE_ID) window.open(`https://apps.apple.com/app/id${APP_STORE_ID}?action=write-review`, '_blank'); };
     acts.butik = () => openShop(G, null, 'meny');
     acts.fler = () => openFler(G);
+    acts.kompis = () => openKompisar(G);
     acts.integritet = () => window.open('https://8bitcat.github.io/pixel-fc/privacy.html', '_blank');
     acts.omstart = () => {
       sheet(t('Börja om?', 'Start over?'), 'stopp', (a2) => {
@@ -854,6 +857,7 @@ export function openSettings(G) {
       <div class="rad"><span>${icon('notis')}</span><span class="txt"><b>${t('Notiser', 'Notifications')}</b><small>${t('Utvilat lag, full kassa, dagens gåva', 'Team rested, safe full, daily gift')}</small></span><button class="knapp liten ${notisOn() ? 'gron' : ''}" data-act="notis">${onoff(notisOn())}</button></div>
       <div class="rad"><span>${icon('sprak')}</span><span class="txt"><b>${t('Språk', 'Language')}</b></span><select data-act="sprak" onchange="this.click()" style="font:inherit;font-size:15px;padding:6px;background:#fff8ec;color:#4a2c1e;border:3px solid #7c4a2a">${SPRAK.map((s) => `<option value="${s.id}" ${s.id === LANG ? 'selected' : ''}>${s.namn}</option>`).join('')}</select></div>
       <div class="grid2" style="margin-top:6px">
+        <button class="knapp gron" data-act="kompis" style="grid-column:1/-1">${icon('kompis')} ${t('Kompisar: vänmatch och kompisliga', 'Friends: friendlies and friends league')}</button>
         <button class="knapp" data-act="drakt">${icon('troja')} ${t('Dräkt och märke', 'Kit and badge')}</button>
         <button class="knapp" data-act="guide">${icon('visselpipa')} ${t('Guiden', 'Tutorial')}</button>
         <button class="knapp" data-act="butik">${icon('butik')} ${t('Butik', 'Shop')}</button>
@@ -916,19 +920,23 @@ export function mountMatch(G) {
   const meta = M.meta;
   const root = ui();
   const home = meta.home;
+  // kompismatchen (vänmatch eller kompisligan, ui/kompisar.js): lag 0 står först, och K.mig är spelarens eget lag
+  // (−1 = någon annans match). Taktik och byten bara i vänmatchen; ligamatchen är redan spelad på servern.
+  const K = G.match.kompis;
   // dräkterna som matchen faktiskt visar (bortalaget byter när färgerna liknar varandra)
   G.match.kits = M.kits || V?.kits || [M.teams[0].kit, MV.awayKit ? MV.awayKit(M.teams[0].kit, M.teams[1].kit) : M.teams[1].kit];
   // resultatrutan i lagens färger, och ditt lag med klubbmärket och guld (u4, m4)
   const rad = (mine, b) => `<span class="lag ${mine ? 'egen' : ''} ${b ? 'b' : ''}" ${mine ? 'id="m-min-lag"' : typeof meta.opp === 'number' ? 'data-m="lag"' : ''}>${trojf(G.match.kits[mine ? 0 : 1])}${mine ? crest(G.S.club.kit, G.S.club.crest, 1) : ''}<span class="lagn">${esc(mine ? G.S.club.name : meta.oppName)}</span></span>`;
+  const radK = (ix) => `<span class="lag ${K.mig === ix ? 'egen' : ''} ${ix ? 'b' : ''}" ${K.mig === ix ? 'id="m-min-lag"' : ''}>${trojf(G.match.kits[ix])}${crest(K.kit[ix], K.crest[ix], 1)}<span class="lagn">${esc(K.namn[ix])}</span></span>`;
   if (V) V.speed = sparadFart();
   root.innerHTML = `
   <div id="mhud">
-    <div class="tavla">${rad(home, false)}<span class="res" id="m-res0">0</span><span class="min" id="m-min">1'</span>
-      ${rad(!home, true)}<span class="res" id="m-res1">0</span></div>
+    <div class="tavla">${K ? radK(0) : rad(home, false)}<span class="res" id="m-res0">0</span><span class="min" id="m-min">1'</span>
+      ${K ? radK(1) : rad(!home, true)}<span class="res" id="m-res1">0</span></div>
   </div>
-  <div id="kommentar">${meta.type === 'cup' ? t('Cupmatch!', 'Cup match!') + ' ' : ''}${t('Avspark!', 'Kick-off!')}</div>
+  <div id="kommentar">${K ? esc(K.rubrik || '') + ' ' : meta.type === 'cup' ? t('Cupmatch!', 'Cup match!') + ' ' : ''}${t('Avspark!', 'Kick-off!')}</div>
   <div id="mbott">
-    <button class="knapp" id="m-taktik" data-m="taktik">${icon('visselpipa', 1)} ${t('Taktik', 'Tactics')}</button>
+    ${K && !K.interaktiv ? '' : `<button class="knapp" id="m-taktik" data-m="taktik">${icon('visselpipa', 1)} ${t('Taktik', 'Tactics')}</button>`}
     <button class="knapp" id="m-fart" data-m="fart" aria-label="${t('Fart', 'Speed')}">${fartHtml(V?.speed || 1)}</button>
     <button class="knapp" id="m-slut" data-m="slut">${t('Till slut', 'Skip')} ▶▶</button>
   </div>`;
@@ -955,7 +963,7 @@ export function mountMatch(G) {
   const cap = G0.capacity(G.S), big = G.S.div <= 1 || cap >= 2000;
   G.match.crowd = big ? 'publik_stor' : 'publik_liten';
   loop(G.match.crowd, Math.min(1, 0.5 + cap / 5000));
-  for (const f of meta.fixed || []) {
+  for (const f of (K ? [] : meta.fixed) || []) {
     const a = G.S.squad.find((p) => p.id === f.out), b = G.S.squad.find((p) => p.id === f.in);
     if (a && b) toast(t('{a} kan inte spela ({w}). {b} spelar i stället.', '{a} can\'t play ({w}). {b} plays instead.', { a: shortName(a), b: shortName(b), w: (a.ban > 0 ? t('avstängd', 'suspended') : t('skadad', 'injured')) }));
   }
@@ -963,15 +971,16 @@ export function mountMatch(G) {
 }
 function tacticsSheet(G, half) {
   const { M, V } = G.match;
-  const S = G.S, me = M.teams[0];
+  const S = G.S, me = M.teams[0], K = G.match.kompis;
+  const pool = K ? me.bench || [] : S.squad;   // vänmatchen: bänken i klubbens bild, inte sparfilens spelare
   const prevSpeed = V.speed; V.speed = 0;
   let out = -1;
   sheet(half ? t('Halvtid', 'Half-time') : t('Taktik', 'Tactics'), 'visselpipa', (acts) => {
-    acts.tac = (el) => { me.tactic = el.dataset.t; S.tactic = el.dataset.t; play('click'); rerender(); };
-    acts.tk = (el) => { me.tackling = el.dataset.t; S.tackling = el.dataset.t; play('click'); rerender(); };
+    acts.tac = (el) => { me.tactic = el.dataset.t; if (!K) S.tactic = el.dataset.t; play('click'); rerender(); };
+    acts.tk = (el) => { me.tackling = el.dataset.t; if (!K) S.tackling = el.dataset.t; play('click'); rerender(); };
     acts.ut = (el) => { out = +el.dataset.i === out ? -1 : +el.dataset.i; play('click'); rerender(); };
     acts.in = (el) => {
-      const np = S.squad.find((p) => p.id === +el.dataset.id); if (out < 0 || !np) return;
+      const np = pool.find((p) => p.id === +el.dataset.id); if (out < 0 || !np) return;
       if (substitute(M, 0, out, np)) { play('place'); toast(t('Byte: {n} in', 'Sub: {n} on', { n: shortName(np) })); out = -1; rerender(); }
     };
     acts.vidare = () => closeSheet();
@@ -989,7 +998,7 @@ function tacticsSheet(G, half) {
       tips = `<div class="tips">${icon('visselpipa', 1)} <span><b>${rad1}</b>${rad2}<small>${t('Betyget: 6 är en vanlig insats, 7 eller mer är bra.', 'Rating: 6 is an average game, 7 or more is good.')}</small></span></div>`;
     }
     const onPitch = new Set(M.pl.filter((s) => s.team === 0).map((s) => s.p.id));
-    const bench = S.squad.filter((p) => !onPitch.has(p.id) && !(M.subbed || []).includes(p.id) && !me.used?.has(p.id) && !M.off.some((o) => o.p.id === p.id) && !G0.unavailable(p)).sort((a, b) => ovr(b) - ovr(a));
+    const bench = pool.filter((p) => !onPitch.has(p.id) && !(M.subbed || []).includes(p.id) && !me.used?.has(p.id) && !M.off.some((o) => o.p.id === p.id) && !G0.unavailable(p)).sort((a, b) => ovr(b) - ovr(a));
     return tips + (half ? `<p class="mitt stor">${M.score[0]}–${M.score[1]}</p><p class="mitt liten">${t('Skott {a}–{b} · på mål {c}–{d}', 'Shots {a}–{b} · on target {c}–{d}', { a: st[0].shots, b: st[1].shots, c: st[0].onT, d: st[1].onT })}</p><p class="mitt liten">${t('Frisparkar {a}–{b}', 'Fouls {a}–{b}', { a: st[0].fouls, b: st[1].fouls })} · ${KORT('y')} ${st[0].yellows}–${st[1].yellows}${st[0].reds + st[1].reds ? ` · ${KORT('r')} ${st[0].reds}–${st[1].reds}` : ''}</p>` : '') +
       taktikVal(me.tactic, me.tackling) +
       (M.off.some((o) => o.team === 0) ? `<p class="liten fel">${KORT('r')} ${t('Laget spelar med {n} man.', 'The team is down to {n} players.', { n: M.pl.filter((q) => q.team === 0).length })}</p>` : '') +
@@ -1006,18 +1015,25 @@ export function matchTick(G) {
   const s = home ? M.score : [M.score[1], M.score[0]];
   const r0 = $('#m-res0'), r1 = $('#m-res1'); if (r0) { r0.textContent = s[0]; r1.textContent = s[1]; }
   const m = $('#m-min'); if (m) m.textContent = (M.state === 'half' ? t('HT', 'HT') : M.done ? t('Slut', 'FT') : matchMinute(M) + "'");
-  if (M.pauseHalf && !G.match.halfShown) { G.match.halfShown = true; play('bell'); tacticsSheet(G, true); }
+  if (M.pauseHalf && !G.match.halfShown) {
+    G.match.halfShown = true; play('bell');
+    // en ligamatch i efterhand: ingen taktik, andra halvlek börjar av sig själv
+    if (G.match.kompis && !G.match.kompis.interaktiv) { toast(t('Halvtid', 'Half-time')); setTimeout(() => { if (G.match?.M === M) M.pauseHalf = false; }, 1600); }
+    else tacticsSheet(G, true);
+  }
 }
 export function matchEvent(G, e) {
   const { M } = G.match;
-  const mine = e.team === 0;
+  const K = G.match.kompis;
+  const mine = e.team === (K ? K.mig : 0);
   const myName = G.S.club.name, opp = M.meta.oppName;
+  const lagN = (tm) => (K ? K.namn[tm] : tm === 0 ? myName : opp);
   let txt = null, big = false, cls = '';
   switch (e.type) {
-    case 'goal': txt = e.own ? t('Självmål! {lag} gör mål', 'Own goal! {lag} score', { lag: mine ? myName : opp }) : t('MÅL för {lag}! {n}', 'GOAL for {lag}! {n}', { lag: mine ? myName : opp, n: e.name || '' }); big = true; play(mine ? 'cheer' : 'ooh'); if (mine) { G.st8('mal'); const r = $('#m-min-lag'); if (r) { r.classList.add('blink'); setTimeout(() => r.classList.remove('blink'), 2400); } } break;
+    case 'goal': txt = e.own ? t('Självmål! {lag} gör mål', 'Own goal! {lag} score', { lag: lagN(e.team) }) : t('MÅL för {lag}! {n}', 'GOAL for {lag}! {n}', { lag: lagN(e.team), n: e.name || '' }); big = true; play(mine ? 'cheer' : 'ooh'); if (mine) { if (!K) G.st8('mal'); const r = $('#m-min-lag'); if (r) { r.classList.add('blink'); setTimeout(() => r.classList.remove('blink'), 2400); } } break;
     case 'shot': play('kick'); if (e.pen) { txt = t('{n} lägger straffen …', '{n} takes the penalty …', { n: e.name }); big = true; } else if (e.fk && e.outcome !== 'wall') { txt = t('{n} skjuter frisparken …', '{n} shoots the free kick …', { n: e.name }); } if (e.outcome === 'miss') { txt = t('{n} skjuter utanför', '{n} shoots wide', { n: e.name }); play('ooh', { delay: 0.4 }); } break;
     case 'save': txt = t('{n} räddar!', '{n} saves!', { n: e.name }); play('ooh'); break;
-    case 'corner': txt = t('Hörna till {lag}', 'Corner to {lag}', { lag: mine ? myName : opp }); break;
+    case 'corner': txt = t('Hörna till {lag}', 'Corner to {lag}', { lag: lagN(e.team) }); break;
     case 'half': txt = t('Halvtid', 'Half-time'); play('whistle'); break;
     case 'end': txt = t('Slutsignal!', 'Full time!'); play('fulltime'); break;
     case 'sub': txt = e.injury ? t('Skadebyte: {a} ut, {b} in', 'Injury sub: {a} off, {b} on', { a: e.name, b: e.inName }) : t('Byte: {a} ut, {b} in', 'Sub: {a} off, {b} on', { a: e.name, b: e.inName }); (M.subbed = M.subbed || []).push(e.pid); break;
@@ -1027,10 +1043,10 @@ export function matchEvent(G, e) {
     case 'yellow': txt = t('Gult kort: {n}', 'Yellow card: {n}', { n: e.name }); big = true; cls = 'gulkort'; break;
     case 'red': txt = e.second ? t('Andra gula – rött kort! {n} åker ut', 'Second yellow – red card! {n} is sent off', { n: e.name }) : t('RÖTT KORT! {n} åker ut', 'RED CARD! {n} is sent off', { n: e.name }); big = true; cls = 'rodkort'; play(mine ? 'bu' : 'hej', { delay: 0.2 }); break;
     case 'injury': txt = t('{n} är skadad', '{n} is injured', { n: e.name }); big = true; break;
-    case 'freekick': if (e.danger) { txt = t('Frispark i skottläge för {lag}. Muren ställer upp', 'Free kick in shooting range for {lag}. The wall lines up', { lag: mine ? myName : opp }); big = true; cls = 'frisp'; } break;
-    case 'penalty': txt = t('STRAFF till {lag}!', 'PENALTY to {lag}!', { lag: mine ? myName : opp }); big = true; play('ooh', { delay: 0.3 }); break;
+    case 'freekick': if (e.danger) { txt = t('Frispark i skottläge för {lag}. Muren ställer upp', 'Free kick in shooting range for {lag}. The wall lines up', { lag: lagN(e.team) }); big = true; cls = 'frisp'; } break;
+    case 'penalty': txt = t('STRAFF till {lag}!', 'PENALTY to {lag}!', { lag: lagN(e.team) }); big = true; play('ooh', { delay: 0.3 }); break;
     case 'wall': txt = t('I muren!', 'Into the wall!'); play('ooh'); break;
-    case 'throw': if (Math.random() < 0.55) txt = t('Inkast till {lag}', 'Throw-in to {lag}', { lag: mine ? myName : opp }); break;
+    case 'throw': if (Math.random() < 0.55) txt = t('Inkast till {lag}', 'Throw-in to {lag}', { lag: lagN(e.team) }); break;
     case 'clear': if (Math.random() < 0.3) txt = t('{n} rensar', '{n} clears', { n: e.name }); break;
     default: break;
   }
@@ -1044,7 +1060,12 @@ export function matchEvent(G, e) {
   clearTimeout(lastWord.clr);
   if (!['half', 'end'].includes(e.type)) lastWord.clr = setTimeout(() => { const k = $('#kommentar'); if (k) { k.innerHTML = ''; k.className = ''; } }, big ? 4000 : 3500);
 }
-export function matchFinal(G) { loop('publik_stor', 0); loop('publik_liten', 0); G.endMatch(); }
+export function matchFinal(G) {
+  loop('publik_stor', 0); loop('publik_liten', 0);
+  // kompismatchen påverkar inte serien: tillbaka till klubben och kompisarnas egen rapport
+  if (G.match?.kompis) { const { M, kompis } = G.match; G.scene = 'klubb'; G.match = null; mountClub(G); kompis.slut(M); return; }
+  G.endMatch();
+}
 
 // ---------- matchrapporten ----------
 export function matchReport(G, R) {

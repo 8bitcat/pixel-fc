@@ -10,11 +10,13 @@
 //   POST /test/plan {nyckel, nu?}          → vilka koder cronen skulle skicka till vid tiden `nu` (skickar inget)
 //   POST /test/skicka {nyckel, token}      → skickar en push till en kod och svarar med Apples svar
 //   POST /test/stada {nyckel, tokens:[]}   → tar bort testkoder
+//   POST /test/liga/spela {nyckel, liga}   → spelar ligans nästa omgång nu · /test/pushlogg {nyckel} → pushförsöken
+//   POST /test/sparr {nyckel}              → nollställer spärrarna mot för många anrop (lokala prov)
 //   GET  /                                 → {ok, tjanst, koder}
 // Kompisarna (vänmatch med kod och kompisligan) har egna adresser under /klubb, /van och /liga: se src/kompis.js.
 // Hemligheter: APNS_KEY (Apples .p8), TEST_NYCKEL. Variabler: TEAM_ID, APNS_KEY_ID, TOPIC.
 import { DurableObject } from 'cloudflare:workers';
-import { kompisTabeller, kompisAnrop, kompisLarm, nastaLiga, spelaOmgang } from './kompis.js';
+import { kompisTabeller, kompisAnrop, kompisLarm, nastaLiga, spelaOmgang, nollstallSparr } from './kompis.js';
 
 const CORS = { 'access-control-allow-origin': '*', 'access-control-allow-methods': 'GET, POST, OPTIONS', 'access-control-allow-headers': 'content-type' };
 const svar = (data, status = 200) => new Response(JSON.stringify(data), { status, headers: { 'content-type': 'application/json; charset=utf-8', ...CORS } });
@@ -97,6 +99,7 @@ export default {
         return svar({ ok: true, apple: await skickaPush(env, tok, TEXT.sv) });
       }
       if (url.pathname === '/test/liga/spela') return svar({ ok: true, matcher: await hub.testSpela(String(d.liga || '')) });
+      if (url.pathname === '/test/sparr') return svar({ ok: true, nollstalld: await hub.nollstall() });
       if (url.pathname === '/test/pushlogg') return svar({ ok: true, logg: await hub.pushlogg() });
       if (url.pathname === '/test/stada') return svar({ ok: true, borttagna: await hub.glom((Array.isArray(d.tokens) ? d.tokens : []).map(String).filter((t) => TOKEN_RE.test(t))) });
       return svar({ ok: false, fel: 'okänd adress' }, 404);
@@ -156,6 +159,7 @@ export class Hub extends DurableObject {
     return r;
   }
   pushlogg() { return this.logg; }
+  nollstall() { nollstallSparr(); return true; }
   async testSpela(liga) { const n = await spelaOmgang(this, liga, Date.now()); await this.planera(); return n; }
   antal() { return this.sql.exec('SELECT COUNT(*) AS n FROM koder').one().n; }
   async spara(token, lang, tz, nu) {

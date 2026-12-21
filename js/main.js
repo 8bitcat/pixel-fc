@@ -17,6 +17,9 @@ import { happyMoment } from './rate.js';
 import { makePlayer, rng } from './game/data.js';
 import * as UI from './ui/skarmar.js';
 import { guide } from './ui/guide.js';
+import { kompisMatch } from './game/kompis.js';
+import { synka as kompisSynka } from './kompisnat.js';
+import { startKompisar } from './ui/kompisar.js';
 
 startaAppuppdatering();   // tidigt: Capgo vill ha notifyAppReady inom 15 s
 
@@ -79,6 +82,24 @@ export const G = {
     play('bell');
     UI.mountMatch(G);
     if (!S.stats.matches) G.st8('forsta_match');
+  },
+  // kompismatchen (ui/kompisar.js): två klubbars bilder, ett frö. Påverkar inte serien, kassan eller konditionen.
+  // K = { hem, bort, seed, mig (0, 1 eller −1), interaktiv (taktik och byten), rubrik, slut(M) }. Läktarna är hemmalagets.
+  playKompis(K) {
+    const M = kompisMatch(K.hem, K.bort, K.seed);
+    M.meta = { type: 'kompis', home: true, oppName: K.bort.name, seed: K.seed };
+    // uppspelningen av en ligamatch: servern spelade utan avgörande ögonblick (M.choose), så de får aldrig kopplas in här,
+    // oavsett inställningen i Meny. Försök att sätta M.choose ignoreras. Vänmatchen (interaktiv) får ha dem.
+    if (!K.interaktiv) Object.defineProperty(M, 'choose', { get: () => null, set: () => {}, configurable: true });
+    const a = K.hem.arena || {}, cap = 100 + G0.BUILDINGS.lang.cap[a.lang | 0] + G0.BUILDINGS.kort.cap[a.kort | 0];
+    const arena = { lang: a.lang | 0, kort: a.kort | 0, ljus: a.ljus | 0, fyll: Math.min(1, (a.fans || 60) / cap), folk: Math.min(cap, a.fans || 60), kit: K.hem.kit, home: 0 };
+    G.match = {
+      M, V: makeMatchView(M, { pitchLvl: Math.min(4, ((a.lang | 0) + (a.kort | 0)) >> 1), arena, onEvent: (e) => UI.matchEvent(G, e) }),
+      kompis: { namn: [K.hem.name, K.bort.name], kit: [K.hem.kit, K.bort.kit], crest: [K.hem.crest, K.bort.crest], mig: K.mig ?? 0, interaktiv: !!K.interaktiv, rubrik: K.rubrik || '', slut: K.slut },
+    };
+    G.scene = 'match';
+    play('bell');
+    UI.mountMatch(G);
   },
   // matchen är slut (spelad eller hoppad över): in i serien, rapporten
   endMatch() {
@@ -180,7 +201,7 @@ document.addEventListener('click', (e) => {
 document.addEventListener('pointerdown', unlockAudio, { once: true });
 
 // ---------- appen kommer fram / går undan ----------
-document.addEventListener('visibilitychange', () => { if (document.hidden) G.persist(); else if (G.S) { G0.tick(G.S); UI.refresh(G); } });
+document.addEventListener('visibilitychange', () => { if (document.hidden) G.persist(); else if (G.S) { G0.tick(G.S); UI.refresh(G); kompisSynka(G); } });
 window.addEventListener('pagehide', () => G.persist());
 {
   const d = new Date(), k = `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`;
@@ -205,7 +226,9 @@ if (G.S) {
   if (G.S.pending - before > 50 && G.S.pending > 200) UI.welcomeBack(G);
   else if (maybeOffer(G.S)) UI.openShop(G, 'starter', 'erbjudande');
   guide.resume(G);
+  kompisSynka(G);          // klubbens bild till kompisarna (bara om spelaren har en klubbkod)
 } else UI.newClubScreen(G);
+startKompisar(G);
 music('meny');
 requestAnimationFrame((n) => { last = n; frame(n); });
 window.__pfc.ready = true;

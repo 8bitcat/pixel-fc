@@ -66,6 +66,7 @@ export function kompisTabeller(sql) {
 
 // ---------- hastighetssparren (i minnet: nollställs när objektet somnar, räcker mot gissning och spam) ----------
 const spar = new Map();
+export const nollstallSparr = () => spar.clear();   // bara testrutten /test/sparr (TEST_NYCKEL)
 function sparr(nyckel, max, fonster, nu) {
   const s = spar.get(nyckel);
   if (!s || nu - s.t > fonster) { spar.set(nyckel, { t: nu, n: 1 }); if (spar.size > 20000) spar.clear(); return false; }

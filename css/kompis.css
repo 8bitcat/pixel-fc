@@ -21,3 +21,6 @@
 .natt { background: rgba(124, 74, 42, .12); padding: 6px; margin: 4px 0; text-align: center; }
 .ligarad.jag { background: rgba(246, 208, 80, .45); }
 .tabell .knapp.liten { min-height: 32px; font-size: 13px; padding: 0 2px; }
+
+/* en lång notis (t.ex. på tyska) bryts i stället för att gå utanför skärmen */
+#toast { white-space: normal; width: max-content; max-width: calc(100vw - 32px); text-align: center; }
