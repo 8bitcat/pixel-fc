@@ -11,6 +11,7 @@ import { createMatch, playAll, quickResult, result as matchResult } from './matc
 import { lagNamn } from './lagnamn.js';
 import * as MAL from './mal.js';      // säsongsmålen och dagens uppdrag (s1)
 import * as HIST from './historia.js'; // pokalerna, rekorden och legendarerna (s3)
+import * as TR from './transfer.js';    // transfermarknaden: bud, lån och kontrakt (s7)
 
 export const SAVE_V = 1;
 const MIN = 60000, HOUR = 3600000, DAY = 86400000;
@@ -123,7 +124,7 @@ export function newGame(opt = {}) {
   const f0 = S.fixtures[0].find((m) => m.h === 'me' || m.a === 'me');
   const o0 = teamById(S, f0.h === 'me' ? f0.a : f0.h); o0.str = Math.min(o0.str, 27);
   refreshDaily(S, Date.now(), true);
-  MAL.nyaMal(S); MAL.nyDag(S); HIST.sakerstall(S);
+  MAL.nyaMal(S); MAL.nyDag(S); HIST.sakerstall(S); TR.sakerstall(S);
   return S;
 }
 
@@ -280,7 +281,7 @@ export function sign(S, pid, from = 'transfers') {
   if (ix < 0 || S.squad.length >= SQUAD_MAX) return false;
   const p = L[ix], price = from === 'youth' ? 0 : value(p);
   if (S.cash < price) { ev('kassa_racker_inte', { plats: from === 'youth' ? 'akademi' : 'varva' }); return false; }
-  S.cash -= price; L.splice(ix, 1); p.fit = 1; S.squad.push(p); S.stats.signed++;
+  S.cash -= price; L.splice(ix, 1); p.fit = 1; TR.nyttKontrakt(p); S.squad.push(p); S.stats.signed++;
   news(S, 'signed', { name: `${p.fn} ${p.ln}`, price });
   MAL.handelse(S, 'varva');
   return true;
@@ -290,6 +291,7 @@ export function sell(S, pid) {
   const ix = S.squad.findIndex((p) => p.id === pid);
   if (ix < 0 || S.squad.length <= SQUAD_MIN) return false;
   const p = S.squad[ix];
+  if (p.lan) return false;   // en inlånad spelare går tillbaka efter säsongen (s7)
   // keepern får inte bli den sista
   if (p.pos === 'GK' && S.squad.filter((q) => q.pos === 'GK').length <= 1) return false;
   S.cash += sellPrice(p); S.squad.splice(ix, 1); HIST.lamnar(S, p);
@@ -347,7 +349,8 @@ export function aiSquad(S, id) {
   const T = teamById(S, id);
   if (!T) return [];
   const r = rng((aiNr(id) + 1) * 7919 + S.season * 104729);
-  return makeSquad(r, T.str, 0.8, { home: S.club.nat || 'EN', div: T.div, idBas: AI_ID + (aiNr(id) + 1) * 100 });
+  // spelare som köpts eller lånats därifrån i år tas bort, och de du sålt eller lånat ut dit läggs till (s7)
+  return TR.justera(S, id, makeSquad(r, T.str, 0.8, { home: S.club.nat || 'EN', div: T.div, idBas: AI_ID + (aiNr(id) + 1) * 100 }));
 }
 // datorlagets uppställning: formationen efter lagets id och den bästa på varje plats
 export function aiLineup(S, id, sq = aiSquad(S, id)) {
@@ -510,6 +513,7 @@ export function applyMatch(S, M) {
     } else { S.cup.alive = false; report.cupOut = true; }
   }
   report.pos = myPos(S);
+  TR.efterMatch(S, report);   // datorlagens bud och påminnelsen om kontrakten (s7)
   S.lastMatch = report;
   news(S, 'match', { opp: nm.oppName, s: [gf, ga], type: nm.type });
   HIST.efterMatch(S, report);
@@ -571,6 +575,7 @@ export function endSeason(S) {
   const rad = S.table.me;
   HIST.sasongSlut(S, rad);
   S.history.push({ season: S.season, div, pos, cup: !!S.cup?.won, gf: rad?.gf, ga: rad?.ga, pts: rad?.pts });
+  TR.sasongSlut(S, res);   // lånen tillbaka, kontrakten som går ut (s7)
   // upp och ner i alla serier: vår serie efter tabellen, de andra efter styrka och lite tur
   const r = rng(freshSeed());
   const moves = [];
@@ -640,6 +645,7 @@ export function deserialize(json, lang = 'en', locale = '') {
   if (!S || S.v !== SAVE_V) return null;
   migrate(S, lang, locale);
   let maxId = 0; for (const p of S.squad) maxId = Math.max(maxId, p.id); for (const p of S.transfers?.list || []) maxId = Math.max(maxId, p.id);
+  for (const p of TR.sparadeSpelare(S)) if (p.id < AI_ID) maxId = Math.max(maxId, p.id);
   setPid(maxId + 1);
   return S;
 }
@@ -661,5 +667,6 @@ export function migrate(S, lang, locale = '') {
   if (!S.personal) S.personal = { tranare: 0, fys: 0, scout: 0 };   // 0.3: personalen (s2)
   MAL.sakerstall(S);                  // 0.3: säsongsmål och dagens uppdrag
   HIST.sakerstall(S);                 // 0.3: rekord och legendarer räknas härifrån
+  TR.sakerstall(S);                   // 0.3: kontrakt för gamla spelare (s7)
 }
 export { ovr, value, wage, DIVS, ROUNDS, CUP_AFTER, playAll };

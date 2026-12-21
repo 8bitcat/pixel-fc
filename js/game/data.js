@@ -128,7 +128,8 @@ export const ovrAt = (p, slot) => Math.round(ovr({ ...p, pos: slot }) * posFit(p
 // (betyg 90) kostar ca 18 gånger mer än förut och får ca 7 gånger högre lön. Byseriens spelare kostar som förut.
 const topp = (o, k) => 1 + Math.pow(Math.max(0, o - 40), 2) / k;
 export const value = (p) => { const o = Math.max(10, ovr(p)); return Math.round((Math.pow(o / 10, 4) * 4 * topp(o, 140) * (p.age < 24 ? 1.35 : p.age > 30 ? 0.65 : 1) * (p.gold ? 1.5 : 1)) / 5) * 5; };
-export const wage = (p) => { const o = Math.max(10, ovr(p)); return Math.max(5, Math.round(Math.pow(o, 1.9) / 40 * topp(o, 400))); };
+// lönen efter en kontraktsförlängning (p.lonx, s7) och halva lönen för en inlånad spelare (p.lan): resten betalar laget som lånar ut
+export const wage = (p) => { const o = Math.max(10, ovr(p)); return Math.max(5, Math.round(Math.pow(o, 1.9) / 40 * topp(o, 400) * (p.lonx || 1) * (p.lan ? 0.5 : 1))); };
 
 let pid = 0;
 export const setPid = (n) => { pid = Math.max(pid, n | 0); };

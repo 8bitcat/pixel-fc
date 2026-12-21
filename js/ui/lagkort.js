@@ -7,6 +7,7 @@ import * as G0 from '../game/sim.js';
 import { ovr, fullName } from '../game/data.js';
 import { sheet, closeSheet, divName, natName, openPlayer } from './skarmar.js';
 import { play } from '../sound.js';
+import { openAiSpelare } from './bud.js';   // bud på datorlagens spelare (s7)
 
 export const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const POSN = { GK: ['MV', 'GK'], DF: ['B', 'DF'], MF: ['M', 'MF'], FW: ['A', 'FW'] };
@@ -25,6 +26,7 @@ export function openLagkort(G, id, back = null, opt = {}) {
   sheet(T.name, null, (acts) => {
     acts.tillbaka = () => { play('click'); if (back) back(); else closeSheet(); };
     acts.spelare = (el) => openPlayer(G, +el.dataset.id, () => openLagkort(G, id, back));
+    acts.aispelare = (el) => openAiSpelare(G, id, +el.dataset.id, () => openLagkort(G, id, back));
     const squad = (me ? S.squad.slice() : G0.aiSquad(S, id)).sort(byPos);
     const L = me ? { formation: S.formation, xi: G0.lineupPlayers(S) } : G0.aiLineup(S, id, squad.slice());
     const xiIds = new Set(L.xi.map((p) => p.id));
@@ -35,7 +37,7 @@ export function openLagkort(G, id, back = null, opt = {}) {
     const h = !me && S.h2h?.[id];
     const nm = G0.nextMatch(S), nasta = !me && nm.type !== 'seasonEnd' && nm.opp === id ? nm : null;
     const kit = T.kit || S.club.kit;
-    const rader = (xs) => xs.map((p) => (me ? truppRad(p, `data-act="spelare" data-id="${p.id}"`) : truppRad(p))).join('');
+    const rader = (xs) => xs.map((p) => truppRad(p, `data-act="${me ? 'spelare' : 'aispelare'}" data-id="${p.id}"`)).join('');
     return `<div class="forhand lagkort-hd">${crest(kit, T.crest, 4)}<img class="px" src="${playerUrl(kit, LOOK, 3)}" width="48" height="66" alt=""><span><b>${esc(T.name)}</b><small>${esc(divName(T.div))}${pos ? ' · ' + t('{p} plats', '{p} place', { p: ordinal(pos) }) : ''}</small></span></div>
       <div class="lagfakta">
         <div><small>${t('Styrka', 'Strength')}</small><b>${str}</b></div>
@@ -47,7 +49,7 @@ export function openLagkort(G, id, back = null, opt = {}) {
         h.sen.map(([sn, typ, gf, ga, hem]) => `<div class="rad smal"><i class="formr ${gf > ga ? 'V' : gf === ga ? 'O' : 'F'}">${gf > ga ? '✓' : gf === ga ? '–' : '✕'}</i><span class="txt">${t('Säsong {n}', 'Season {n}', { n: sn })} · ${typ === 'c' ? t('Cupen', 'Cup') : t('Serien', 'League')} · ${hem ? t('Hemma', 'Home') : t('Borta', 'Away')}</span><b>${gf}–${ga}</b></div>`).join('')
         : `<p class="tom">${t('Ni har inte mötts än.', 'You have not met yet.')}</p>`)}
       <p class="rubrik">${t('Trupp', 'Squad')} · ${L.formation}</p>
-      <p class="liten">${me ? t('Tryck på en spelare för spelarkortet.', 'Tap a player to see the player card.') : t('Samma spelare hela säsongen.', 'The same players all season.')}</p>
+      <p class="liten">${me ? t('Tryck på en spelare för spelarkortet.', 'Tap a player to see the player card.') : t('Samma spelare hela säsongen. Tryck på en spelare för att lägga ett bud.', 'The same players all season. Tap a player to make an offer.')}</p>
       <p class="liten"><b>${t('Elvan', 'Starting XI')}</b></p>${rader(squad.filter((p) => xiIds.has(p.id)))}
       <p class="liten"><b>${t('Bänken', 'Bench')}</b></p>${rader(squad.filter((p) => !xiIds.has(p.id)))}
       <div class="fot"><button class="knapp" data-act="tillbaka" style="width:100%">${back ? t('Tillbaka', 'Back') : t('Stäng', 'Close')}</button></div>`;
