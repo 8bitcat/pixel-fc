@@ -1,6 +1,6 @@
 {
-  "version": "0.2.3",
-  "title": "Matchanalys, resultat i hörnet och hela målet i bild",
-  "zip": "app-paket/pixelfc-0.2.3.zip",
-  "sha256": "7a8322cb8073e01abfbd0720967283c281d0027613e551ec4e0c304356bcb98d"
+  "version": "0.2.4",
+  "title": "Valrutorna och Dagens gåva visas rätt igen",
+  "zip": "app-paket/pixelfc-0.2.4.zip",
+  "sha256": "c72b71acbb6ab39420388fcf123c024b91a8f5a7747c41c8c2ce99402cfa4aee"
 }
