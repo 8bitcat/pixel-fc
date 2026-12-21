@@ -83,12 +83,18 @@ export function makeMatchView(M, opt = {}) {
     V.t += dt;
     if (V.intro > 0) V.intro = Math.max(0, V.intro - dt * Math.max(1, V.speed));
     else if (!M.done && !M.pauseHalf) {
-      V.acc += dt * V.speed;
+      // efter ett avgörande ögonblick går skottet i slow motion en stund (s4)
+      const nMo = M.moments?.length || 0;
+      if (nMo > (V.nMo || 0)) { V.nMo = nMo; if (M.moments[nMo - 1].pick) V.slow = 1.3; }
+      const slow = V.slow > 0 ? 0.35 : 1;
+      if (V.slow > 0) V.slow -= dt;
+      V.acc += dt * V.speed * slow;
       let n = 0;
       while (V.acc >= DT && n++ < 40) {
         V.acc -= DT;
         step(M);
-        if (M.pauseHalf || M.done) { V.acc = 0; break; }
+        // matchen står still medan spelaren väljer i ett avgörande ögonblick
+        if (M.pauseHalf || M.done || (M.state === 'moment' && !M.moment?.ready)) { V.acc = 0; break; }
       }
     } else if (M.done) afterStep(M, Math.min(0.1, dt));
     // nya händelser
@@ -104,6 +110,7 @@ export function makeMatchView(M, opt = {}) {
     const sh = b.shot && !b.shot.done ? b.shot : null;
     let tx = b.x, ty = b.y + lead, fast = 2.6;
     if (V.intro > 0) { tx = PW / 2; ty = V.intro > 1.4 ? -11 : PL / 2; fast = 1.6; }
+    else if (M.state === 'moment' && M.moment) { const gy = M.moment.mo.team === 0 ? 0 : PL; tx = PW / 2; ty = (b.y + gy * 2) / 3; fast = 3.5; }
     else if (sh || M.state === 'goal') { tx = PW / 2; ty = sh ? (sh.team === 0 ? 0 : PL) : (M.celebrate === 0 ? 0 : PL); fast = 4.5; }
     else if (R && R.kind === 'corner') { const gy = R.team === 0 ? 0 : PL; tx = PW / 2 + (R.x - PW / 2) * 0.5; ty = gy + (R.team === 0 ? 8 : -8); fast = 3.5; }
     else if (b.pass?.cross) { tx = PW / 2; ty = b.pass.team === 0 ? 8 : PL - 8; fast = 3.5; }

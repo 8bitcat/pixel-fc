@@ -8,6 +8,7 @@ import {
 } from './data.js';
 import { CALLUP, BREAK_AFTER, pickNation, pickName, nationForLang } from './nationer.js';
 import { createMatch, playAll, quickResult, result as matchResult } from './match.js';
+import { lagNamn } from './lagnamn.js';
 
 export const SAVE_V = 1;
 const MIN = 60000, HOUR = 3600000, DAY = 86400000;
@@ -71,10 +72,12 @@ export function newGame(opt = {}) {
     stats: { matches: 0, wins: 0, draws: 0, losses: 0, gf: 0, ga: 0, built: 0, signed: 0, trained: 0, titles: 0, cups: 0, promotions: 0, firstWin: 0 },
     log: [], lastMatch: null, guide: { step: 0, done: false },
   };
-  // lagen: 39 påhittade + vår klubb sist i Byserien
+  // lagen: 39 påhittade + vår klubb sist i Byserien. Namnen från klubbens land (js/game/lagnamn.js, s5): lägre serier
+  // bara hemlandet, högre upp blandat. Egen slump, så att resten av den nya klubben blir som förut med samma frö.
+  const names = lagNamn(rng((seed ^ 0x9e3779b9) >>> 0), S.club.nat, TEAM_LIST.length, TEAMS_PER_DIV, opt.lang ?? globalThis.sprak?.() ?? 'en', [S.club.name]);
   TEAM_LIST.forEach((t, i) => {
     const div = Math.floor(i / TEAMS_PER_DIV);
-    S.teams.push({ id: i, name: t.name, kit: t.kit, crest: t.crest, div, str: DIVS[div].lvl + Math.round(r.norm() * 4) });
+    S.teams.push({ id: i, name: names[i] || t.name, kit: t.kit, crest: t.crest, div, str: DIVS[div].lvl + Math.round(r.norm() * 4) });
   });
   S.teams.push({ id: 'me', name: S.club.name, kit: S.club.kit, crest: S.club.crest, div: 4, str: 0 });
   // truppen: lite sämre än Byseriens snitt, så att det finns något att bygga

@@ -1,5 +1,16 @@
 // Deutsch – Pixel FC. Nyckeln = engelskan i koden (tools/i18n-lista.mjs).
 I18N.de = {
+ // s4: avgörande ögonblick (rapport/moment)
+ "Penalty!": "Elfmeter!",
+ "Free kick!": "Freistoß!",
+ "One on one!": "Allein vor dem Tor!",
+ "Tap the goal where {n} should shoot": "Tippe ins Tor, wohin {n} schießen soll",
+ "{n} shoots. Tap where the keeper should dive": "{n} schießt. Tippe, wohin der Torwart springen soll",
+ "A corner is hard to save but easy to miss. The better the shooter, the closer the ball goes to your aim.": "Eine Ecke ist schwer zu halten, aber leicht zu verfehlen. Je besser der Schütze, desto näher geht der Ball an dein Ziel.",
+ "Left, middle or right: guess right and the keeper saves more often.": "Links, Mitte oder rechts: Rate richtig, dann hält der Torwart öfter.",
+ "If you don't tap, the computer chooses.": "Tippst du nicht, wählt der Computer.",
+ "Decisive moments": "Entscheidende Momente",
+ "Penalties, free kicks and one-on-ones: you choose": "Elfmeter, Freistöße und Alleingänge: du entscheidest",
  // apprapporten 21 dec: skärmarna (rapport/skarmar)
  "+{n} right now": "+{n} im Moment",
  "1 day in a row": "1 Tag in Folge",
@@ -192,7 +203,7 @@ I18N.de = {
  "More tackles won": "Mehr gewonnene Zweikämpfe",
  "Most popular": "Am beliebtesten",
  "Music": "Musik",
- "National One": "National One",
+ "National One": "Nationalliga",
  "New players every day. Your weakest starter is rated {o}.": "Jeden Tag neue Spieler. Dein schwächster Stammspieler hat Stärke {o}.",
  "Next": "Weiter",
  "Next season you play in {d}!": "Nächste Saison spielst du in der {d}!",

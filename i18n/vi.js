@@ -1,5 +1,16 @@
 // Tiếng Việt – Pixel FC. Nyckeln = engelskan i koden (tools/i18n-lista.mjs).
 I18N.vi = {
+ // s4: avgörande ögonblick (rapport/moment)
+ "Penalty!": "Phạt đền!",
+ "Free kick!": "Đá phạt!",
+ "One on one!": "Đối mặt thủ môn!",
+ "Tap the goal where {n} should shoot": "Chạm vào khung thành nơi {n} sẽ sút",
+ "{n} shoots. Tap where the keeper should dive": "{n} sút. Chạm vào nơi thủ môn sẽ đổ người",
+ "A corner is hard to save but easy to miss. The better the shooter, the closer the ball goes to your aim.": "Góc khung thành khó cứu nhưng dễ sút trượt. Cầu thủ càng giỏi, bóng càng đi sát chỗ bạn ngắm.",
+ "Left, middle or right: guess right and the keeper saves more often.": "Trái, giữa hay phải: đoán đúng thì thủ môn cứu thua nhiều hơn.",
+ "If you don't tap, the computer chooses.": "Nếu bạn không chạm, máy sẽ chọn.",
+ "Decisive moments": "Khoảnh khắc quyết định",
+ "Penalties, free kicks and one-on-ones: you choose": "Phạt đền, đá phạt và đối mặt: bạn tự chọn",
  // apprapporten 21 dec: skärmarna (rapport/skarmar)
  "+{n} right now": "+{n} ngay",
  "1 day in a row": "1 ngày liên tiếp",
@@ -192,7 +203,7 @@ I18N.vi = {
  "More tackles won": "Thắng nhiều pha tắc bóng hơn",
  "Most popular": "Phổ biến nhất",
  "Music": "Nhạc",
- "National One": "National One",
+ "National One": "Giải Quốc gia",
  "New players every day. Your weakest starter is rated {o}.": "Mỗi ngày có cầu thủ mới. Cầu thủ đá chính yếu nhất của bạn có chỉ số {o}.",
  "Next": "Tiếp",
  "Next season you play in {d}!": "Mùa sau bạn thi đấu ở {d}!",

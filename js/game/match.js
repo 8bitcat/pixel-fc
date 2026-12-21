@@ -22,7 +22,9 @@ const progress = (team, y) => (team === 0 ? 1 - y / L : y / L);   // hur långt 
 
 // Ett lag in i matchen: { name, kit, keeperKit, players: [11 spelare i formationens ordning], bench: [...], formation, tactic }
 // spelarobjekten är sparfilens spelare (att, def, pas, spd, gk, fit, form, id, pos, look)
-export function createMatch(teamA, teamB, seed) {
+// opt.choose: val-callbacken för de avgörande ögonblicken (straff, frispark i skottläge, friläge), se «avgörande ögonblick»
+// längre ner. Utan den spelas matchen exakt som förut.
+export function createMatch(teamA, teamB, seed, opt = {}) {
   const r = rng(seed);
   const M = {
     seed, r, t: 0, half: 1, state: 'kickoff', stateT: 0, score: [0, 0], teams: [teamA, teamB],
@@ -33,6 +35,7 @@ export function createMatch(teamA, teamB, seed) {
     // bara för synen (påverkar aldrig slumpen eller resultatet): domaren, de som går av planen, målfirandet
     ref: { x: W / 2 + 8, y: L / 2 + 5, vx: 0, vy: 0, anim: 'idle', at: 0, dir: 0, card: null, cardT: 0, goCard: null },
     walkers: [], cel: null, post: null,
+    choose: opt.choose || null, moment: null, moments: [],
   };
   // dräkterna som faktiskt bärs: bortalaget (lag 1) byter till reservdräkt när dräkterna liknar varandra
   M.kits = [teamA.kit, teamA.kit && teamB.kit ? awayKit(teamA.kit, teamB.kit) : teamB.kit];
@@ -131,6 +134,8 @@ function kickoffReset(M, team, instant) {
 // ---------- huvudsteget ----------
 export function step(M) {
   if (M.done) return;
+  // ett avgörande ögonblick väntar på ett val: matchen står still tills answerMoment() har gett valet
+  if (M.state === 'moment') { if (!M.moment || !M.moment.ready) return; resolveMoment(M); }
   const b = M.ball;
   M.stateT -= DT;
   if (M.state === 'kickoff') {
@@ -213,10 +218,13 @@ function busy(M) {
 // spela till slut (för matcher man inte tittar på, och resten av en match man hoppar över)
 export function playAll(M, opts = {}) {
   let guard = 0;
+  M._all = true;   // ingen kan trycka här: ett WAIT från callbacken räknas som null (datorn, som förut)
+  if (M.state === 'moment' && M.moment && !M.moment.ready) answerMoment(M, {});
   while (!M.done && guard++ < 200000) {
     if (M.state === 'half' && M.pauseHalf) { M.pauseHalf = false; if (opts.onHalf) opts.onHalf(M); }
     step(M);
   }
+  M._all = false;
   return M;
 }
 
@@ -311,7 +319,7 @@ function ownerStep(M, s) {
   let pShoot = 0;
   if (!s.keeper && angle < 1.8) pShoot = (d < 14 ? 0.9 : d < 22 ? 0.62 : d < 30 ? 0.3 : d < 36 ? 0.08 : 0) * tacMul * (0.7 + att / 220);
   if (press < 2.2) pShoot *= 1.2;
-  if (M.r() < pShoot) { shoot(M, s, d, press); return; }
+  if (M.r() < pShoot) { takeShot(M, s, d, press, null, oneOnOne(M, s, d) ? 'one' : null); return; }
   // pressad nära eget mål: rensa långt ut mot kanten (oftare i lägre serier, där tekniken är sämre)
   if (!s.keeper && press < 2.2 && progress(s.team, s.y) < 0.34 && M.r() < 0.8 * T.err * (1.35 - sk(s, 'pas') / 100)) { clear(M, s); return; }
   // en motståndare framför: försök dribbla förbi
@@ -449,6 +457,133 @@ function shoot(M, s, d, press, fk = null) {
   kick(M, s, tx, ty, 24 + att / 12, lift);
   M.ball.shot = { from: s, outcome, keeper, team: ti, saveAt: null, corner: outcome === 'save' && M.r() < 0.35 };
   ev(M, 'shot', ti, s, { outcome, q: Math.round(q * 100) / 100, fk: !!fk, pen: !!fk?.pen });
+  s.decide = 1;
+}
+
+// ---------- avgörande ögonblick (s4): straff, frispark i skottläge och friläge ----------
+// Matchen frågar val-callbacken M.choose(mo, M) innan skottet. mo = { n, kind: 'pen'|'fk'|'one', team (laget som skjuter),
+// shooter, keeper (spelar-id), shooterName, keeperName, d (meter till målet), x, y (bollen), t, min }.
+// Callbacken svarar:
+//   null/undefined → datorn skjuter som förut (exakt samma slump och samma match som utan callback)
+//   ett val { x, y, dive } → skottet avgörs av valet: x = sikte i sidled −1…1 (−1 = stolpen mot planens vänsterkant, x = 0
+//                            i världen), y = höjd 0…1 (1 = ribban), dive = keeperns kast −1 | 0 | 1 (samma håll).
+//                            Det som saknas väljer datorn (bara x/y = skytten väljer, bara dive = keepern väljer, {} = datorn).
+//   WAIT           → matchen står still (M.state = 'moment') tills answerMoment(M, val) ges; null där = datorn ({}).
+// Ett val (direkt eller via WAIT) avgörs i början av nästa steg, så att en uppspelning med samma val ger samma match.
+// Varje ögonblick sparas i M.moments ({ n, kind, team, pick, outcome, … }); `pick` är just det som ska svaras för att
+// spela upp matchen igen: choose = (mo) => sparade[mo.n].pick.
+export const WAIT = 'wait';
+// friläge: bara keepern mellan skytten och målet, ingen motståndare nära
+function oneOnOne(M, s, d) {
+  if (s.keeper || d > 24) return false;
+  const gy = goalY(s.team);
+  if (Math.abs(s.x - W / 2) / Math.max(1, Math.abs(s.y - gy)) > 0.9) return false;
+  const ps = progress(s.team, s.y);
+  for (const o of M.pl) {
+    if (o.team === s.team || o.keeper) continue;
+    if (dist(o.x, o.y, s.x, s.y) < 3) return false;
+    if (progress(s.team, o.y) > ps - 0.02 && Math.abs(o.x - s.x) < 6) return false;
+  }
+  return true;
+}
+function takeShot(M, s, d, press, fk, kind) {
+  if (!kind || !M.choose) { shoot(M, s, d, press, fk); return; }
+  const keeper = M.pl.find((k) => k.keeper && k.team !== s.team);
+  const mo = { n: M.moments.length, kind, team: s.team, shooter: s.p.id, keeper: keeper?.p.id ?? null, shooterName: nm(s), keeperName: keeper ? nm(keeper) : '',
+    d: Math.round(d * 10) / 10, x: M.ball.x, y: M.ball.y, t: M.t, min: minute(M) };
+  let pick = null;
+  try { pick = M.choose(mo, M); } catch { pick = null; }
+  if (pick === WAIT && M._all) pick = null;
+  if (pick == null) {
+    // datorn som förut
+    const n0 = M.events.length;
+    shoot(M, s, d, press, fk);
+    const e = M.events.slice(n0).find((q) => q.type === 'shot');
+    M.moments.push({ n: mo.n, kind, team: s.team, t: mo.t, min: mo.min, shooter: mo.shooter, keeper: mo.keeper, pick: null, outcome: e?.outcome ?? '' });
+    return;
+  }
+  // matchen stannar: valet avgörs i början av nästa steg (direkt eller när answerMoment kommer)
+  M.moment = { mo, s, d, press, fk, kind, prev: M.state, ready: pick !== WAIT, pick: pick === WAIT ? null : pick };
+  M.state = 'moment';
+}
+// vyn ger valet (null = tiden tog slut, datorn väljer)
+export function answerMoment(M, pick) {
+  const P = M.moment;
+  if (!P || P.ready) return false;
+  P.pick = pick && typeof pick === 'object' ? pick : {};
+  P.ready = true;
+  return true;
+}
+function resolveMoment(M) {
+  const P = M.moment;
+  M.moment = null; M.state = P.prev;
+  const s = P.s;
+  // skytten kan ha blivit utbytt eller utvisad medan matchen stod (ska inte hända, men då skjuter ingen)
+  if (!M.pl.includes(s)) { M.moments.push({ n: P.mo.n, kind: P.kind, team: P.mo.team, t: P.mo.t, min: P.mo.min, shooter: P.mo.shooter, keeper: P.mo.keeper, pick: P.pick, outcome: '' }); return; }
+  const b = M.ball;
+  if (b.owner !== s) { b.owner = s; b.x = s.x; b.y = s.y + (s.team === 0 ? -0.5 : 0.5); }
+  shootPick(M, P, P.pick);
+}
+const col3 = (x) => (x < -0.34 ? -1 : x > 0.34 ? 1 : 0);
+// datorns val, för vyn när tiden tar slut eller för en server som vill välja som datorn (r = egen slump, rör inte matchens)
+export function pickFor(mo, r = Math.random) {
+  const u = r(), side = u < 0.44 ? -1 : u < 0.88 ? 1 : 0;
+  return { x: side ? side * (0.45 + r() * 0.4) : (r() - 0.5) * 0.4, y: r() * 0.8, dive: [-1, 0, 1][Math.floor(r() * 3)] };
+}
+// skottet med val: siktet sprids efter skyttens förmåga och avståndet, keepern räddar efter hur rätt den kastade sig
+// och sin förmåga mot skyttens. Hörnen är svåra att rädda men lätta att missa.
+function shootPick(M, P, pick) {
+  const s = P.s, ti = s.team, gy = goalY(ti), fk = P.fk, kind = P.kind, d = P.d;
+  const keeper = M.pl.find((k) => k.keeper && k.team !== ti);
+  const att = sk(s, 'att'), gk = keeper ? sk(keeper, 'gk') : 20;
+  const hasAim = Number.isFinite(pick.x), hasDive = Number.isFinite(pick.dive);
+  // siktet: spelarens tryck eller datorns (ett hörn oftast, ibland mitten)
+  let ax, ay;
+  if (hasAim) { ax = clamp(pick.x, -1.3, 1.3); ay = clamp(Number.isFinite(pick.y) ? pick.y : 0.3, 0, 1.3); }
+  else { const u = M.r(); ax = u < 0.43 ? -(0.42 + M.r() * 0.38) : u < 0.86 ? 0.42 + M.r() * 0.38 : (M.r() - 0.5) * 0.4; ay = M.r() * 0.8; }
+  // keepern: spelarens val, annars en gissning (en bra keeper läser skytten ibland, och på långt håll hinner den se skottet)
+  const far = kind === 'pen' ? 0 : clamp((d - 11) / 25, 0, 0.7);
+  let dv;
+  if (hasDive) dv = clamp(Math.round(pick.dive), -1, 1);
+  else if (M.r() < clamp((gk - 35) / 260, 0.02, 0.2) + far * 0.8) dv = col3(ax);
+  else { const u = M.r(); dv = u < 0.42 ? -1 : u < 0.84 ? 1 : 0; }
+  // spridningen: sämre skytt, längre avstånd och press ger större
+  // (M.r.norm() har spridningen 1/3, därför × 3: ungefär normalfördelat, aldrig mer än 3 sigma)
+  const base = kind === 'pen' ? 0.09 : kind === 'fk' ? 0.16 : 0.17, dF = kind === 'pen' ? 1 : clamp(d / 14, 0.85, 2);
+  const sig = (base + (100 - att) / 100 * (kind === 'fk' ? 0.3 : 0.22)) * dF * (P.press < 1.6 ? 1.3 : 1);
+  const lx = ax + M.r.norm() * 3 * sig, ly = Math.max(0, ay + M.r.norm() * 3 * sig * 0.7);
+  let outcome;
+  if (Math.abs(lx) > 1 || ly > 1) outcome = 'miss';
+  else if (fk?.wall && ly < 0.55 && M.r() < (Math.abs(lx) < 0.5 ? 0.55 : ly < 0.3 ? 0.35 : 0.2)) outcome = 'wall';   // lågt skott: muren, mest mitt i
+  else {
+    const lc = col3(lx), edge = clamp((Math.abs(lx) - 0.55) / 0.45, 0, 1), high = ly > 0.65 ? 1 : 0;
+    // längre skott: keepern hinner mer (far); friläge: keepern kommer ut och gör målet mindre (ut)
+    const ut = kind === 'one' ? 0.14 : 0;
+    let pSave;
+    if (dv === lc) pSave = 0.5 + (gk - att) / 140 - edge * 0.28 - high * edge * 0.1 + far * 0.9 + ut;
+    else if (dv === 0) pSave = 0.08 + gk / 700 + far * 0.8 - edge * 0.06 + ut;
+    else if (lc === 0) pSave = (ly < 0.35 ? 0.16 : 0.05) + far * 0.7 + ut;
+    else pSave = 0.02 + far * 0.55;
+    outcome = M.r() < clamp(pSave, 0.02, 0.92) ? 'save' : 'goal';
+  }
+  M.stats[ti].shots++; an(M, s).sa++;
+  const isOn = outcome === 'goal' || outcome === 'save';
+  if (isOn) { M.stats[ti].onT++; an(M, s).so++; }
+  const b = M.ball, speed = (kind === 'pen' ? 25 : 23) + att / 12;
+  if (outcome === 'wall') {
+    kick(M, s, fk.wall.x, fk.wall.y, 22, 1.2);
+    M.ball.shot = { from: s, outcome: 'wall', keeper, team: ti, wallPt: fk.wall };
+  } else {
+    // målet ritas med −x åt planens vänster: lx −1…1 över målet, ly 0…1 upp till ribban
+    const sgn = Math.sign(lx) || 1;
+    const tx = Math.abs(lx) <= 1 ? W / 2 + lx * (GOAL_HALF - 0.35) : W / 2 + sgn * (GOAL_HALF + 0.5 + (Math.abs(lx) - 1) * 4);
+    const zLine = outcome === 'miss' && Math.abs(lx) <= 1 ? 2.75 + (ly - 1) * 2 : Math.max(0.15, ly * 2.15);
+    const tt = Math.max(0.15, Math.abs(gy - b.y) / speed), lift = (zLine + 0.5 * 13.72 * tt * tt) / tt / 1.6;
+    kick(M, s, tx, gy + (ti === 0 ? -1.2 : 1.2), speed, lift);
+    M.ball.shot = { from: s, outcome, keeper, team: ti, saveAt: null, corner: outcome === 'save' && M.r() < 0.35, diveX: W / 2 + dv * 2.5 };
+  }
+  M.moments.push({ n: P.mo.n, kind, team: ti, t: P.mo.t, min: P.mo.min, shooter: P.mo.shooter, keeper: P.mo.keeper, pick, aim: [Math.round(lx * 100) / 100, Math.round(ly * 100) / 100], dive: dv, outcome });
+  ev(M, 'shot', ti, s, { outcome, fk: !!fk, pen: !!fk?.pen, moment: kind });
   s.decide = 1;
 }
 
@@ -635,10 +770,12 @@ function keeperStep(M, k) {
     // dyker mot bollens väg på mållinjen
     const tt = Math.abs((gy - b.y) / (b.vy || 1));
     const ex = clamp(b.x + b.vx * tt, W / 2 - GOAL_HALF - 1, W / 2 + GOAL_HALF + 1);
-    const reach = sh.outcome === 'save' ? ex : k.x + (ex - k.x) * 0.55;
+    // ett ögonblick med val: keepern kastar sig åt det valda hållet (sh.diveX), annars mot bollen
+    const tgt = sh.diveX ?? ex;
+    const reach = sh.outcome === 'save' ? ex : sh.diveX ?? k.x + (ex - k.x) * 0.55;
     moveTo(k, reach, gy + (k.team === 0 ? -1 : 1), 1.4);
     // kastar sig när bollen är nära och inte kommer rakt på (bildrutorna hålls i 0,8 s, se anim)
-    if (!(k.diveT > 0) && Math.abs(ex - k.x) > 0.6 && tt < 0.5) { k.diveT = 0.8; k.at = 0; k.anim = 'dive'; k.diveDir = ex < k.x ? 2 : 3; k.vx += (ex < k.x ? -1 : 1) * 3; }
+    if (!(k.diveT > 0) && Math.abs(tgt - k.x) > 0.6 && tt < 0.5) { k.diveT = 0.8; k.at = 0; k.anim = 'dive'; k.diveDir = tgt < k.x ? 2 : 3; k.vx += (tgt < k.x ? -1 : 1) * 3; }
     return;
   }
   // står på linjen och följer bollen, går ut lite när bollen kommer nära
@@ -796,12 +933,12 @@ function restartStep(M) {
     if (R.kind === 'throw') { R.taker.throwHold = true; b.x = R.taker.x; b.y = R.taker.y + 0.05; b.z = 4.6; }   // bollen över huvudet med båda händerna
     if (R.wait <= 0) {
       M.state = 'play'; give(M, R.taker); b.x = R.x; b.y = R.y;
-      if (R.kind === 'penalty') shoot(M, R.taker, 11, 99, { pen: true });
+      if (R.kind === 'penalty') takeShot(M, R.taker, 11, 99, { pen: true }, 'pen');
       else if (R.kind === 'freekick') {
         // skott på mål eller en passning: nära och rakt framför målet skjuter tagaren oftast
         const gy = goalY(R.team), d = dist(R.x, R.y, W / 2, gy), angle = Math.abs(R.x - W / 2) / Math.max(1, Math.abs(R.y - gy));
         const pS = R.danger && angle < 1.3 ? (d < 20 ? 0.72 : d < 25 ? 0.55 : d < 30 ? 0.32 : 0.12) * (0.75 + sk(R.taker, 'att') / 200) : 0;
-        if (M.r() < pS) shoot(M, R.taker, d, 99, { wall: R.wallPt });
+        if (M.r() < pS) takeShot(M, R.taker, d, 99, { wall: R.wallPt }, 'fk');
         else if (!pass(M, R.taker)) R.taker.decide = 0.1;
       } else if (R.kind === 'throw') {
         R.taker.throwHold = false;
