@@ -25,6 +25,7 @@ import { openKompisar } from './kompisar.js';
 import { openLagkort } from './lagkort.js';
 import * as KM from './klubbmal.js';     // säsongsmålen och dagens uppdrag (s1)
 import { openPokal } from './pokalskap.js';   // pokalskåpet och klubbens historia (s3)
+import * as AKUI from './akademi.js';          // akademins talanger, inriktning och årets kull (s8)
 
 const $ = (s, el = document) => el.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -43,7 +44,7 @@ export const BN = {
 const BD = {
   lang: ['Fler åskådare på hemmamatcherna', 'More fans at home games'], kort: ['Ståplats bakom målen: fler åskådare', 'Terraces behind the goals: more fans'],
   kiosk: ['Korv och saft: intäkt per åskådare och varje timme', 'Hot dogs and juice: money per fan and every hour'], klubbhus: ['Sponsorerna betalar varje timme', 'Sponsors pay every hour'],
-  traning: ['Snabbare träning som ger mer', 'Faster training that gives more'], akademi: ['En ny talang varje dag', 'A new talent every day'],
+  traning: ['Snabbare träning som ger mer', 'Faster training that gives more'], akademi: ['En talang om dagen och en ny kull varje säsong', 'A talent every day and a new intake every season'],
   ljus: ['Kvällsmatcher lockar fler åskådare', 'Evening games draw bigger crowds'], parkering: ['Biljetterna kan kosta mer', 'Tickets can cost more'],
   butik: ['Halsdukar och tröjor: intäkt varje timme', 'Scarves and shirts: money every hour'],
 };
@@ -337,6 +338,7 @@ export function tapPlace(G, hit, wx, wy) {
   play('click');
   if (hit === 'plan') { openLaget(G); return; }
   if (hit === 'pokal') { openPokal(G); return; }
+  if (hit === 'akademi' && G.S.buildings.akademi > 0) { AKUI.openAkademi(G); return; }
   if ((hit === 'kiosk' || hit === 'klubbhus' || hit === 'butik') && G.S.pending >= 1) { collect(G); return; }
   openBygg(G, hit);
 }
@@ -632,6 +634,7 @@ export function openVarva(G, tab = 'lista') {
       if (p) efterKop(G, p);
     };
     acts.scout = () => openShop(G, 'scout', 'varva');
+    acts['ak-oppna'] = () => AKUI.openAkademi(G, { efter: null });
     acts.visa = (el) => { if (el.closest('[data-act=kop]')) return; openPlayer(G, +el.dataset.id, () => openVarva(G, tab), el.dataset.from); };
     const tabs = `<div class="flikar"><button class="${tab === 'lista' ? 'akt' : ''}" data-act="tab" data-t="lista">${t('Transferlistan', 'Transfer list')}</button><button class="${tab === 'akademi' ? 'akt' : ''}" data-act="tab" data-t="akademi">${t('Akademin', 'Academy')}${S.youth.list.length ? ' •' : ''}</button></div>`;
     // varje rad: namnet med en pil till spelarkortet, ett märke när spelaren är bättre än någon på samma plats i elvan,
@@ -646,7 +649,7 @@ export function openVarva(G, tab = 'lista') {
         (!G.scout() ? `<p class="mitt"><button class="knapp gul liten" data-act="scout">${icon('scout')} ${t('Scoutnätverket: 9 spelare och en guldspelare varje dag', 'Scout Network: 9 players and a gold player every day')}</button></p>` : '');
     }
     if (!S.buildings.akademi) return tabs + `<p class="tom">${icon('akademi', 3)}<br>${t('Bygg en ungdomsakademi så kommer en ny talang varje dag – gratis.', 'Build a youth academy and a new talent arrives every day – for free.')}</p>`;
-    return tabs + (S.youth.list.length ? S.youth.list.map((p) => card(p, 'youth')).join('') : `<p class="tom">${t('Dagens talang är redan värvad. En ny kommer i morgon.', "Today's talent is signed. A new one arrives tomorrow.")}</p>`);
+    return tabs + (S.youth.list.length ? S.youth.list.map((p) => card(p, 'youth')).join('') : `<p class="tom">${t('Dagens talang är redan värvad. En ny kommer i morgon.', "Today's talent is signed. A new one arrives tomorrow.")}</p>`) + AKUI.varvaKnapp(S);
   }, { name: 'varva' });
 }
 
@@ -1254,13 +1257,14 @@ export function seasonEnd(G) {
   if (r.up) { G.st8('uppflyttning'); G.happy('uppflyttning'); }
   if (r.champion) G.st8('serieseger');
   sheet(r.up ? t('Uppflyttning!', 'Promoted!') : r.down ? t('Nedflyttning', 'Relegated') : t('Säsongen är slut', 'Season over'), r.up || r.champion ? 'pokal' : 'tabell', (acts) => {
-    acts.ok = () => { closeSheet(); refresh(G); if (r.up) UPP.uppflyttad(S.div); KM.nySasong(G); };
+    acts.ok = () => { closeSheet(); refresh(G); if (r.up) UPP.uppflyttad(S.div); if (AKUI.harKull(S)) AKUI.kullCeremoni(G, () => KM.nySasong(G)); else KM.nySasong(G); };   // årets kull före de nya målen (s8)
     return `<div class="belon"><p class="stor">${t('{p} plats', '{p} place', { p: ordinal(r.pos) })}</p><p>${esc(before)}${r.champion ? ' · ' + t('Seriesegrare!', 'Champions!') : ''}</p>
       ${r.up ? `<p><b>${t('Nästa säsong spelar ni i {d}!', 'Next season you play in {d}!', { d: divName(S.div) })}</b></p>` : r.down ? `<p>${t('Nästa säsong: {d}. Kom igen!', 'Next season: {d}. Come on!', { d: divName(S.div) })}</p>` : ''}
       <p>${icon('mynt')} ${t('Säsongsbelöning {n}', 'Season reward {n}', { n: num(r.reward) })}</p>
       ${r.retired.length ? `<p class="liten">${t('Slutar: {n}', 'Retiring: {n}', { n: esc(r.retired.join(', ')) })}</p>` : ''}
       <p class="liten">${t('Alla spelare är ett år äldre. Unga blir bättre, äldre tappar lite.', 'Everyone is a year older. The young improve, the old lose a little.')}</p></div>
       ${KM.sasongSlutHtml(S, r.mal, div0)}
+      ${AKUI.sasongSlutHtml(r.akademi)}
       <p class="rubrik">${t('Slutställning', 'Final table')}</p>
       <table class="tabell slut"><tr><th>#</th><th style="text-align:left">${t('Lag', 'Team')}</th><th>${t('+/-', 'GD')}</th><th>${t('P', 'Pts')}</th></tr>` +
       slut.map((x, i) => `<tr class="${x.id === 'me' ? 'jag' : ''} ${i < 2 && div0 > 0 ? 'upp' : ''} ${i === slut.length - 1 && div0 < 4 ? 'ner' : ''}"><td>${i + 1}</td><td class="lag">${esc(x.name)}</td><td>${x.gf - x.ga > 0 ? '+' : ''}${x.gf - x.ga}</td><td><b>${x.pts}</b></td></tr>`).join('') + `</table>

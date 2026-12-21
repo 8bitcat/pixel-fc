@@ -11,6 +11,7 @@ import { createMatch, playAll, quickResult, result as matchResult } from './matc
 import { lagNamn } from './lagnamn.js';
 import * as MAL from './mal.js';      // säsongsmålen och dagens uppdrag (s1)
 import * as HIST from './historia.js'; // pokalerna, rekorden och legendarerna (s3)
+import * as AK from './akademi.js';     // akademins trupp, inriktning och årets kull (s8)
 
 export const SAVE_V = 1;
 const MIN = 60000, HOUR = 3600000, DAY = 86400000;
@@ -123,7 +124,7 @@ export function newGame(opt = {}) {
   const f0 = S.fixtures[0].find((m) => m.h === 'me' || m.a === 'me');
   const o0 = teamById(S, f0.h === 'me' ? f0.a : f0.h); o0.str = Math.min(o0.str, 27);
   refreshDaily(S, Date.now(), true);
-  MAL.nyaMal(S); MAL.nyDag(S); HIST.sakerstall(S);
+  MAL.nyaMal(S); MAL.nyDag(S); HIST.sakerstall(S); AK.sakerstall(S);
   return S;
 }
 
@@ -221,11 +222,7 @@ export function refreshDaily(S, now = Date.now(), force = false, opt = {}) {
     S.transfers = { day: dk, list };
   }
   if (S.buildings.akademi > 0 && (force || S.youth.day !== dk)) {
-    const r = rng(freshSeed());
-    const lvl = DIVS[S.div].lvl - 12 + S.buildings.akademi * 4;
-    const p = makePlayer(r, r.pick(['DF', 'MF', 'FW', 'MF', 'GK']), lvl, { age: r.int(16, 18), home: S.club.nat, div: 4 });
-    p.pot = clamp(p.pot + 8 + S.buildings.akademi * 3, 10, 99);
-    S.youth = { day: dk, list: [p] };
+    S.youth = { day: dk, list: [AK.dagensTalang(S, rng(freshSeed()))] };   // positionen följer akademins inriktning (s8)
   } else if (S.buildings.akademi === 0) S.youth = { day: dk, list: [] };
 }
 
@@ -514,6 +511,7 @@ export function applyMatch(S, M) {
   news(S, 'match', { opp: nm.oppName, s: [gf, ga], type: nm.type });
   HIST.efterMatch(S, report);
   MAL.efterMatch(S, report);
+  AK.utveckla(S);                     // akademins talanger växer efter varje match (s8)
   return report;
 }
 // landslagsuppehåll: varje spelare som är bland de bästa i sitt land (betyg minst landets gräns) tas ut.
@@ -598,6 +596,7 @@ export function endSeason(S) {
     p.goals = 0; p.apps = 0; p.form = 0; p.yc = 0;
   }
   S.season++;
+  res.akademi = AK.sasongSlut(S, { max: SQUAD_MAX });   // talangerna åldras, 20-åringarna går ut, årets kull (s8)
   S.lineup = S.lineup.filter((id) => S.squad.some((p) => p.id === id));
   autoLineup(S);
   newSeasonFixtures(S, r);
@@ -639,7 +638,7 @@ export function deserialize(json, lang = 'en', locale = '') {
   const S = JSON.parse(json);
   if (!S || S.v !== SAVE_V) return null;
   migrate(S, lang, locale);
-  let maxId = 0; for (const p of S.squad) maxId = Math.max(maxId, p.id); for (const p of S.transfers?.list || []) maxId = Math.max(maxId, p.id);
+  let maxId = 0; for (const p of [...S.squad, ...(S.transfers?.list || []), ...(S.youth?.list || []), ...(S.akademi?.list || [])]) maxId = Math.max(maxId, p.id);
   setPid(maxId + 1);
   return S;
 }
@@ -661,5 +660,6 @@ export function migrate(S, lang, locale = '') {
   if (!S.personal) S.personal = { tranare: 0, fys: 0, scout: 0 };   // 0.3: personalen (s2)
   MAL.sakerstall(S);                  // 0.3: säsongsmål och dagens uppdrag
   HIST.sakerstall(S);                 // 0.3: rekord och legendarer räknas härifrån
+  AK.sakerstall(S);                   // 0.3: akademins trupp och inriktning (s8)
 }
 export { ovr, value, wage, DIVS, ROUNDS, CUP_AFTER, playAll };
