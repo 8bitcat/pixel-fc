@@ -32,8 +32,21 @@ D:-mappen med samma namn är ingen länk och har bara en gammal IDE.md. Öppna a
   - Åldersfrågan om användarinnehåll är ja, och gränsen är fortfarande 4+.
   - Skärmbilder på alla 15 språk för iPhone 6,9" och iPad 13".
 
+- **Matchgenomgången (Carl 22 dec):**
+  - `node tools/fasta-prov.mjs 100` fryser 100 hela matcher i ögonblicket före varje fast situation och mäter spelarnas lägen mot reglerna. Det blev 2 665 situationer, och utdatan ligger i `shots/fasta/matning.json`.
+  - Fynden finns på sidan https://claude.ai/artifact/GXG63osWZjubFrqfxS4yvJ:
+    - straff: 19 av 20 fel (spelare i straffbågen);
+    - inspark: 48 % fel (motståndare kvar i straffområdet);
+    - frispark: 64 % fel, nästan bara utan mur (motståndare närmare än 9,15 m);
+    - avspark: 34 % fel (motståndare i mittcirkeln);
+    - muren, hörnorna och inkasten är rätt;
+    - 33 av 904 mål kommer utan skott på mål, när målvaktens tipp «till hörna» rullar in i eget mål;
+    - hörnor blir det bara 0,2 per match.
+  - Ingen kod i spelet är ändrad. Carl har fått frågan om rättningarna ska byggas, men har inte svarat.
+
 ## Väntar på
 - **Apple:** granskningen av 1.1 och de fyra köpen. Godkänns den släpps den av sig själv.
+- **Carl:** om matchrättningarna ska byggas (se punkt 5 nedan).
 
 ## Nästa steg (när du väcks)
 1. **Om 1.1 avslås:** läs avslaget, rätta och skicka in igen med `node tools/asc-app.mjs skicka`. Läs D:\GamesProjects\APPLE-FEL.md först.
@@ -50,10 +63,22 @@ D:-mappen med samma namn är ingen länk och har bara en gammal IDE.md. Öppna a
 4. **p7, kassornas texter:**
    - Apple svarar 409 UNMODIFIABLE på godkända köp. Försök med en ny inAppPurchaseVersion (`asc-iap.mjs beskriv docs/…json` efter att en version har skapats) i nästa appversion.
    - Annars får texterna stå kvar. Butiken visar redan rätt belopp.
-5. **Gör om D:-mappen till en länk** när inget fönster har den öppen. Ta först bort D:-mappen och kör sedan:
+5. **Matchrättningarna, när Carl säger ja:**
+   - Rättningarna:
+     - straff: alla utanför straffområdet och straffbågen, bakom bollen, och skottet väntar tills de står där;
+     - inspark: motståndarna lämnar straffområdet först;
+     - avspark: motståndarna utanför mittcirkeln;
+     - frispark utan mur: 9,15 m, eller en snabb frispark;
+     - målvaktens tipp ska gå utanför stolpen;
+     - fler hörnor (3–5 per match).
+   - Kontrollera med `node tools/fasta-prov.mjs 100` och `node tools/match-prov.mjs 3`.
+   - Motorn används också på servern när kompisligans matcher spelas upp. Därför måste ändringen släppas på servern (`bash tools/server-deploy.sh`) och som självuppdatering samtidigt, efter att 1.1 är godkänd.
+   - Gamla ligamatcher spelas annars upp annorlunda. Alternativet är att märka motorn med en version.
+6. **Gör om D:-mappen till en länk** när inget fönster har den öppen. Ta först bort D:-mappen och kör sedan:
    `cmd /c mklink /J D:\GamesProjects\fotboll-manager-tycoon-i-pixelgardens-sp C:\GamesProjects\fotboll-manager-tycoon-i-pixelgardens-sp`
 
 ## Öppna frågor
+- Ska matchrättningarna byggas (punkt 5)? Carl har inte svarat.
 - Kassornas texter i App Store (p7), se punkt 4.
 - Spelet heter «Världscupen» inne i spelet. Det namnet ska inte användas i App Store-texter eller evenemang.
 
@@ -66,4 +91,4 @@ D:-mappen med samma namn är ingen länk och har bara en gammal IDE.md. Öppna a
   - `node tools/i18n-lista.mjs`: 958 av 958 texter på alla 13 språken.
   - Likhetskollen: 1–7 % mot cafe-tycoon, burger-tycoon, heroes-tycoon och dromgarden-app.
 - **Skärmbilder:** `shots/kompis/` (C-1 till C-5 visar datorlagen och Anmäl). Git ignorerar mappen.
-- **Commits:** 4c807ac (namnskydd och datorlag), 4d41536 (texterna till 1.1) och commiten som loggar inskicket.
+- **Commits:** 4c807ac (namnskydd och datorlag), 4d41536 (texterna till 1.1) commiten som loggar inskicket och 3f00ee0 (fasta-prov, matchgenomgången).
