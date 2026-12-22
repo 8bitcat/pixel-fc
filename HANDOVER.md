@@ -1,5 +1,7 @@
 # Överlämning – Pixel FC: Soccer Club Tycoon (2026-12-22)
 
+Skriven när tornet stängde fönstret 22 dec. Inget arbete pågår.
+
 Repot ligger på **C:\GamesProjects\fotboll-manager-tycoon-i-pixelgardens-sp** (branch main, pushat till 8bitcat/pixel-fc).
 D:-mappen med samma namn är ingen länk och har bara en gammal IDE.md. Öppna alltid C:-mappen.
 
