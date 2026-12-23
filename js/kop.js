@@ -15,7 +15,7 @@ export const PRODUCTS = {
   kassa2: { usd: '$3.99', cash: 25000, name: ['Kassa', 'Club Purse'], desc: ['25 000 i kassan', '25,000 in the bank'], icon: 'kassa' },
   kassa3: { usd: '$9.99', cash: 80000, name: ['Kassavalvet', 'The Vault'], desc: ['80 000 i kassan', '80,000 in the bank'], icon: 'kassa' },
 };
-export const ORDER = ['allt', 'starter', 'coach', 'scout', 'kassa1', 'kassa2', 'kassa3'];
+export const ORDER = ['starter', 'allt', 'coach', 'scout', 'kassa1', 'kassa2', 'kassa3'];
 // p8 Månadens klubbpass (engångsköp per kalendermånad, ingen prenumeration) och p9 utseendet (engångsköp, rent kosmetiskt).
 // «late»: köpen visas som «Kommer snart» i appen tills App Store har svarat med ett pris (shop.js sold/kommer), eftersom
 // självuppdateringen kan nå telefonen innan Apple har godkänt produkterna. Ritas i js/ui/kopnya.js, inte i ORDER.

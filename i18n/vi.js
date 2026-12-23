@@ -1,5 +1,12 @@
 // Tiếng Việt – Pixel FC. Nyckeln = engelskan i koden (tools/i18n-lista.mjs).
 I18N.vi = {
+  // balansen 23 dec: gåvobonusen och byggnadernas nya nivåer
+  "The village has collected a first gift for you.": "Dân làng đã góp một món quà đầu tiên cho bạn.",
+  "Gifts collected: {n}": "Quà đã nhận: {n}",
+  "The bonus grows with every gift. Miss a day and it waits for you.": "Tiền thưởng tăng theo mỗi món quà. Nếu bạn lỡ một ngày, nó vẫn chờ bạn.",
+  "Today's gift is waiting at the club, with a {p}% bonus.": "Quà hôm nay đang chờ ở câu lạc bộ, kèm thưởng {p}%.",
+  "Unlocks four new buildings": "Mở khóa bốn công trình mới",
+  "Unlocks levels 6–10 of the new buildings": "Mở khóa cấp 6–10 của các công trình mới",
   // namnskyddet (App Store 1.2) och datorlagen i kompisligan
   "Block the club": "Chặn CLB",
   "Blocked club": "CLB đã chặn",
@@ -897,7 +904,7 @@ I18N.vi = {
  "Level {n}: {e}": "Cấp {n}: {e}",
  "Nobody hired": "Chưa thuê ai",
  "Staff": "Ban huấn luyện",
- "Staff are paid after every match, like the players. Levels 3–5 need a higher league.": "Ban huấn luyện được trả lương sau mỗi trận, như cầu thủ. Cấp 3–5 cần giải đấu cao hơn.",
+ "Staff are paid after every match, like the players. Levels 3–10 need a higher league.": "Ban huấn luyện được trả lương sau mỗi trận, như cầu thủ. Cấp 3–10 cần giải đấu cao hơn.",
  "Training gives {p}% more": "Tập luyện hiệu quả hơn {p}%",
  "Transfer list +{b} rating": "Danh sách chuyển nhượng +{b} chỉ số",
  "Transfer list +{b} rating, {n} more players": "Danh sách chuyển nhượng +{b} chỉ số, thêm {n} cầu thủ",

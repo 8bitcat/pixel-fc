@@ -1,13 +1,13 @@
 // Notiserna (Carls grundregler: notiser som får folk att komma tillbaka + push från vår egen server).
 // - Lokala notiser schemaläggs i telefonen när appen går i bakgrunden: «fabriken väntar» nästa dag, påminnelse
-//   om sviten (dagar i rad) på kvällen, «julhandeln närmar sig» och en sista efter 3 dagar.
+//   om dagens gåva och bonusen på kvällen, «julhandeln närmar sig» och en sista efter 3 dagar.
 // - Pushkoden skickas till pixelfc.8bitcat.io (server/), som skickar en «fabriken saknar dig»-push till den som
 //   inte öppnat spelet på 6 dagar (högst var 4:e dag, aldrig 21–08 i telefonens tid, inget efter 3 veckor).
 // Regler (som Santa Surfer): högst 2 lokala per dag, inga 21–08, lov frågas efter första dagen med vinst (inte vid
 // start), efter 14 dagar utan appen kommer inget mer lokalt.
 // Läget sparas för sig (pixelfc.notis), så att «Börja om» inte frågar om lov igen.
 import { t, LANG } from './i18n.js';
-import { streakNow, giftReady, dayKey as dk } from './gavor.js';
+import { streakNow, bonusFor, giftReady, dayKey as dk } from './gavor.js';
 import { restedAt, incomePerHour, OFFLINE_CAP_H } from './game/sim.js';
 
 const KEY = 'pixelfc.notis';
@@ -25,8 +25,8 @@ const N = read();
 function persistN() { try { localStorage.setItem(KEY, JSON.stringify(N)); } catch { /* ingen lagring */ } }
 
 const dayKey = (ms = Date.now()) => { const d = new Date(ms); return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`; };
-// sviten = dagar i rad som dagens belöning tagits (gavor.js)
-export function streak(now = Date.now()) { return { n: streakNow(now), today: !giftReady(now) }; }
+// sviten = antal hämtade gåvor som ger bonus (gavor.js). En missad dag pausar den.
+export function streak(now = Date.now()) { return { n: streakNow(), today: !giftReady(now) }; }
 
 function allowed(ms) {
   const d = new Date(ms);
@@ -47,7 +47,7 @@ export function plan(save, now = Date.now()) {
   // kassaskåpet blir fullt
   const ph = incomePerHour(save);
   if (ph > 0) { const left = (ph * OFFLINE_CAP_H - (save.pending || 0)) / ph; if (left > 0.3) out.push({ id: IDS.safe, prio: 2, t: now + left * H, body: t('Kassaskåpet är fullt! Hämta pengarna innan det slutar fyllas på.', 'The safe is full! Collect the money before it stops filling up.') }); }
-  if (ss.today && ss.n >= 2) out.push({ id: IDS.streak, prio: 1, t: at(1, 18, 30), body: t('{n} dagar i rad! Dagens gåva väntar på klubben.', '{n} days in a row! Today\'s gift is waiting at the club.', { n: ss.n }) });
+  if (ss.today && ss.n >= 2) out.push({ id: IDS.streak, prio: 1, t: at(1, 18, 30), body: t('Dagens gåva väntar på klubben, med {p} % bonus.', 'Today\'s gift is waiting at the club, with a {p}% bonus.', { p: Math.round(bonusFor(ss.n + 1) * 100) }) });
   out.push({ id: IDS.back3, prio: 3, t: at(3, 17), body: t('Supportrarna undrar var du är. Dagens gåva väntar!', 'The fans are wondering where you are. Today\'s gift is waiting!') });
   for (const n of out) { n.t = allowed(n.t); n.title = 'Pixel FC'; }
   const perDay = new Map(), keep = [];

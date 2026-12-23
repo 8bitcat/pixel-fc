@@ -1,5 +1,12 @@
 // Dansk – Pixel FC. Nyckeln = engelskan i koden (tools/i18n-lista.mjs).
 I18N.da = {
+  // balansen 23 dec: gåvobonusen och byggnadernas nya nivåer
+  "The village has collected a first gift for you.": "Landsbyen har samlet ind til en første gave til dig.",
+  "Gifts collected: {n}": "Hentede gaver: {n}",
+  "The bonus grows with every gift. Miss a day and it waits for you.": "Bonussen vokser med hver gave. Går du glip af en dag, venter den på dig.",
+  "Today's gift is waiting at the club, with a {p}% bonus.": "Dagens gave venter i klubben med {p} % bonus.",
+  "Unlocks four new buildings": "Låser fire nye bygninger op",
+  "Unlocks levels 6–10 of the new buildings": "Låser niveau 6–10 af de nye bygninger op",
   // namnskyddet (App Store 1.2) och datorlagen i kompisligan
   "Block the club": "Bloker klubben",
   "Blocked club": "Blokeret klub",
@@ -897,7 +904,7 @@ I18N.da = {
  "Level {n}: {e}": "Niveau {n}: {e}",
  "Nobody hired": "Ingen ansat",
  "Staff": "Personale",
- "Staff are paid after every match, like the players. Levels 3–5 need a higher league.": "Personalet får løn efter hver kamp, ligesom spillerne. Niveau 3–5 kræver en højere række.",
+ "Staff are paid after every match, like the players. Levels 3–10 need a higher league.": "Personalet får løn efter hver kamp, ligesom spillerne. Niveau 3–10 kræver en højere række.",
  "Training gives {p}% more": "Træningen giver {p} % mere",
  "Transfer list +{b} rating": "Transferlisten +{b} i rating",
  "Transfer list +{b} rating, {n} more players": "Transferlisten +{b} i rating, {n} spillere mere",

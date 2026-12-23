@@ -1,5 +1,12 @@
 // Nederlands – Pixel FC. Nyckeln = engelskan i koden (tools/i18n-lista.mjs).
 I18N.nl = {
+  // balansen 23 dec: gåvobonusen och byggnadernas nya nivåer
+  "The village has collected a first gift for you.": "Het dorp heeft geld ingezameld voor een eerste cadeau voor jou.",
+  "Gifts collected: {n}": "Opgehaalde cadeaus: {n}",
+  "The bonus grows with every gift. Miss a day and it waits for you.": "De bonus groeit met elk cadeau. Mis je een dag, dan wacht hij op je.",
+  "Today's gift is waiting at the club, with a {p}% bonus.": "Het cadeau van vandaag wacht bij de club, met {p}% bonus.",
+  "Unlocks four new buildings": "Ontgrendelt vier nieuwe gebouwen",
+  "Unlocks levels 6–10 of the new buildings": "Ontgrendelt niveau 6–10 van de nieuwe gebouwen",
   // namnskyddet (App Store 1.2) och datorlagen i kompisligan
   "Block the club": "Club blokkeren",
   "Blocked club": "Geblokkeerde club",
@@ -897,7 +904,7 @@ I18N.nl = {
  "Level {n}: {e}": "Niveau {n}: {e}",
  "Nobody hired": "Niemand aangenomen",
  "Staff": "Staf",
- "Staff are paid after every match, like the players. Levels 3–5 need a higher league.": "De staf krijgt na elke wedstrijd salaris, net als de spelers. Niveau 3–5 vraagt een hogere competitie.",
+ "Staff are paid after every match, like the players. Levels 3–10 need a higher league.": "De staf krijgt na elke wedstrijd salaris, net als de spelers. Niveau 3–10 vraagt een hogere competitie.",
  "Training gives {p}% more": "Training levert {p}% meer op",
  "Transfer list +{b} rating": "Transferlijst +{b} beoordeling",
  "Transfer list +{b} rating, {n} more players": "Transferlijst +{b} beoordeling, {n} spelers meer",

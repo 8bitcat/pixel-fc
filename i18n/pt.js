@@ -1,5 +1,12 @@
 // Português (Brasil) – Pixel FC. Nyckeln = engelskan i koden (tools/i18n-lista.mjs).
 I18N.pt = {
+  // balansen 23 dec: gåvobonusen och byggnadernas nya nivåer
+  "The village has collected a first gift for you.": "A vila juntou um primeiro presente para você.",
+  "Gifts collected: {n}": "Presentes recebidos: {n}",
+  "The bonus grows with every gift. Miss a day and it waits for you.": "O bônus cresce a cada presente. Se você perder um dia, ele espera por você.",
+  "Today's gift is waiting at the club, with a {p}% bonus.": "O presente de hoje está esperando no clube, com {p}% de bônus.",
+  "Unlocks four new buildings": "Libera quatro construções novas",
+  "Unlocks levels 6–10 of the new buildings": "Libera os níveis 6–10 das construções novas",
   // namnskyddet (App Store 1.2) och datorlagen i kompisligan
   "Block the club": "Bloquear o clube",
   "Blocked club": "Clube bloqueado",
@@ -897,7 +904,7 @@ I18N.pt = {
  "Level {n}: {e}": "Nível {n}: {e}",
  "Nobody hired": "Ninguém contratado",
  "Staff": "Equipe técnica",
- "Staff are paid after every match, like the players. Levels 3–5 need a higher league.": "A equipe técnica recebe após cada jogo, como os jogadores. Os níveis 3–5 exigem uma divisão superior.",
+ "Staff are paid after every match, like the players. Levels 3–10 need a higher league.": "A equipe técnica recebe após cada jogo, como os jogadores. Os níveis 3–10 exigem uma divisão superior.",
  "Training gives {p}% more": "O treino rende {p}% a mais",
  "Transfer list +{b} rating": "Lista de transferências +{b} de nota",
  "Transfer list +{b} rating, {n} more players": "Lista de transferências +{b} de nota, {n} jogadores a mais",

@@ -1,5 +1,12 @@
 // Türkçe – Pixel FC. Nyckeln = engelskan i koden (tools/i18n-lista.mjs).
 I18N.tr = {
+  // balansen 23 dec: gåvobonusen och byggnadernas nya nivåer
+  "The village has collected a first gift for you.": "Köylüler senin için ilk hediyeyi topladı.",
+  "Gifts collected: {n}": "Alınan hediyeler: {n}",
+  "The bonus grows with every gift. Miss a day and it waits for you.": "Bonus her hediyeyle büyür. Bir günü kaçırırsan seni bekler.",
+  "Today's gift is waiting at the club, with a {p}% bonus.": "Bugünün hediyesi %{p} bonusla kulüpte seni bekliyor.",
+  "Unlocks four new buildings": "Dört yeni bina açılır",
+  "Unlocks levels 6–10 of the new buildings": "Yeni binaların 6–10. seviyeleri açılır",
   // namnskyddet (App Store 1.2) och datorlagen i kompisligan
   "Block the club": "Kulübü engelle",
   "Blocked club": "Engellenen kulüp",
@@ -897,7 +904,7 @@ I18N.tr = {
  "Level {n}: {e}": "Seviye {n}: {e}",
  "Nobody hired": "Kimse işe alınmadı",
  "Staff": "Ekip",
- "Staff are paid after every match, like the players. Levels 3–5 need a higher league.": "Ekip, oyuncular gibi her maçtan sonra maaş alır. Seviye 3–5 daha üst bir lig ister.",
+ "Staff are paid after every match, like the players. Levels 3–10 need a higher league.": "Ekip, oyuncular gibi her maçtan sonra maaş alır. Seviye 3–10 daha üst bir lig ister.",
  "Training gives {p}% more": "Antrenman %{p} daha fazla verir",
  "Transfer list +{b} rating": "Transfer listesi +{b} puan",
  "Transfer list +{b} rating, {n} more players": "Transfer listesi +{b} puan, {n} oyuncu daha",
