@@ -148,3 +148,5 @@
 - 2026-12-23 Serierna är starkare för nya klubbar (STYRKA2 i sim.js, `S.bal = 2`). Gamla sparfiler behåller sina gamla motståndare.
 - 2026-12-23 Guidens första steg delar ut dagens gåva. Gåvobonusen pausas vid en missad dag i stället för att nollas. Högst ett erbjudande visas av sig självt per speltillfälle, och Startpaketet står först i butiken. Priserna på köpen är oförändrade.
 - 2026-12-23 `js/game/namn.js` är satt i karantän av Windows Defender (troligen falskt larm, filen har bara namnlistor). `tools/slapp.mjs` stoppar om en spårad fil saknas, eftersom `git add -A` annars skulle ta bort den för alla.
+- 2026-12-23 Omritningen: all grafik i kod omritad (paletten med färgskiftning, figurer, arena, mark i ett stycke med gångvägar, plan, menyer, ikoner, straffscenen, appikon 64×64). Typsnittet: C, 2, 5, 7, B, Z omritade och ligaturerna borttagna, eftersom «semi-final» lästes «semi-Anal».
+- 2026-12-23 Omritningen och balansen släpps tillsammans som 0.4.0 och följs av appversion 1.2 med ny ikon och nya bilder. Väntar på att js/game/namn.js tillåts i Windows Defender.
