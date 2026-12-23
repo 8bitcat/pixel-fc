@@ -6,7 +6,8 @@ I18N.es = {
   "The bonus grows with every gift. Miss a day and it waits for you.": "La bonificación crece con cada regalo. Si pierdes un día, te espera.",
   "Today's gift is waiting at the club, with a {p}% bonus.": "El regalo de hoy te espera en el club, con un {p} % extra.",
   "Unlocks four new buildings": "Desbloquea cuatro edificios nuevos",
-  "Unlocks levels 6–10 of the new buildings": "Desbloquea los niveles 6–10 de los edificios nuevos",
+  "Unlocks levels {n} of the new buildings": "Desbloquea los niveles {n} de los edificios nuevos",
+  "Away game: your fans travelled with you, so the club gets a share of the ticket money.": "Partido fuera: tu afición viajó contigo, así que el club recibe parte de la taquilla.",
   // namnskyddet (App Store 1.2) och datorlagen i kompisligan
   "Block the club": "Bloquear el club",
   "Blocked club": "Club bloqueado",

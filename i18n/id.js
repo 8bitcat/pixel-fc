@@ -6,7 +6,8 @@ I18N.id = {
   "The bonus grows with every gift. Miss a day and it waits for you.": "Bonus bertambah dengan setiap hadiah. Kalau kamu melewatkan sehari, bonusnya menunggumu.",
   "Today's gift is waiting at the club, with a {p}% bonus.": "Hadiah hari ini menunggu di klub, dengan bonus {p}%.",
   "Unlocks four new buildings": "Membuka empat bangunan baru",
-  "Unlocks levels 6–10 of the new buildings": "Membuka level 6–10 bangunan baru",
+  "Unlocks levels {n} of the new buildings": "Membuka level {n} bangunan baru",
+  "Away game: your fans travelled with you, so the club gets a share of the ticket money.": "Laga tandang: penggemarmu ikut, jadi klub mendapat sebagian uang tiket.",
   // namnskyddet (App Store 1.2) och datorlagen i kompisligan
   "Block the club": "Blokir klub",
   "Blocked club": "Klub diblokir",

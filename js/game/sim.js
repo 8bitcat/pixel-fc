@@ -28,28 +28,28 @@ const ev = (namn, falt) => { try { hooks.ev?.(namn, falt); } catch { /* statisti
 // Läktarna har nivå 1–10 (s6, 21 dec: förut 1–5). Nivå 6–10 ger färre nya platser per krona ju högre man kommer, så att
 // de är något att spara till i Riksettan och Pixelligan utan att kassan skenar.
 export const BUILDINGS = {
-  lang: { name: 'Långsidestribun', icon: 'tribun', cost: [600, 800, 2300, 6700, 15000, 21000, 30000, 57000, 76000, 144000], cap: [0, 150, 400, 1000, 2500, 6000, 7000, 8000, 9000, 10000, 11000], desc: 'Fler åskådare på hemmamatcherna' },
-  kort: { name: 'Kortsidesläktare', icon: 'tribun', cost: [400, 600, 1700, 4600, 13000, 19000, 28000, 51000, 68000, 130000], cap: [0, 120, 360, 900, 2200, 5200, 6000, 6800, 7600, 8400, 9200], desc: 'Ståplats bakom målen: fler åskådare' },
-  kiosk: { name: 'Kiosk', icon: 'kiosk', cost: [300, 300, 1100, 2700, 8000, 12000, 20000, 32000, 46000, 79000], perFan: [0, 0.5, 1, 1.6, 2.4, 3.5, 3.7, 3.9, 4.1, 4.3, 4.5], perHour: [0, 20, 50, 110, 220, 420, 500, 600, 720, 860, 1000], desc: 'Korv och saft: intäkt per åskådare och varje timme' },
-  klubbhus: { name: 'Klubbhus', icon: 'klubbhus', cost: [800, 1000, 2600, 6100, 16000, 20000, 29000, 54000, 70000, 134000], perHour: [0, 40, 100, 220, 450, 900, 1100, 1350, 1650, 2000, 2400], desc: 'Sponsorerna betalar varje timme' },
-  traning: { name: 'Träningsplan', icon: 'kon', cost: [500, 700, 2000, 5000, 14000, 17000, 26000, 48000, 65000, 120000], speed: [1, 0.85, 0.7, 0.55, 0.45, 0.35, 0.34, 0.33, 0.32, 0.31, 0.3], gain: [1, 1.1, 1.25, 1.4, 1.6, 1.8, 1.83, 1.86, 1.9, 1.95, 2], desc: 'Snabbare träning som ger mer' },
-  akademi: { name: 'Ungdomsakademi', icon: 'akademi', cost: [1000, 1100, 3000, 6700, 18000], desc: 'En ny talang varje dag' },
-  ljus: { name: 'Strålkastare', icon: 'ljus', cost: [700, 900, 2500, 5500, 14000, 18000, 27000, 50000, 66000, 125000], fans: [0, 0.08, 0.16, 0.24, 0.32, 0.4, 0.42, 0.44, 0.46, 0.48, 0.5], desc: 'Kvällsmatcher lockar fler åskådare' },
-  parkering: { name: 'Parkering', icon: 'parkering', cost: [400, 500, 1300, 3200, 9000, 13000, 22000, 36000, 51000, 91000], ticket: [0, 0.1, 0.2, 0.3, 0.4, 0.5, 0.52, 0.54, 0.56, 0.58, 0.6], desc: 'Biljetterna kan kosta mer' },
-  butik: { name: 'Fanshop', icon: 'fanshop', cost: [500, 700, 1600, 3800, 11000, 15000, 24000, 42000, 58000, 108000], perHour: [0, 0.04, 0.08, 0.14, 0.22, 0.32, 0.33, 0.34, 0.35, 0.36, 0.37], desc: 'Halsdukar och tröjor: intäkt varje timme per supporter' },
+  lang: { name: 'Långsidestribun', icon: 'tribun', cost: [600, 800, 2300, 6400, 14000, 20000, 29000, 55000, 73000, 138000], cap: [0, 150, 400, 1000, 2500, 6000, 7000, 8000, 9000, 10000, 11000], desc: 'Fler åskådare på hemmamatcherna' },
+  kort: { name: 'Kortsidesläktare', icon: 'tribun', cost: [400, 600, 1700, 4400, 12000, 18000, 27000, 49000, 65000, 124000], cap: [0, 120, 360, 900, 2200, 5200, 6000, 6800, 7600, 8400, 9200], desc: 'Ståplats bakom målen: fler åskådare' },
+  kiosk: { name: 'Kiosk', icon: 'kiosk', cost: [300, 300, 1100, 2600, 7600, 12000, 19000, 30000, 44000, 76000], perFan: [0, 0.5, 1, 1.6, 2.4, 3.5, 3.7, 3.9, 4.1, 4.3, 4.5], perHour: [0, 20, 50, 110, 220, 420, 500, 600, 720, 860, 1000], desc: 'Korv och saft: intäkt per åskådare och varje timme' },
+  klubbhus: { name: 'Klubbhus', icon: 'klubbhus', cost: [800, 1000, 2600, 5800, 15000, 19000, 28000, 52000, 68000, 129000], perHour: [0, 40, 100, 220, 450, 900, 1100, 1350, 1650, 2000, 2400], desc: 'Sponsorerna betalar varje timme' },
+  traning: { name: 'Träningsplan', icon: 'kon', cost: [500, 700, 2000, 4800, 13000, 17000, 26000, 46000, 62000, 115000], speed: [1, 0.85, 0.7, 0.55, 0.45, 0.35, 0.34, 0.33, 0.32, 0.31, 0.3], gain: [1, 1.1, 1.25, 1.4, 1.6, 1.8, 1.83, 1.86, 1.9, 1.95, 2], desc: 'Snabbare träning som ger mer' },
+  akademi: { name: 'Ungdomsakademi', icon: 'akademi', cost: [1000, 1100, 3000, 6400, 17000], desc: 'En ny talang varje dag' },
+  ljus: { name: 'Strålkastare', icon: 'ljus', cost: [700, 900, 2500, 5200, 14000, 17000, 26000, 48000, 64000, 120000], fans: [0, 0.08, 0.16, 0.24, 0.32, 0.4, 0.42, 0.44, 0.46, 0.48, 0.5], desc: 'Kvällsmatcher lockar fler åskådare' },
+  parkering: { name: 'Parkering', icon: 'parkering', cost: [400, 500, 1300, 3000, 9000, 13000, 21000, 35000, 49000, 87000], ticket: [0, 0.1, 0.2, 0.3, 0.4, 0.5, 0.52, 0.54, 0.56, 0.58, 0.6], desc: 'Biljetterna kan kosta mer' },
+  butik: { name: 'Fanshop', icon: 'fanshop', cost: [500, 700, 1600, 3600, 10000, 14000, 23000, 41000, 56000, 104000], perHour: [0, 0.04, 0.08, 0.14, 0.22, 0.32, 0.33, 0.34, 0.35, 0.36, 0.37], desc: 'Halsdukar och tröjor: intäkt varje timme per supporter' },
   // de nya byggnaderna i de högsta serierna (s6): nivå 1 kräver Riksettan, nivå 2–3 Pixelligan (`need`)
-  vip: { name: 'VIP-loge', icon: 'vip', cost: [128000, 249000, 371000, 441000, 510000, 580000, 650000, 719000, 789000, 858000], need: [2, 2, 1, 1, 1, 1, 1, 0, 0, 0], perMatch: [0, 15000, 35000, 70000, 72000, 74000, 76000, 78000, 80000, 82000, 85000], desc: 'Gäster betalar varje hemmamatch' },
-  skarm: { name: 'Storbildsskärm', icon: 'skarm', cost: [87000, 209000, 336000, 406000, 476000, 545000, 615000, 684000, 754000, 824000], need: [2, 2, 1, 1, 1, 1, 1, 0, 0, 0], perMatch: [0, 4000, 9000, 18000, 19000, 20000, 21000, 22000, 23000, 24000, 26000], fansTak: [0, 0.1, 0.2, 0.3, 0.31, 0.32, 0.33, 0.34, 0.35, 0.36, 0.38], fansVinst: [0, 0.25, 0.5, 0.8, 0.82, 0.84, 0.86, 0.88, 0.9, 0.92, 0.95], desc: 'Fler supportrar och reklam varje hemmamatch' },
-  museum: { name: 'Klubbmuseum', icon: 'museum', cost: [104000, 226000, 348000, 418000, 487000, 557000, 626000, 696000, 766000, 835000], need: [2, 2, 1, 1, 1, 1, 1, 0, 0, 0], perHour: [0, 250, 600, 1200, 1300, 1400, 1500, 1600, 1700, 1850, 2000], perPokal: [0, 25, 50, 90, 94, 98, 102, 106, 110, 115, 120], desc: 'Pokalerna lockar besökare varje timme' },
-  hotell: { name: 'Spelarhotell', icon: 'hotell', cost: [151000, 267000, 383000, 458000, 528000, 603000, 673000, 748000, 818000, 893000], need: [2, 2, 1, 1, 1, 1, 1, 0, 0, 0], fys: [0, 0.15, 0.3, 0.5, 0.52, 0.54, 0.56, 0.58, 0.6, 0.62, 0.65], perHour: [0, 300, 800, 1800, 1900, 2000, 2100, 2200, 2300, 2450, 2600], desc: 'Utvilade spelare och gäster som betalar' },
+  vip: { name: 'VIP-loge', icon: 'vip', cost: [123000, 241000, 358000, 426000, 493000, 560000, 627000, 694000, 762000, 829000], need: [2, 2, 1, 1, 1, 1, 1, 0, 0, 0], perMatch: [0, 15000, 35000, 70000, 72000, 74000, 76000, 78000, 80000, 82000, 85000], desc: 'Gäster betalar varje hemmamatch' },
+  skarm: { name: 'Storbildsskärm', icon: 'skarm', cost: [84000, 202000, 325000, 392000, 459000, 526000, 594000, 661000, 728000, 795000], need: [2, 2, 1, 1, 1, 1, 1, 0, 0, 0], perMatch: [0, 4000, 9000, 18000, 19000, 20000, 21000, 22000, 23000, 24000, 26000], fansTak: [0, 0.1, 0.2, 0.3, 0.31, 0.32, 0.33, 0.34, 0.35, 0.36, 0.38], fansVinst: [0, 0.25, 0.5, 0.8, 0.82, 0.84, 0.86, 0.88, 0.9, 0.92, 0.95], desc: 'Fler supportrar och reklam varje hemmamatch' },
+  museum: { name: 'Klubbmuseum', icon: 'museum', cost: [101000, 218000, 336000, 403000, 470000, 538000, 605000, 672000, 739000, 806000], need: [2, 2, 1, 1, 1, 1, 1, 0, 0, 0], perHour: [0, 250, 600, 1200, 1300, 1400, 1500, 1600, 1700, 1850, 2000], perPokal: [0, 25, 50, 90, 94, 98, 102, 106, 110, 115, 120], desc: 'Pokalerna lockar besökare varje timme' },
+  hotell: { name: 'Spelarhotell', icon: 'hotell', cost: [146000, 258000, 370000, 442000, 510000, 582000, 650000, 722000, 790000, 862000], need: [2, 2, 1, 1, 1, 1, 1, 0, 0, 0], fys: [0, 0.15, 0.3, 0.5, 0.52, 0.54, 0.56, 0.58, 0.6, 0.62, 0.65], perHour: [0, 300, 800, 1800, 1900, 2000, 2100, 2200, 2300, 2450, 2600], desc: 'Utvilade spelare och gäster som betalar' },
 };
 export const BUILD_ORDER = ['lang', 'kiosk', 'traning', 'klubbhus', 'kort', 'butik', 'ljus', 'parkering', 'akademi', 'vip', 'skarm', 'museum', 'hotell'];
-export const NYA = ['vip', 'skarm', 'museum', 'hotell'];          // s6: byggnaderna som bara finns i de högsta serierna
+export const NYA = ['vip', 'skarm', 'museum', 'hotell'];          // s6: byggnaderna som öppnar från Regionen
 export const maxLevel = (k) => BUILDINGS[k]?.cost.length ?? 5;
-// balansen 23 dec: nivå 1–4 går att bygga redan i Byserien (förut 1–2), nivå 5–8 i Distriktet och 9–10 i
-// Regionen, de fyra nya byggnaderna från Riksettan (nivå 6–10 i Pixelligan), så att det alltid finns något att spara till i stället för en klump efter varje
-// uppflyttning. Alla byggnader utom akademin (5) har tio nivåer. En nivå som gick att bygga förut går fortfarande att bygga
-// i samma serie, och inget pris är högre än förut.
+// balansen 23 dec: nivå 1–5 går att bygga redan i Byserien (förut 1–2), nivå 6–9 i Distriktet och 10 i Regionen.
+// De fyra nya byggnaderna öppnar i Regionen (nivå 3–7 i Riksettan, 8–10 i Pixelligan), så att det alltid finns
+// något att spara till. Alla byggnader utom akademin (5) har tio nivåer. En nivå som gick att bygga förut går
+// fortfarande att bygga i samma serie, och inget pris är högre än förut.
 export const levelNeedsDiv = (lvl) => (lvl <= 5 ? 4 : lvl <= 9 ? 3 : 2);
 // personalens nivå 3, 4 och 5 kräver Distriktet, Regionen och Riksettan (som förut), nivå 6–10 Pixelligan
 export const personalNeedsDiv = (lvl) => (lvl <= 2 ? 4 : lvl === 3 ? 3 : lvl === 4 ? 2 : lvl === 5 ? 1 : 0);
@@ -123,7 +123,7 @@ export const arenaPerMatch = (S) => BUILDINGS.vip.perMatch[S.buildings.vip | 0] 
 
 // Datorlagens styrka per serie (Pixelligan … Byserien). Klubbar som startar från och med balansen 23 dec (S.bal = 2) möter
 // starkare lag i de högre serierna, så att Pixelligan är ett mål för flera veckor. Äldre sparfiler behåller sina lag.
-export const STYRKA2 = [90, 88, 75, 54, 34];
+export const STYRKA2 = [90, 88, 75, 54, 33];
 export const serieStyrka = (S, div) => (S.bal >= 2 ? STYRKA2[div] : DIVS[div].lvl);
 
 // ---------- nytt spel ----------

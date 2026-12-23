@@ -6,7 +6,8 @@ I18N.ar = {
   "The bonus grows with every gift. Miss a day and it waits for you.": "تكبر المكافأة مع كل هدية. وإن فاتك يوم فهي تنتظرك.",
   "Today's gift is waiting at the club, with a {p}% bonus.": "هدية اليوم بانتظارك في النادي مع مكافأة {p}%.",
   "Unlocks four new buildings": "يفتح أربعة مبانٍ جديدة",
-  "Unlocks levels 6–10 of the new buildings": "يفتح المستويات 6–10 للمباني الجديدة",
+  "Unlocks levels {n} of the new buildings": "يفتح المستويات {n} للمباني الجديدة",
+  "Away game: your fans travelled with you, so the club gets a share of the ticket money.": "مباراة خارج الأرض: سافر مشجعوك معك، فيحصل النادي على جزء من ثمن التذاكر.",
   // namnskyddet (App Store 1.2) och datorlagen i kompisligan
   "Block the club": "احظر النادي",
   "Blocked club": "نادٍ محظور",

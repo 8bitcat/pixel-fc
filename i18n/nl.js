@@ -6,7 +6,8 @@ I18N.nl = {
   "The bonus grows with every gift. Miss a day and it waits for you.": "De bonus groeit met elk cadeau. Mis je een dag, dan wacht hij op je.",
   "Today's gift is waiting at the club, with a {p}% bonus.": "Het cadeau van vandaag wacht bij de club, met {p}% bonus.",
   "Unlocks four new buildings": "Ontgrendelt vier nieuwe gebouwen",
-  "Unlocks levels 6–10 of the new buildings": "Ontgrendelt niveau 6–10 van de nieuwe gebouwen",
+  "Unlocks levels {n} of the new buildings": "Ontgrendelt niveau {n} van de nieuwe gebouwen",
+  "Away game: your fans travelled with you, so the club gets a share of the ticket money.": "Uitwedstrijd: je fans reisden mee, dus de club krijgt een deel van het kaartgeld.",
   // namnskyddet (App Store 1.2) och datorlagen i kompisligan
   "Block the club": "Club blokkeren",
   "Blocked club": "Geblokkeerde club",

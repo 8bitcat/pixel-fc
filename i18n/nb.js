@@ -6,7 +6,8 @@ I18N.nb = {
   "The bonus grows with every gift. Miss a day and it waits for you.": "Bonusen vokser med hver gave. Går du glipp av en dag, venter den på deg.",
   "Today's gift is waiting at the club, with a {p}% bonus.": "Dagens gave venter i klubben med {p} % bonus.",
   "Unlocks four new buildings": "Låser opp fire nye bygninger",
-  "Unlocks levels 6–10 of the new buildings": "Låser opp nivå 6–10 på de nye bygningene",
+  "Unlocks levels {n} of the new buildings": "Låser opp nivå {n} på de nye bygningene",
+  "Away game: your fans travelled with you, so the club gets a share of the ticket money.": "Bortekamp: supporterne dine ble med, så klubben får en del av billettpengene.",
   // namnskyddet (App Store 1.2) och datorlagen i kompisligan
   "Block the club": "Blokker klubben",
   "Blocked club": "Blokkert klubb",

@@ -783,7 +783,7 @@ export function openTabell(G, tab = 'tabell') {
 // seriesystemet: vägen från Byserien till Pixelligan, vem som spelar var och landslaget
 function leagueLadder(S, oppen = S.div) {
   const land = natName(S.club.nat), left = S.div;
-  const unlock = { 3: '5–8', 2: '9–10' };   // serien → byggnadsnivån den låser upp (sim.levelNeedsDiv)
+  const unlock = { 3: '6–9', 2: '10' };   // serien → byggnadsnivån den låser upp (sim.levelNeedsDiv)
   const cards = DIVS.map((D, d) => {
     const teams = G0.divTeams(S, d), here = d === S.div, done = d > S.div, locked = d < S.div;
     const status = here ? `<span class="hartag">${icon('stjarna', 1)} ${t('Du är här: {p} plats', 'You are here: {p} place', { p: ordinal(G0.myPos(S)) })}</span>` : locked ? `<span class="lasrad">${icon('las', 1)} ${d < S.bestDiv ? t('Klättra hit', 'Climb here') : t('Här har ni spelat', 'You have played here')}</span>` : `<span class="klarad">✓ ${t('Klarad', 'Done')}</span>`;
@@ -800,7 +800,7 @@ function leagueLadder(S, oppen = S.div) {
       <small>${t('{p} % av spelarna kommer från {land}', '{p}% of the players are from {land}', { p: Math.round(HOME_SHARE[d] * 100), land })}</small>
       ${d > 0 ? `<small>${t('Topp 2 går upp till {u} och får {b} i belöning.', 'Top 2 go up to {u} and get {b} as a reward.', { u: divName(d - 1), b: num(DIVS[d].promo) })}${d < 4 ? ' ' + t('Sist åker ur.', 'Bottom goes down.') : ''}</small>` : `<small>${t('Seriesegern är spelets största pokal.', 'The title is the biggest trophy in the game.')} ${t('Topp 2 spelar Världscupen.', 'The top 2 play the World Cup.')} ${t('Sist åker ur.', 'Bottom goes down.')}</small>`}
       ${unlock[d] ? `<small>${icon('hammare', 1)} ${t('Låser upp byggnadernas nivå {n}', 'Unlocks building level {n}', { n: unlock[d] })}</small>` : ''}
-      ${d === 1 ? `<small>${icon('tribun', 1)} ${t('Låser upp fyra nya byggnader', 'Unlocks four new buildings')}</small>` : d === 0 ? `<small>${icon('tribun', 1)} ${t('Låser upp de nya byggnadernas nivå 6–10', 'Unlocks levels 6–10 of the new buildings')}</small>` : ''}
+      ${d === 2 ? `<small>${icon('tribun', 1)} ${t('Låser upp fyra nya byggnader', 'Unlocks four new buildings')}</small>` : d < 2 ? `<small>${icon('tribun', 1)} ${t('Låser upp de nya byggnadernas nivå {n}', 'Unlocks levels {n} of the new buildings', { n: d === 1 ? '3–7' : '8–10' })}</small>` : ''}
       ${!here ? `<small class="mitt">${t('Tryck för att stänga', 'Tap to close')}</small>` : ''}
     </div>${pil}`;
   }).join('');
@@ -1191,7 +1191,7 @@ export function matchReport(G, R) {
       ${mvpP ? `<div class="rad"><span>${icon('stjarna')}</span><span class="txt"><b>${t('Matchens lirare: {n}', 'Player of the match: {n}', { n: esc(fullName(mvpP)) })}</b><small>${t('Betyg {r}', 'Rating {r}', { r: mvp.rating })}</small></span></div>` : ''}
       ${R.type === 'vc' ? VCUI.rapportHtml(R) : R.type === 'cup' ? `<p class="mitt"><b>${R.cupWon ? t('CUPMÄSTARE!', 'CUP WINNERS!') : R.cupThrough ? t('Vidare i cupen!', 'Through in the cup!') : t('Utslagna ur cupen', 'Out of the cup')}</b></p>` : `<p class="mitt">${t('{d}: {p} plats', '{d}: {p} place', { d: divName(S.div), p: ordinal(R.pos) })}</p>`}
       <div class="panel" style="margin:4px 0">
-        ${R.attendance != null ? `<div class="rad" style="padding:2px 4px"><span class="txt">${t('Biljetter ({n} åskådare)', 'Tickets ({n} fans)', { n: num(R.attendance) })}</span><b>+${num(money.ticket)}</b></div>` : `<div class="rad" style="padding:2px 4px"><span class="txt">${t('Biljetter', 'Tickets')}<small>${t('Bortamatch: biljetterna går till hemmalaget.', 'Away game: the ticket money goes to the home team.')}</small></span><b>0</b></div>`}
+        ${R.attendance != null ? `<div class="rad" style="padding:2px 4px"><span class="txt">${t('Biljetter ({n} åskådare)', 'Tickets ({n} fans)', { n: num(R.attendance) })}</span><b>+${num(money.ticket)}</b></div>` : `<div class="rad" style="padding:2px 4px"><span class="txt">${t('Biljetter', 'Tickets')}<small>${money.ticket ? t('Bortamatch: era supportrar åkte med, så klubben får en del av biljettpengarna.', 'Away game: your fans travelled with you, so the club gets a share of the ticket money.') : t('Bortamatch: biljetterna går till hemmalaget.', 'Away game: the ticket money goes to the home team.')}</small></span><b>${money.ticket ? '+' + num(money.ticket) : 0}</b></div>`}
         ${money.kiosk ? `<div class="rad" style="padding:2px 4px"><span class="txt">${t('Kiosken', 'Kiosk')}</span><b>+${num(money.kiosk)}</b></div>` : ''}
         ${money.arena ? `<div class="rad" style="padding:2px 4px"><span class="txt">${t('VIP-loge och storbildsskärm', 'VIP lounge and big screen')}</span><b>+${num(money.arena)}</b></div>` : ''}
         ${money.prize ? `<div class="rad" style="padding:2px 4px"><span class="txt">${t('Prispengar', 'Prize money')}</span><b>+${num(money.prize)}</b></div>` : ''}

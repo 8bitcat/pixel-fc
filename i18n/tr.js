@@ -6,7 +6,8 @@ I18N.tr = {
   "The bonus grows with every gift. Miss a day and it waits for you.": "Bonus her hediyeyle büyür. Bir günü kaçırırsan seni bekler.",
   "Today's gift is waiting at the club, with a {p}% bonus.": "Bugünün hediyesi %{p} bonusla kulüpte seni bekliyor.",
   "Unlocks four new buildings": "Dört yeni bina açılır",
-  "Unlocks levels 6–10 of the new buildings": "Yeni binaların 6–10. seviyeleri açılır",
+  "Unlocks levels {n} of the new buildings": "Yeni binaların {n}. seviyeleri açılır",
+  "Away game: your fans travelled with you, so the club gets a share of the ticket money.": "Deplasman maçı: taraftarların da geldi, bu yüzden kulüp bilet gelirinden pay alır.",
   // namnskyddet (App Store 1.2) och datorlagen i kompisligan
   "Block the club": "Kulübü engelle",
   "Blocked club": "Engellenen kulüp",

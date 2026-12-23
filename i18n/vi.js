@@ -6,7 +6,8 @@ I18N.vi = {
   "The bonus grows with every gift. Miss a day and it waits for you.": "Tiền thưởng tăng theo mỗi món quà. Nếu bạn lỡ một ngày, nó vẫn chờ bạn.",
   "Today's gift is waiting at the club, with a {p}% bonus.": "Quà hôm nay đang chờ ở câu lạc bộ, kèm thưởng {p}%.",
   "Unlocks four new buildings": "Mở khóa bốn công trình mới",
-  "Unlocks levels 6–10 of the new buildings": "Mở khóa cấp 6–10 của các công trình mới",
+  "Unlocks levels {n} of the new buildings": "Mở khóa cấp {n} của các công trình mới",
+  "Away game: your fans travelled with you, so the club gets a share of the ticket money.": "Trận sân khách: người hâm mộ đi cùng, nên câu lạc bộ được chia một phần tiền vé.",
   // namnskyddet (App Store 1.2) och datorlagen i kompisligan
   "Block the club": "Chặn CLB",
   "Blocked club": "CLB đã chặn",

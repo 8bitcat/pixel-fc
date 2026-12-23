@@ -42,7 +42,7 @@ export const SLOTS = {
 };
 const NYA = ['vip', 'museum', 'skarm', 'hotell'];
 // raden med de nya byggnaderna syns när klubben spelar i Riksettan eller högre, eller när något redan är byggt
-const visaNy = (S, k) => !!S && ((S.buildings[k] | 0) > 0 || (S.div | 0) <= 1);
+const visaNy = (S, k) => !!S && ((S.buildings[k] | 0) > 0 || (S.div | 0) <= 2);
 const krockar = (x, y, w, h, s) => x < s.x + s.w && x + w > s.x && y < s.y + s.h && y + h > s.y;
 const NATUR_MATT = { trad: [32, 40], buske: [16, 14], staket: [16, 12] };
 const LJUS = [[26, 150], [188, 150], [26, 246], [188, 246]];
