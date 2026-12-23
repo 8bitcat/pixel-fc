@@ -94,7 +94,7 @@ export function ikoner() {
 const SNO = [0xfff8ec, 0xf2ece2, 0xe0ddd8, 0xc8cad0, 0xa8aebc];
 const HOST_MARK = [0xe8d27a, 0xccb45a, 0xa89444, 0x847436, 0x62562a];
 const HOST_LOV = [0xffb85c, 0xe8822e, 0xc85a28, 0x96402a, 0x6c2c24];
-const tonIx = (lum) => (lum >= 150 ? 0 : lum >= 125 ? 1 : lum >= 105 ? 2 : lum >= 85 ? 3 : 4);
+const tonIx = (lum, mark) => (mark ? (lum >= 169 ? 0 : lum >= 155 ? 1 : lum >= 138 ? 2 : lum >= 115 ? 3 : 4) : lum >= 150 ? 0 : lum >= 125 ? 1 : lum >= 105 ? 2 : lum >= 85 ? 3 : 4);
 // slag: 'mark' (marken: all mark i vintern, gräset på hösten), 'lov' (träd och buskar), 'arena' (gräset runt planen)
 function karta(tema, slag) {
   if (tema === 'vinter') return { ramp: SNO, alla: slag === 'mark' };
@@ -117,7 +117,9 @@ export function temaBild(src, tema, slag = 'mark', skydd = null) {
     const i = (y * w + x) * 4; if (!d[i + 3]) continue;
     const r = d[i], gg = d[i + 1], b = d[i + 2];
     if (!K.alla && !(gg > r + 6 && gg >= b)) continue;              // bara det gröna
-    const c2 = K.ramp[tonIx((r * 3 + gg * 6 + b) / 10)];
+    const gron = gg > r + 6 && gg >= b;
+    let c2 = K.ramp[tonIx((r * 3 + gg * 6 + b) / 10, slag === 'mark')];
+    if (!gron) c2 = A().mix((r << 16) | (gg << 8) | b, K.ramp[0], 0.5);   // stigar och blommor under ett tunt lager snö
     d[i] = (c2 >> 16) & 255; d[i + 1] = (c2 >> 8) & 255; d[i + 2] = c2 & 255;
   }
   g.putImageData(im, 0, 0);

@@ -12,7 +12,7 @@ import { startServer } from './serve.mjs';
 const require = createRequire(import.meta.url);
 let pw; try { pw = require('playwright'); } catch { pw = require('C:/GamesProjects/toy-tycoon/node_modules/playwright'); }
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const PORT = 8977;
+const PORT = +(process.env.PP_PORT || 8977);
 const srv = await startServer(PORT);
 const br = await pw.chromium.launch({ channel: 'msedge' }).catch(() => pw.chromium.launch());
 try {

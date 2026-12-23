@@ -244,7 +244,7 @@ export function makeClubView() {
     for (const d of V.dust) { const r = Math.max(1, Math.round(d.r * (1 - d.t / d.liv) + 0.4)); ctx.drawImage(damm(r), Math.round(d.x) - r, Math.round(d.y) - r); }
     // mynt i luften
     // kvällsmatch: hela ängen i kvällsljus (mynten ovanpå), sedan snö eller löv över skärmen
-    if (tema === 'kvall') kvallSlojja(ctx, cx - 2, cy - 2, vw + 4, vh + 4, null);
+    if (tema === 'kvall') { const kp = c('kartplan' + pitchLvl(S), () => art('kartplan', pitchLvl(S))); kvallSlojja(ctx, cx - 2, cy - 2, vw + 4, vh + 4, { x: SLOTS.plan.x + 1, y: SLOTS.plan.y + 1, w: kp.width - 2, h: kp.height - 2 }); }
     for (const f of V.coins) { if (f.t < 0) continue; ctx.drawImage(mynt(Math.floor(V.t * 12 + f.f)), Math.round(f.x) - 5, Math.round(f.y) - 5); }
     ctx.setTransform(k, 0, 0, k, 0, 0);
     partiklar(ctx, tema, V.t, vw, vh);

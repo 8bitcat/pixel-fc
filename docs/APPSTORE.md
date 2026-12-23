@@ -46,6 +46,15 @@ Pixel FC: Soccer Club Tycoon
 Build your club, watch matches
 ```
 
+**What's New 1.2**
+```
+Everything is redrawn: players, stands, houses, pitch, trees, icons and menus have new, more detailed pixel art.
+
+Paths grow between your buildings as the club gets bigger, the penalty scene has a new crowd and goal, and numbers are easier to read.
+
+New app icon.
+```
+
 **What's New 1.1**
 ```
 Friends: share your club code, play friendlies against your friends' clubs and start a Friends League where a round is played every day. Empty places are computer teams, and friends can join later and take one over.
@@ -117,6 +126,15 @@ Pixel FC: Fotbollsklubb Tycoon
 Bygg en klubb, se varje match
 ```
 
+**What's New 1.2**
+```
+Allt är omritat: spelare, läktare, hus, plan, träd, ikoner och menyer har ny och mer detaljerad pixelgrafik.
+
+Gångvägar växer fram mellan husen när klubben blir större, straffscenen har ny publik och nytt mål, och siffrorna är lättare att läsa.
+
+Ny appikon.
+```
+
 **What's New 1.1**
 ```
 Kompisar: dela din klubbkod, spela vänmatcher mot dina vänners klubbar och starta en kompisliga där en omgång spelas varje dag. Tomma platser blir datorlag, och vänner kan gå med senare och ta över ett av dem.
@@ -176,6 +194,15 @@ Pixel FC: Fodboldklub Tycoon
 **Subtitle**
 ```
 Byg din klub, se hver kamp
+```
+
+**What's New 1.2**
+```
+Alt er tegnet om: spillere, tribuner, huse, bane, træer, ikoner og menuer har ny og mere detaljeret pixelgrafik.
+
+Der kommer stier mellem bygningerne, når klubben vokser, straffescenen har nyt publikum og nyt mål, og tallene er lettere at læse.
+
+Nyt appikon.
 ```
 
 **What's New 1.1**
@@ -239,6 +266,15 @@ Pixel FC: Fußballverein Tycoon
 Verein aufbauen, Spiele sehen
 ```
 
+**What's New 1.2**
+```
+Alles neu gezeichnet: Spieler, Tribünen, Häuser, Platz, Bäume, Symbole und Menüs haben neue, detailliertere Pixelgrafik.
+
+Zwischen den Gebäuden entstehen Wege, wenn der Verein wächst, die Elfmeterszene hat neue Fans und ein neues Tor, und Zahlen sind besser lesbar.
+
+Neues App-Symbol.
+```
+
 **What's New 1.1**
 ```
 Freunde: Teile deinen Vereinscode, spiele Freundschaftsspiele gegen die Vereine deiner Freunde und starte eine Freundesliga, in der jeden Tag ein Spieltag gespielt wird. Freie Plätze werden Computerteams, und Freunde können später beitreten und eines übernehmen.
@@ -298,6 +334,15 @@ Pixel FC: Magnate del Fútbol
 **Subtitle**
 ```
 Crea tu club y mira partidos
+```
+
+**What's New 1.2**
+```
+Todo está redibujado: jugadores, gradas, edificios, campo, árboles, iconos y menús tienen nuevos gráficos pixelados con más detalle.
+
+Aparecen caminos entre los edificios cuando el club crece, la escena del penalti tiene público y portería nuevos, y los números se leen mejor.
+
+Nuevo icono de la app.
 ```
 
 **What's New 1.1**
@@ -361,6 +406,15 @@ Pixel FC: Club de Foot Tycoon
 Crée ton club, vois les matchs
 ```
 
+**What's New 1.2**
+```
+Tout est redessiné : joueurs, tribunes, bâtiments, terrain, arbres, icônes et menus ont de nouveaux graphismes pixel plus détaillés.
+
+Des chemins apparaissent entre les bâtiments quand le club grandit, la scène du penalty a un nouveau public et un nouveau but, et les chiffres sont plus lisibles.
+
+Nouvelle icône.
+```
+
 **What's New 1.1**
 ```
 Amis : partage le code de ton club, joue des matchs amicaux contre les clubs de tes amis et lance une ligue entre amis avec une journée chaque jour. Les places libres sont des équipes de l'ordinateur, et tes amis peuvent rejoindre plus tard et en reprendre une.
@@ -420,6 +474,15 @@ Pixel FC: Klub Bola Tycoon
 **Subtitle**
 ```
 Bangun klubmu, tonton laga
+```
+
+**What's New 1.2**
+```
+Semuanya digambar ulang: pemain, tribun, bangunan, lapangan, pohon, ikon, dan menu kini punya grafis piksel baru yang lebih detail.
+
+Jalan setapak muncul di antara bangunan saat klub berkembang, adegan penalti punya penonton dan gawang baru, dan angka lebih mudah dibaca.
+
+Ikon aplikasi baru.
 ```
 
 **What's New 1.1**
@@ -483,6 +546,15 @@ Pixel FC: Calcio Club Tycoon
 Crea il club, guarda i match
 ```
 
+**What's New 1.2**
+```
+Tutto è stato ridisegnato: giocatori, tribune, edifici, campo, alberi, icone e menu hanno una nuova grafica pixel più dettagliata.
+
+Tra gli edifici nascono dei sentieri quando il club cresce, la scena del rigore ha un nuovo pubblico e una nuova porta, e i numeri si leggono meglio.
+
+Nuova icona dell'app.
+```
+
 **What's New 1.1**
 ```
 Amici: condividi il codice del tuo club, gioca amichevoli contro i club dei tuoi amici e crea una lega tra amici con una giornata ogni giorno. I posti liberi sono squadre della CPU, e gli amici possono unirsi più tardi e prenderne una.
@@ -542,6 +614,15 @@ Pixel FC: Fotballklubb Tycoon
 **Subtitle**
 ```
 Bygg klubben, se hver kamp
+```
+
+**What's New 1.2**
+```
+Alt er tegnet på nytt: spillere, tribuner, hus, bane, trær, ikoner og menyer har ny og mer detaljert pikselgrafikk.
+
+Det kommer stier mellom bygningene når klubben vokser, straffescenen har nytt publikum og nytt mål, og tallene er lettere å lese.
+
+Nytt appikon.
 ```
 
 **What's New 1.1**
@@ -605,6 +686,15 @@ Pixel FC: Voetbalclub Tycoon
 Bouw je club, zie de wedstrijd
 ```
 
+**What's New 1.2**
+```
+Alles is opnieuw getekend: spelers, tribunes, gebouwen, veld, bomen, pictogrammen en menu's hebben nieuwe pixelart met meer detail.
+
+Tussen de gebouwen komen paden als je club groeit, de strafschopscène heeft nieuw publiek en een nieuw doel, en cijfers zijn beter leesbaar.
+
+Nieuw app-pictogram.
+```
+
 **What's New 1.1**
 ```
 Vrienden: deel je clubcode, speel vriendschappelijke wedstrijden tegen de clubs van je vrienden en start een vriendencompetitie met elke dag een speelronde. Lege plaatsen worden computerteams, en vrienden kunnen later meedoen en er een overnemen.
@@ -664,6 +754,15 @@ Pixel FC: Piłkarski Tycoon
 **Subtitle**
 ```
 Zbuduj klub, oglądaj mecze
+```
+
+**What's New 1.2**
+```
+Wszystko narysowane od nowa: piłkarze, trybuny, budynki, boisko, drzewa, ikony i menu mają nową, bardziej szczegółową grafikę pikselową.
+
+Między budynkami pojawiają się ścieżki, gdy klub rośnie, scena rzutu karnego ma nową publiczność i bramkę, a liczby łatwiej odczytać.
+
+Nowa ikona aplikacji.
 ```
 
 **What's New 1.1**
@@ -727,6 +826,15 @@ Pixel FC: Tycoon de Futebol
 Monte seu clube, veja jogos
 ```
 
+**What's New 1.2**
+```
+Tudo foi redesenhado: jogadores, arquibancadas, prédios, campo, árvores, ícones e menus têm nova pixel art, com mais detalhes.
+
+Caminhos surgem entre os prédios quando o clube cresce, a cena do pênalti tem nova torcida e novo gol, e os números estão mais fáceis de ler.
+
+Novo ícone do app.
+```
+
 **What's New 1.1**
 ```
 Amigos: compartilhe o código do seu clube, jogue amistosos contra os clubes dos seus amigos e crie uma liga de amigos com uma rodada por dia. As vagas livres são times da CPU, e amigos podem entrar depois e assumir um deles.
@@ -786,6 +894,15 @@ Pixel FC: Futbol Kulübü Tycoon
 **Subtitle**
 ```
 Kulübünü kur, maçları izle
+```
+
+**What's New 1.2**
+```
+Her şey yeniden çizildi: oyuncular, tribünler, binalar, saha, ağaçlar, simgeler ve menüler artık daha ayrıntılı piksel grafiklere sahip.
+
+Kulüp büyüdükçe binaların arasında yollar oluşuyor, penaltı sahnesinde yeni seyirciler ve yeni bir kale var, sayılar daha kolay okunuyor.
+
+Yeni uygulama simgesi.
 ```
 
 **What's New 1.1**
@@ -849,6 +966,15 @@ Pixel FC: Tycoon Bóng Đá
 Xây CLB, xem từng trận đấu
 ```
 
+**What's New 1.2**
+```
+Mọi thứ đã được vẽ lại: cầu thủ, khán đài, nhà, sân cỏ, cây cối, biểu tượng và menu có đồ họa pixel mới, chi tiết hơn.
+
+Lối đi xuất hiện giữa các tòa nhà khi câu lạc bộ lớn mạnh, cảnh phạt đền có khán giả và khung thành mới, và các con số dễ đọc hơn.
+
+Biểu tượng ứng dụng mới.
+```
+
 **What's New 1.1**
 ```
 Bạn bè: chia sẻ mã CLB, đá giao hữu với CLB của bạn bè và lập giải bạn bè, mỗi ngày đá một vòng. Chỗ trống là đội máy, và bạn bè có thể vào sau rồi tiếp quản một đội.
@@ -908,6 +1034,15 @@ Pixel FC: قطب كرة القدم
 **Subtitle**
 ```
 ابنِ ناديك وشاهد المباريات
+```
+
+**What's New 1.2**
+```
+أعدنا رسم كل شيء: اللاعبون والمدرجات والمباني والملعب والأشجار والأيقونات والقوائم برسوم بكسل جديدة وأكثر تفصيلًا.
+
+تظهر ممرات بين المباني كلما كبر النادي، ولمشهد ركلة الجزاء جمهور جديد ومرمى جديد، وأصبحت الأرقام أسهل قراءة.
+
+أيقونة جديدة للتطبيق.
 ```
 
 **What's New 1.1**
