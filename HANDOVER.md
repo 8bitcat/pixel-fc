@@ -10,24 +10,21 @@ D:-mappen med samma namn är ingen länk och har bara en gammal IDE.md. Öppna a
 - **Släppet väntar på `js/game/namn.js`.** Windows Defender har satt filen i karantän. Den finns oskadd i git, men måste tillåtas i Windows-säkerhet innan paketet kan byggas.
 - Mätt och provat med en påhittad namnlista. Kör om `tools/prov.mjs` (sv och ar) och `node krav.mjs pixelfc` med den riktiga filen före släppet.
 
-## OMRITNINGEN (23 dec 2026) – läs detta först, det gäller före texten nedanför
-- **1.1 är godkänd och ute** (READY_FOR_SALE, kollat 23 dec). Ingen version ligger i granskning.
-- **All grafik är omritad** på grenen `omritning` (inte pushad). Balansrundan (aca4860) är hopslagen i bb1316b.
-  Före och efter: https://kingensdator.taildec823.ts.net/rapport/fotboll-manager-tycoon-i-pixelgardens-sp-omritning/
-- **Överhoppad i tornets omritningslista 23 dec kl. 18:10.** Grafiken är klar, men släppet går inte att göra: `js/game/namn.js` ger «Permission denied»,
-  så proven, paketet, butiksbilderna och bygget går inte att köra. Carl måste tillåta filen i Windows Säkerhet. Kör sedan stegen nedan.
-- **STOPP:** Windows Defender spärrar `js/game/namn.js` (går inte att läsa). Jag väntar på att filen tillåts. Rör inte Defender, skriv inte om
-  filen och kör aldrig `git add -A` medan den saknas. Inget är släppt.
-- **När filen är tillåten och «balans fixaren» har mätt I BALANS:**
-  1. `node tools/prov.mjs --sprak=sv` och `--sprak=ar`, `tools/kop-prov.mjs`, `tools/varldscup-prov.mjs`, `tools/i18n-lista.mjs`, `tools/kompis-prov.mjs`.
-  2. Merga `omritning` till main. `node tools/slapp.mjs 0.4.0 "Ny grafik och bättre balans"` (pushar med 8bitcat-kontot). Jämför ljudfilerna i zip-filen med `git ls-files`.
-  3. Appversion 1.2 (`app/package.json` står på 1.2, texterna «What's New 1.2» finns på 15 språk): `node tools/storebilder.mjs --cache` för alla språk,
-     iPhone och iPad (bara en-US iPhone är gjord), `node tools/asc-app.mjs nyversion --version 1.2`, `version`, `bilder --om`, bygget med `ios-linux/bygg.sh`,
-     `asc-testflight.mjs --bundle io.eightbitcat.pixelfc`, `bygge` och `skicka`. PPO-testet i docs/p3-butikssidan.md påverkas av bytet av bilder: skriv in datumet.
-  4. `framsteg.mjs --id omritning --klar fotboll-manager-tycoon-i-pixelgardens-sp`, klart.mjs och KLAR till «Mapp för implementerade rapporter».
+## LÄGET 23 dec 2026 – läs detta först, det gäller före texten nedanför
+- **1.2 bygge 3 ligger hos App Review**, inskick **f842b10a**, AFTER_APPROVAL, skickad 23 dec. Ny grafik, ny appikon, 180 nya butiksbilder på 15 språk.
+- **SLÄPP INGEN SJÄLVUPPDATERING medan 1.2 granskas**, koppla inte om bygget och dra inte tillbaka inskicket. Nya ändringar byggs som 1.2 bygge 4 till TestFlight.
+- **1.1 är godkänd och ute.** Alla 11 köp är APPROVED (rapportens p8 och p9 är därmed klara).
+- **Självuppdateringen 0.4.0 är ute** (ny grafik + balansrundan). «I BALANS», mätt 23 dec 19:39 UTC.
+- **TestFlight:** 1.2 (3) står som IN_BETA_TESTING, Carl är INSTALLED.
+- **Omritningen är klar.** Före och efter: https://kingensdator.taildec823.ts.net/rapport/fotboll-manager-tycoon-i-pixelgardens-sp-omritning/
+- **PPO-testet** i docs/p3-butikssidan.md är inte startat. Butiksbilderna byttes i 1.2 (23 dec), så jämför siffrorna före och efter det datumet.
+- **Inte bekräftat:** inget riktigt köp är sett i TestFlight. Alla 11 köp är provade i webbläsaren med låtsasbutik (`tools/kop-prov.mjs`, `--bara=gamla` för de sju från 1.0).
+- **Likhetskollen** kördes senast 21 dec (1–7 %), inte om för 1.2.
+- **Före varje inskick:** `node tools/asc-app.mjs bildkoll`. `koll` räknar bara bilderna. 23 dec hade en bild fastnat i UPLOAD_COMPLETE trots att `koll` såg rätt ut.
+- `js/game/namn.js` spärrades av Windows Defender 23 dec och är nu tillåten av Carl. Spärras den igen: stanna och säg till Carl, och kör aldrig `git add -A`.
 - **Verktyg:** `tools/omritning-bilder.mjs` (KOR=…, PP_PORT, VW, VH, SPRAK), `tools/art-bilder.mjs`, `tools/ark.py`, `tools/femman.py` (kör en gång på originaltypsnittet).
 
-## Läget nu
+## Läget 22 dec (äldre, delvis passerat)
 - **1.0 är ute** (READY_FOR_SALE).
 - **1.1 bygge 2 ligger hos App Review**, inskick **059a5f57**, AFTER_APPROVAL, skickad 22 dec. De fyra nya köpen ingår i samma inskick:
   klubbpass 6850408226 ($4.99, consumable), drakter 6850408396 ($1.99), bollar 6850408568 ($0.99) och arenor 6850408655 ($1.99).

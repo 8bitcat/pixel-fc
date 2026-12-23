@@ -15,6 +15,7 @@ try { await import('file:///C:/GamesProjects/_lock/asc-vakt.mjs'); } catch { /* 
 //                                      ett språk utan egen mapp får en-US-bilderna
 //   node tools/asc-app.mjs film <fil>  skärminspelning till App Review (krävs för nya appar, se APPSTORE-AUTOMATION.md)
 //   node tools/asc-app.mjs allt        info + version + granskning + lander (inga bilder, inget bygge, inget inskick)
+//   node tools/asc-app.mjs bildkoll    varje bild hos Apple: klar, rätt fil och rätt ordning (kör före skicka)
 //   node tools/asc-app.mjs bygge       koppla senaste färdiga bygget till versionen
 //   node tools/asc-app.mjs skicka      Add for Review – se ~/.claude/rules/appstore.md innan det körs
 import fs from 'fs';
@@ -280,6 +281,30 @@ async function bilderFor(lok, mapp) {
   }
 }
 
+// läser varje bilds läge, kontrollsumma och ordning hos Apple (koll räknar bara antalet)
+async function bildkoll() {
+  const app = await appen(), v = await versionAv(app); let fel = 0, ok = 0;
+  const lok = await alla(`/v1/appStoreVersions/${v.id}/appStoreVersionLocalizations`);
+  for (const loc of Object.keys(SPRAK)) {
+    const l = lokal(lok, loc), mapp = bildmappFor(loc);
+    if (!l || !mapp) { fel++; console.log(`✗ ${loc}: lokalisering eller bildmapp saknas`); continue; }
+    const sets = await alla(`/v1/appStoreVersionLocalizations/${l.id}/appScreenshotSets`);
+    for (const B of BILDSET) {
+      const filer = fs.readdirSync(mapp).filter((f) => f.startsWith(B.prefix) && f.endsWith('.png')).sort((a, b) => parseInt(a.slice(B.prefix.length)) - parseInt(b.slice(B.prefix.length))).slice(0, 10);
+      const set = sets.find((s) => s.attributes.screenshotDisplayType === B.typ);
+      const hos = set ? await alla(`/v1/appScreenshotSets/${set.id}/appScreenshots`) : [];
+      if (hos.length !== filer.length) { fel++; console.log(`✗ ${loc} ${B.typ}: ${hos.length} hos Apple, ${filer.length} här`); }
+      hos.forEach((h, i) => {
+        const a = h.attributes, st = a.assetDeliveryState?.state, md5 = filer[i] && crypto.createHash('md5').update(fs.readFileSync(path.join(mapp, filer[i]))).digest('hex');
+        if (st === 'COMPLETE' && a.fileName === filer[i] && a.sourceFileChecksum === md5) ok++;
+        else { fel++; console.log(`✗ ${loc} ${B.typ} plats ${i + 1}: ${a.fileName} ${st}, väntade ${filer[i]}, summa ${a.sourceFileChecksum === md5 ? 'rätt' : 'fel'}`); }
+      });
+    }
+  }
+  console.log(`${fel ? '✗' : '✓'} bildkoll: ${ok} bilder klara och rätt, ${fel} fel`);
+  if (fel) process.exitCode = 1;
+}
+
 // ---------- granskning, länder, bygge, skicka, film ----------
 async function granskning() {
   const app = await appen(), v = await versionAv(app);
@@ -423,7 +448,7 @@ function texter() {
   console.log(`noter ${TEXT.noter.length} · copyright «${TEXT.copyright}» · integritet ${TEXT.integritet} · ${Object.keys(SPRAK).length} språk`);
 }
 
-const K = { koll, texter, info, version, granskning, lander, pris, bilder, film, bygge, skicka, nyversion,
+const K = { koll, texter, info, version, granskning, lander, pris, bilder, bildkoll, film, bygge, skicka, nyversion,
   allt: async () => { await info(); await version(); await granskning(); await pris().catch((e) => console.log('- pris:', e.message.slice(0, 200))); await lander(); console.log('Kvar före inskick: skärmbilder (bilder), film (film <fil>) och ett bygge (bygge).'); } };
 if (!K[cmd]) { console.log('okänt kommando', cmd); process.exit(1); }
 await K[cmd]();

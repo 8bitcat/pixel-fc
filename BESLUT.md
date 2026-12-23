@@ -150,3 +150,4 @@
 - 2026-12-23 `js/game/namn.js` är satt i karantän av Windows Defender (troligen falskt larm, filen har bara namnlistor). `tools/slapp.mjs` stoppar om en spårad fil saknas, eftersom `git add -A` annars skulle ta bort den för alla.
 - 2026-12-23 Omritningen: all grafik i kod omritad (paletten med färgskiftning, figurer, arena, mark i ett stycke med gångvägar, plan, menyer, ikoner, straffscenen, appikon 64×64). Typsnittet: C, 2, 5, 7, B, Z omritade och ligaturerna borttagna, eftersom «semi-final» lästes «semi-Anal».
 - 2026-12-23 Omritningen och balansen släpps tillsammans som 0.4.0 och följs av appversion 1.2 med ny ikon och nya bilder. Väntar på att js/game/namn.js tillåts i Windows Defender.
+- 2026-12-23 0.4.0 släppt och 1.2 (3) inskickad, inskick f842b10a, AFTER_APPROVAL. Namnet, undertiteln och priserna är oförändrade. Nytt kommando `asc-app.mjs bildkoll` läser varje bilds läge hos Apple.
