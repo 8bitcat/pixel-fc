@@ -1,7 +1,7 @@
 // DAGENS GÅVA och sviten (streak). Sju kort, ett per kalenderdag man öppnar klubben: dag 1–4 pengar, dag 5 en
 // mysterielåda, dag 6 pengar och dag 7 den stora (pengar + supportrar). En missad dag tar inte bort något: kortserien
-// fortsätter där man var. Sviten (dagar i rad) är en bonus ovanpå, +10 % per dag och högst +100 %; en missad dag
-// nollar bara bonusen. Dagen räknas på telefonens lokala datum.
+// fortsätter där man var. Bonusen ovanpå är +10 % per hämtad gåva och högst +100 %. En missad dag pausar bonusen: den
+// ligger kvar och växer vidare nästa gång (balansen 23 dec, förut nollades den). Dagen räknas på telefonens lokala datum.
 // Läget sparas för sig (pixelfc.gavor), så att «Börja om» inte tar bort sviten.
 const KEY = 'pixelfc.gavor';
 export const CARDS = [
@@ -13,19 +13,15 @@ export const gv = read();
 function persist() { try { localStorage.setItem(KEY, JSON.stringify(gv)); } catch { /* ingen lagring */ } }
 
 export const dayKey = (ms = Date.now()) => { const d = new Date(ms); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
-const yesterday = (ms = Date.now()) => { const d = new Date(ms); d.setDate(d.getDate() - 1); return dayKey(d.getTime()); };
 
 export const giftReady = (now = Date.now()) => gv.last !== dayKey(now);
-export function streakNow(now = Date.now()) {
-  if (gv.last === dayKey(now)) return gv.streak;
-  return gv.last === yesterday(now) ? gv.streak : 0;
-}
+export const streakNow = () => gv.streak;
 export const bonusFor = (streak) => Math.min(1, Math.max(0, streak - 1) * 0.1);
 // pengarna växer med serien man spelar i (×1 i Byserien … ×6 i Pixelligan)
 const divMul = (div) => [6, 4, 2.6, 1.6, 1][div] ?? 1;
 // vad dagens kort ger (med sviten inräknad). Mysterielådan slumpas en gång per dag (fast för dagen).
 export function preview(now = Date.now(), div = 4) {
-  const card = CARDS[gv.ix % 7], st = giftReady(now) ? streakNow(now) + 1 : gv.streak, b = bonusFor(st), m = divMul(div);
+  const card = CARDS[gv.ix % 7], st = giftReady(now) ? streakNow() + 1 : gv.streak, b = bonusFor(st), m = divMul(div);
   if (card.kind === 'mystery') {
     let h = 0; for (const c of dayKey(now)) h = (h * 31 + c.charCodeAt(0)) >>> 0;
     const roll = h % 3;

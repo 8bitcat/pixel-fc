@@ -7,7 +7,7 @@
   --safe-l: env(safe-area-inset-left, 0px); --safe-r: env(safe-area-inset-right, 0px);
 }
 * { box-sizing: border-box; }
-html, body { margin: 0; padding: 0; height: 100%; overflow: hidden; background: #386c2e; }
+html, body { margin: 0; padding: 0; height: 100%; overflow: hidden; background: #43873e; }
 body { touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent;
   font-family: 'Pix', system-ui, sans-serif; color: var(--ink); font-size: 16px; line-height: 1.15; -webkit-font-smoothing: none; }
 canvas#cv { display: block; position: fixed; left: 0; top: 0; image-rendering: pixelated; image-rendering: crisp-edges; }
@@ -116,9 +116,10 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 .jmf-bar i:last-child { background: #c9a878; box-shadow: inset 0 -2px 0 #8c6a44; }
 .tabell.analys { font-size: 13px; } .tabell.analys td { padding: 3px 2px; } .tabell.analys td.namn { text-align: left; white-space: nowrap; max-width: 104px; overflow: hidden; text-overflow: ellipsis; }
 #kommentar { position: fixed; left: 0; right: 0; bottom: calc(var(--safe-b) + 64px); margin: 0 auto; padding: 0 8px; max-width: 520px; text-align: center; font-size: 15px; color: var(--cream); text-shadow: 0 2px 0 #2a1c1e, 2px 0 0 #2a1c1e, -2px 0 0 #2a1c1e, 0 -2px 0 #2a1c1e; min-height: 20px; pointer-events: none; }
-#kommentar.mal { font-size: 26px; color: var(--gold); animation: puls .5s steps(2) 4; }
-#kommentar.gulkort, #kommentar.rodkort { font-size: 20px; color: var(--cream); animation: puls .5s steps(2) 3; }
-#kommentar.frisp { font-size: 18px; color: var(--gold); animation: puls .5s steps(2) 3; }
+@keyframes ropa { 50% { transform: translateY(-4px); } }
+#kommentar.mal { font-size: 22px; line-height: 24px; color: var(--gold); text-wrap: balance; animation: ropa .5s steps(2) 4; }
+#kommentar.gulkort, #kommentar.rodkort { font-size: 20px; color: var(--cream); text-wrap: balance; animation: ropa .5s steps(2) 3; }
+#kommentar.frisp { font-size: 18px; color: var(--gold); text-wrap: balance; animation: ropa .5s steps(2) 3; }
 #kommentar.gulkort::before, #kommentar.rodkort::before { content: ''; display: inline-block; width: 10px; height: 14px; margin-right: 8px; vertical-align: -1px; border: 2px solid #2a1c1e; background: #f6d050; box-shadow: inset -2px -2px 0 #c89a2a; }
 #kommentar.rodkort::before { background: #d84a3a; box-shadow: inset -2px -2px 0 #9a2a26; }
 /* små kort och skadekors i text (pixelplatta, ingen gradient) */
@@ -234,7 +235,7 @@ small.upp { font-size: 13px; }
 @keyframes ner { to { transform: translateY(105%); } }
 @keyframes tona { to { background: rgba(42, 28, 30, 0); } }
 /* knapparna som står fast längst ner i långa ark (Nästa, Fortsätt, Träna igen) */
-.fot { position: sticky; bottom: -6px; z-index: 2; margin: 6px -2px -6px; padding: 6px 2px 8px; background: #f2e0b8; box-shadow: 0 -2px 0 rgba(156, 122, 72, .35); }
+.fot { position: sticky; bottom: -6px; z-index: 2; margin: 6px -2px -6px; padding: 6px 2px 8px; background: #f6e6c2; box-shadow: 0 -2px 0 rgba(156, 122, 72, .35); }
 .fot > p, .fot.grid2 { margin: 0; }
 /* den lilla rutan mitt på skärmen */
 #ruta { position: fixed; inset: 0; z-index: 40; display: none; align-items: center; justify-content: center; padding: calc(var(--safe-t) + 12px) 12px calc(var(--safe-b) + 12px); background: rgba(42, 28, 30, .5); }
@@ -259,7 +260,7 @@ small.upp { font-size: 13px; }
 .elvarad { display: flex; align-items: center; justify-content: space-between; gap: 6px; margin-bottom: 6px; }
 .elvarad .liten { flex: 1; }
 /* uppställningen som en liten plan: gräs i band, kritlinjer, egen planhalva längst ner */
-.plan { position: relative; height: 312px; margin: 0 0 6px; background: repeating-linear-gradient(#58963c 0 26px, #4c8a36 26px 52px); border: 3px solid #2e5e22; box-shadow: inset 0 0 0 3px rgba(255, 248, 236, .55); overflow: hidden; }
+.plan { position: relative; height: 312px; margin: 0 0 6px; background: repeating-linear-gradient(#7ebc4c 0 26px, #68aa46 26px 52px); border: 3px solid #2e6440; box-shadow: inset 0 0 0 3px rgba(255, 248, 236, .55); overflow: hidden; }
 .plan .pl-mitt { position: absolute; left: 0; right: 0; top: 2px; height: 3px; background: rgba(255, 248, 236, .55); }
 .plan .pl-box { position: absolute; left: 25%; right: 25%; bottom: 0; height: 15%; border: 3px solid rgba(255, 248, 236, .55); border-bottom: 0; }
 .ps { position: absolute; transform: translate(-50%, -50%); width: 66px; min-height: 58px; display: flex; flex-direction: column; align-items: center; gap: 1px; padding: 2px 0; }
@@ -341,7 +342,7 @@ small.upp { font-size: 13px; }
 #ogon canvas { width: 300px; height: 168px; max-width: 100%; image-rendering: pixelated; image-rendering: crisp-edges; touch-action: none; cursor: crosshair; }
 #ogon .og-tid { width: 300px; max-width: 100%; height: 8px; background: #2a1c1e; border: 2px solid #2a1c1e; }
 #ogon .og-tid i { display: block; height: 100%; width: 100%; background: var(--gold); box-shadow: inset 0 -2px 0 #c89a2a; }
-#ogon .og-hjalp { font-size: 12px; line-height: 1.2; color: #f2e0b8; padding: 0 6px; }
+#ogon .og-hjalp { font-size: 12px; line-height: 1.2; color: #f6e6c2; padding: 0 6px; }
 #ogon.keeper .og-rubrik { color: #ff9a84; }
 /* ===== säsongsdelarna (gren rapport/sasong): mål och uppdrag (s1), pokalskåpet (s3), erbjudandet (p5), personalen (s2) ===== */
 .malrub { display: flex; align-items: baseline; justify-content: space-between; gap: 6px; }

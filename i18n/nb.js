@@ -1,5 +1,13 @@
 // Norsk bokmål – Pixel FC. Nyckeln = engelskan i koden (tools/i18n-lista.mjs).
 I18N.nb = {
+  // balansen 23 dec: gåvobonusen och byggnadernas nya nivåer
+  "The village has collected a first gift for you.": "Bygda har samlet inn til en første gave til deg.",
+  "Gifts collected: {n}": "Hentede gaver: {n}",
+  "The bonus grows with every gift. Miss a day and it waits for you.": "Bonusen vokser med hver gave. Går du glipp av en dag, venter den på deg.",
+  "Today's gift is waiting at the club, with a {p}% bonus.": "Dagens gave venter i klubben med {p} % bonus.",
+  "Unlocks four new buildings": "Låser opp fire nye bygninger",
+  "Unlocks levels {n} of the new buildings": "Låser opp nivå {n} på de nye bygningene",
+  "Away game: your fans travelled with you, so the club gets a share of the ticket money.": "Bortekamp: supporterne dine ble med, så klubben får en del av billettpengene.",
   // namnskyddet (App Store 1.2) och datorlagen i kompisligan
   "Block the club": "Blokker klubben",
   "Blocked club": "Blokkert klubb",
@@ -897,7 +905,7 @@ I18N.nb = {
  "Level {n}: {e}": "Nivå {n}: {e}",
  "Nobody hired": "Ingen ansatt",
  "Staff": "Personal",
- "Staff are paid after every match, like the players. Levels 3–5 need a higher league.": "Personalet får lønn etter hver kamp, som spillerne. Nivå 3–5 krever en høyere divisjon.",
+ "Staff are paid after every match, like the players. Levels 3–10 need a higher league.": "Personalet får lønn etter hver kamp, som spillerne. Nivå 3–10 krever en høyere divisjon.",
  "Training gives {p}% more": "Treningen gir {p} % mer",
  "Transfer list +{b} rating": "Overgangslisten +{b} i rating",
  "Transfer list +{b} rating, {n} more players": "Overgangslisten +{b} i rating, {n} spillere til",

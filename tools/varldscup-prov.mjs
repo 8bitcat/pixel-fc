@@ -84,6 +84,7 @@ await stang();
 await S(() => {
   const { G, sim } = window.__pfc, S = G.S;
   for (const p of S.squad) for (const k of ['att', 'def', 'pas', 'spd', 'gk']) p[k] = Math.min(99, p[k] + 60);
+  for (const t of S.teams) if (t.id !== 'me') t.str = Math.min(t.str, 76);   // provet behöver en klubb som säkert blir topp 2 (Pixelligans lag är starkare sedan 23 dec)
   sim.autoLineup(S);
   while (S.round < sim.ROUNDS - 1) { for (const p of S.squad) p.fit = 1; const M = sim.prepareMatch(S); sim.playAll(M); sim.applyMatch(S, M); }
   S.cash = Math.max(S.cash, 200000); G.persist();

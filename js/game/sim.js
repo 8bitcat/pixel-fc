@@ -19,7 +19,7 @@ export const SAVE_V = 1;
 const MIN = 60000, HOUR = 3600000, DAY = 86400000;
 export const SQUAD_MAX = 22, SQUAD_MIN = 14;
 export const OFFLINE_CAP_H = 8;
-export const FIT_FULL_MIN = 30;          // minuter från helt slut till utvilad
+export const FIT_FULL_MIN = 22;          // minuter från helt slut till utvilad (balansen 23 dec, förut 30)
 // statistikens krok: main.js sätter hooks.ev = (namn, fält) => stats8.h(namn, fält). Provverktygen (node) lämnar den tom.
 export const hooks = { ev: null };
 const ev = (namn, falt) => { try { hooks.ev?.(namn, falt); } catch { /* statistiken får aldrig stoppa spelet */ } };
@@ -28,32 +28,39 @@ const ev = (namn, falt) => { try { hooks.ev?.(namn, falt); } catch { /* statisti
 // Läktarna har nivå 1–10 (s6, 21 dec: förut 1–5). Nivå 6–10 ger färre nya platser per krona ju högre man kommer, så att
 // de är något att spara till i Riksettan och Pixelligan utan att kassan skenar.
 export const BUILDINGS = {
-  lang: { name: 'Långsidestribun', icon: 'tribun', cost: [600, 2500, 9000, 30000, 90000, 250000, 450000, 800000, 1300000, 2000000], cap: [0, 150, 400, 1000, 2500, 6000, 7000, 8000, 9000, 10000, 11000], desc: 'Fler åskådare på hemmamatcherna' },
-  kort: { name: 'Kortsidesläktare', icon: 'tribun', cost: [400, 1800, 6500, 22000, 70000, 200000, 380000, 650000, 1100000, 1700000], cap: [0, 120, 360, 900, 2200, 5200, 6000, 6800, 7600, 8400, 9200], desc: 'Ståplats bakom målen: fler åskådare' },
-  kiosk: { name: 'Kiosk', icon: 'kiosk', cost: [300, 1500, 5000, 16000, 50000], perFan: [0, 0.5, 1, 1.6, 2.4, 3.5], perHour: [0, 20, 50, 110, 220, 420], desc: 'Korv och saft: intäkt per åskådare och varje timme' },
-  klubbhus: { name: 'Klubbhus', icon: 'klubbhus', cost: [800, 3000, 10000, 32000, 95000], perHour: [0, 40, 100, 220, 450, 900], desc: 'Sponsorerna betalar varje timme' },
-  traning: { name: 'Träningsplan', icon: 'kon', cost: [500, 2200, 8000, 26000, 80000], speed: [1, 0.85, 0.7, 0.55, 0.45, 0.35], gain: [1, 1.1, 1.25, 1.4, 1.6, 1.8], desc: 'Snabbare träning som ger mer' },
-  akademi: { name: 'Ungdomsakademi', icon: 'akademi', cost: [1000, 4000, 12000, 36000, 100000], desc: 'En ny talang varje dag' },
-  ljus: { name: 'Strålkastare', icon: 'ljus', cost: [700, 2800, 9000, 28000, 85000], fans: [0, 0.08, 0.16, 0.24, 0.32, 0.4], desc: 'Kvällsmatcher lockar fler åskådare' },
-  parkering: { name: 'Parkering', icon: 'parkering', cost: [400, 1600, 6000, 20000, 60000], ticket: [0, 0.1, 0.2, 0.3, 0.4, 0.5], desc: 'Biljetterna kan kosta mer' },
-  butik: { name: 'Fanshop', icon: 'fanshop', cost: [500, 2000, 7000, 24000, 75000], perHour: [0, 0.04, 0.08, 0.14, 0.22, 0.32], desc: 'Halsdukar och tröjor: intäkt varje timme per supporter' },
+  lang: { name: 'Långsidestribun', icon: 'tribun', cost: [600, 800, 2300, 6400, 14000, 20000, 29000, 55000, 73000, 138000], cap: [0, 150, 400, 1000, 2500, 6000, 7000, 8000, 9000, 10000, 11000], desc: 'Fler åskådare på hemmamatcherna' },
+  kort: { name: 'Kortsidesläktare', icon: 'tribun', cost: [400, 600, 1700, 4400, 12000, 18000, 27000, 49000, 65000, 124000], cap: [0, 120, 360, 900, 2200, 5200, 6000, 6800, 7600, 8400, 9200], desc: 'Ståplats bakom målen: fler åskådare' },
+  kiosk: { name: 'Kiosk', icon: 'kiosk', cost: [300, 300, 1100, 2600, 7600, 12000, 19000, 30000, 44000, 76000], perFan: [0, 0.5, 1, 1.6, 2.4, 3.5, 3.7, 3.9, 4.1, 4.3, 4.5], perHour: [0, 20, 50, 110, 220, 420, 500, 600, 720, 860, 1000], desc: 'Korv och saft: intäkt per åskådare och varje timme' },
+  klubbhus: { name: 'Klubbhus', icon: 'klubbhus', cost: [800, 1000, 2600, 5800, 15000, 19000, 28000, 52000, 68000, 129000], perHour: [0, 40, 100, 220, 450, 900, 1100, 1350, 1650, 2000, 2400], desc: 'Sponsorerna betalar varje timme' },
+  traning: { name: 'Träningsplan', icon: 'kon', cost: [500, 700, 2000, 4800, 13000, 17000, 26000, 46000, 62000, 115000], speed: [1, 0.85, 0.7, 0.55, 0.45, 0.35, 0.34, 0.33, 0.32, 0.31, 0.3], gain: [1, 1.1, 1.25, 1.4, 1.6, 1.8, 1.83, 1.86, 1.9, 1.95, 2], desc: 'Snabbare träning som ger mer' },
+  akademi: { name: 'Ungdomsakademi', icon: 'akademi', cost: [1000, 1100, 3000, 6400, 17000], desc: 'En ny talang varje dag' },
+  ljus: { name: 'Strålkastare', icon: 'ljus', cost: [700, 900, 2500, 5200, 14000, 17000, 26000, 48000, 64000, 120000], fans: [0, 0.08, 0.16, 0.24, 0.32, 0.4, 0.42, 0.44, 0.46, 0.48, 0.5], desc: 'Kvällsmatcher lockar fler åskådare' },
+  parkering: { name: 'Parkering', icon: 'parkering', cost: [400, 500, 1300, 3000, 9000, 13000, 21000, 35000, 49000, 87000], ticket: [0, 0.1, 0.2, 0.3, 0.4, 0.5, 0.52, 0.54, 0.56, 0.58, 0.6], desc: 'Biljetterna kan kosta mer' },
+  butik: { name: 'Fanshop', icon: 'fanshop', cost: [500, 700, 1600, 3600, 10000, 14000, 23000, 41000, 56000, 104000], perHour: [0, 0.04, 0.08, 0.14, 0.22, 0.32, 0.33, 0.34, 0.35, 0.36, 0.37], desc: 'Halsdukar och tröjor: intäkt varje timme per supporter' },
   // de nya byggnaderna i de högsta serierna (s6): nivå 1 kräver Riksettan, nivå 2–3 Pixelligan (`need`)
-  vip: { name: 'VIP-loge', icon: 'vip', cost: [350000, 1000000, 2200000], need: [1, 0, 0], perMatch: [0, 15000, 35000, 70000], desc: 'Gäster betalar varje hemmamatch' },
-  skarm: { name: 'Storbildsskärm', icon: 'skarm', cost: [250000, 700000, 1500000], need: [1, 0, 0], perMatch: [0, 4000, 9000, 18000], fansTak: [0, 0.1, 0.2, 0.3], fansVinst: [0, 0.25, 0.5, 0.8], desc: 'Fler supportrar och reklam varje hemmamatch' },
-  museum: { name: 'Klubbmuseum', icon: 'museum', cost: [300000, 800000, 1800000], need: [1, 0, 0], perHour: [0, 250, 600, 1200], perPokal: [0, 25, 50, 90], desc: 'Pokalerna lockar besökare varje timme' },
-  hotell: { name: 'Spelarhotell', icon: 'hotell', cost: [500000, 1500000, 5000000], need: [1, 0, 0], fys: [0, 0.15, 0.3, 0.5], perHour: [0, 300, 800, 1800], desc: 'Utvilade spelare och gäster som betalar' },
+  vip: { name: 'VIP-loge', icon: 'vip', cost: [123000, 241000, 358000, 426000, 493000, 560000, 627000, 694000, 762000, 829000], need: [2, 2, 1, 1, 1, 1, 1, 0, 0, 0], perMatch: [0, 15000, 35000, 70000, 72000, 74000, 76000, 78000, 80000, 82000, 85000], desc: 'Gäster betalar varje hemmamatch' },
+  skarm: { name: 'Storbildsskärm', icon: 'skarm', cost: [84000, 202000, 325000, 392000, 459000, 526000, 594000, 661000, 728000, 795000], need: [2, 2, 1, 1, 1, 1, 1, 0, 0, 0], perMatch: [0, 4000, 9000, 18000, 19000, 20000, 21000, 22000, 23000, 24000, 26000], fansTak: [0, 0.1, 0.2, 0.3, 0.31, 0.32, 0.33, 0.34, 0.35, 0.36, 0.38], fansVinst: [0, 0.25, 0.5, 0.8, 0.82, 0.84, 0.86, 0.88, 0.9, 0.92, 0.95], desc: 'Fler supportrar och reklam varje hemmamatch' },
+  museum: { name: 'Klubbmuseum', icon: 'museum', cost: [101000, 218000, 336000, 403000, 470000, 538000, 605000, 672000, 739000, 806000], need: [2, 2, 1, 1, 1, 1, 1, 0, 0, 0], perHour: [0, 250, 600, 1200, 1300, 1400, 1500, 1600, 1700, 1850, 2000], perPokal: [0, 25, 50, 90, 94, 98, 102, 106, 110, 115, 120], desc: 'Pokalerna lockar besökare varje timme' },
+  hotell: { name: 'Spelarhotell', icon: 'hotell', cost: [146000, 258000, 370000, 442000, 510000, 582000, 650000, 722000, 790000, 862000], need: [2, 2, 1, 1, 1, 1, 1, 0, 0, 0], fys: [0, 0.15, 0.3, 0.5, 0.52, 0.54, 0.56, 0.58, 0.6, 0.62, 0.65], perHour: [0, 300, 800, 1800, 1900, 2000, 2100, 2200, 2300, 2450, 2600], desc: 'Utvilade spelare och gäster som betalar' },
 };
 export const BUILD_ORDER = ['lang', 'kiosk', 'traning', 'klubbhus', 'kort', 'butik', 'ljus', 'parkering', 'akademi', 'vip', 'skarm', 'museum', 'hotell'];
-export const NYA = ['vip', 'skarm', 'museum', 'hotell'];          // s6: byggnaderna som bara finns i de högsta serierna
+export const NYA = ['vip', 'skarm', 'museum', 'hotell'];          // s6: byggnaderna som öppnar från Regionen
 export const maxLevel = (k) => BUILDINGS[k]?.cost.length ?? 5;
-// nivå 3, 4 och 5 kräver att klubben spelar i en högre serie; läktarnas nivå 6–7 Riksettan och 8–10 Pixelligan
-export const levelNeedsDiv = (lvl) => (lvl <= 2 ? 4 : lvl === 3 ? 3 : lvl === 4 ? 2 : lvl <= 7 ? 1 : 0);
+// balansen 23 dec: nivå 1–5 går att bygga redan i Byserien (förut 1–2), nivå 6–9 i Distriktet och 10 i Regionen.
+// De fyra nya byggnaderna öppnar i Regionen (nivå 3–7 i Riksettan, 8–10 i Pixelligan), så att det alltid finns
+// något att spara till. Alla byggnader utom akademin (5) har tio nivåer. En nivå som gick att bygga förut går
+// fortfarande att bygga i samma serie, och inget pris är högre än förut.
+export const levelNeedsDiv = (lvl) => (lvl <= 5 ? 4 : lvl <= 9 ? 3 : 2);
+// personalens nivå 3, 4 och 5 kräver Distriktet, Regionen och Riksettan (som förut), nivå 6–10 Pixelligan
+export const personalNeedsDiv = (lvl) => (lvl <= 2 ? 4 : lvl === 3 ? 3 : lvl === 4 ? 2 : lvl === 5 ? 1 : 0);
 export const needDiv = (k, lvl) => BUILDINGS[k]?.need?.[lvl - 1] ?? levelNeedsDiv(lvl);
+// det som en gång låsts upp förblir upplåst, även om klubben åker ur serien (balansen 23 dec)
+export const hogst = (S) => Math.min(S.div, S.bestDiv ?? S.div);
 export function buildInfo(S, k) {
   const B = BUILDINGS[k], lvl = S.buildings[k] || 0, top = B.cost.length;
   if (lvl >= top) return { lvl, top, max: true };
   const cost = B.cost[lvl], need = needDiv(k, lvl + 1);
-  return { lvl, top, cost, need, locked: S.div > need, canAfford: S.cash >= cost };
+  return { lvl, top, cost, need, locked: hogst(S) > need, canAfford: S.cash >= cost };
 }
 export function build(S, k) {
   const I = buildInfo(S, k);
@@ -71,20 +78,27 @@ export function build(S, k) {
 //   fystränare: konditionen kommer tillbaka 20 % fortare per nivå, och från nivå 2 är skadorna en match kortare (nivå 4: två)
 //   scoutchef:  transferlistans spelare är 1,5 bättre per nivå, en spelare till på nivå 2 och 4, och större chans till guld
 export const PERSONAL = {
-  tranare: { icon: 'tranare', cost: [1500, 6000, 30000, 150000, 600000], lon: [0, 25, 100, 450, 2000, 7000] },
-  fys: { icon: 'blixt', cost: [1200, 5000, 25000, 120000, 500000], lon: [0, 20, 80, 380, 1700, 6000] },
-  scout: { icon: 'scout', cost: [1800, 7000, 35000, 170000, 700000], lon: [0, 30, 120, 500, 2200, 8000] },
+  tranare: { icon: 'tranare', cost: [1500, 3000, 8600, 32000, 106000, 517000, 654000, 790000, 927000, 1064000], lon: [0, 25, 100, 450, 2000, 7000, 8000, 9000, 10000, 11000, 12000] },
+  fys: { icon: 'blixt', cost: [1200, 2500, 7400, 27000, 91000, 486000, 623000, 760000, 897000, 1034000], lon: [0, 20, 80, 380, 1700, 6000, 7000, 8000, 9000, 10000, 11000] },
+  scout: { icon: 'scout', cost: [1800, 3600, 9800, 38000, 122000, 562000, 699000, 836000, 973000, 1110000], lon: [0, 30, 120, 500, 2200, 8000, 9000, 10000, 11000, 12000, 13000] },
 };
+// effekten av nivå 6–10 (balansen 23 dec, Pixelligan) är mindre än av de fem första: tränaren +4 %, fystränaren +6 % och
+// scoutchefen +0,3 i betyg per nivå. Skadorna och antalet spelare på listan är som på nivå 5.
+export const PERS_TOPP = 10;
+const over = (l) => Math.max(0, l - 5), upp5 = (l) => Math.min(5, l);
+export const tranarPct = (l) => 12 * upp5(l) + 4 * over(l);
+export const fysPct = (l) => 20 * upp5(l) + 6 * over(l);
+export const scoutBetyg = (l) => 1.5 * upp5(l) + 0.3 * over(l);
 export const PERSONAL_ORDER = ['tranare', 'fys', 'scout'];
 export const personal = (S, k) => S.personal?.[k] || 0;
 export const personalLon = (S) => PERSONAL_ORDER.reduce((a, k) => a + PERSONAL[k].lon[personal(S, k)], 0);
-export const fysFaktor = (S) => 1 + 0.2 * personal(S, 'fys') + BUILDINGS.hotell.fys[S.buildings.hotell | 0];   // + spelarhotellet (s6)
-export const scoutAntal = (S) => Math.floor(personal(S, 'scout') / 2);
+export const fysFaktor = (S) => 1 + fysPct(personal(S, 'fys')) / 100 + BUILDINGS.hotell.fys[S.buildings.hotell | 0];   // + spelarhotellet (s6)
+export const scoutAntal = (S) => Math.floor(upp5(personal(S, 'scout')) / 2);
 export function personalInfo(S, k) {
   const P = PERSONAL[k], lvl = personal(S, k);
-  if (lvl >= 5) return { lvl, max: true, lon: P.lon[lvl] };
-  const cost = P.cost[lvl], need = levelNeedsDiv(lvl + 1);
-  return { lvl, cost, need, lon: P.lon[lvl], lonNy: P.lon[lvl + 1], locked: S.div > need, canAfford: S.cash >= cost };
+  if (lvl >= PERS_TOPP) return { lvl, max: true, lon: P.lon[lvl] };
+  const cost = P.cost[lvl], need = personalNeedsDiv(lvl + 1);
+  return { lvl, cost, need, lon: P.lon[lvl], lonNy: P.lon[lvl + 1], locked: hogst(S) > need, canAfford: S.cash >= cost };
 }
 export function anstall(S, k) {
   const I = personalInfo(S, k);
@@ -107,12 +121,17 @@ export const pokalAntal = (S) => HIST.pokaler(S).length;
 export const museumPerHour = (S) => { const l = S.buildings.museum | 0; return l ? BUILDINGS.museum.perHour[l] + BUILDINGS.museum.perPokal[l] * pokalAntal(S) : 0; };
 export const arenaPerMatch = (S) => BUILDINGS.vip.perMatch[S.buildings.vip | 0] + BUILDINGS.skarm.perMatch[S.buildings.skarm | 0];
 
+// Datorlagens styrka per serie (Pixelligan … Byserien). Klubbar som startar från och med balansen 23 dec (S.bal = 2) möter
+// starkare lag i de högre serierna, så att Pixelligan är ett mål för flera veckor. Äldre sparfiler behåller sina lag.
+export const STYRKA2 = [90, 88, 75, 54, 33];
+export const serieStyrka = (S, div) => (S.bal >= 2 ? STYRKA2[div] : DIVS[div].lvl);
+
 // ---------- nytt spel ----------
 export function newGame(opt = {}) {
   const seed = opt.seed ?? freshSeed();
   const r = rng(seed);
   const S = {
-    v: SAVE_V, seed, created: Date.now(), now: Date.now(),
+    v: SAVE_V, bal: 2, seed, created: Date.now(), now: Date.now(),
     club: { name: opt.name || 'Meadow FC', kit: opt.kit, crest: opt.crest || [0, 0], keeperKit: KEEPER_KITS[0], nat: opt.nat || 'EN' },
     div: 4, season: 1, round: 0, cash: 2000, fans: 150, bestDiv: 4,
     teams: [], fixtures: [], table: {}, cup: null, history: [],
@@ -129,7 +148,7 @@ export function newGame(opt = {}) {
   const names = lagNamn(rng((seed ^ 0x9e3779b9) >>> 0), S.club.nat, TEAM_LIST.length, TEAMS_PER_DIV, opt.lang ?? globalThis.sprak?.() ?? 'en', [S.club.name]);
   TEAM_LIST.forEach((t, i) => {
     const div = Math.floor(i / TEAMS_PER_DIV);
-    S.teams.push({ id: i, name: names[i] || t.name, kit: t.kit, crest: t.crest, div, str: DIVS[div].lvl + Math.round(r.norm() * 4) });
+    S.teams.push({ id: i, name: names[i] || t.name, kit: t.kit, crest: t.crest, div, str: serieStyrka(S, div) + Math.round(r.norm() * 4) });
   });
   S.teams.push({ id: 'me', name: S.club.name, kit: S.club.kit, crest: S.club.crest, div: 4, str: 0 });
   // truppen: lite sämre än Byseriens snitt, så att det finns något att bygga
@@ -227,12 +246,12 @@ export function refreshDaily(S, now = Date.now(), force = false, opt = {}) {
   const dk = dayKey(now);
   if (force || S.transfers.day !== dk) {
     const r = rng(freshSeed());
-    const sc = personal(S, 'scout'), lvl = DIVS[S.div].lvl + Math.round(sc * 1.5), n = (opt.scout ?? S._scout ? 9 : 6) + scoutAntal(S);
+    const sc = personal(S, 'scout'), lvl = DIVS[S.div].lvl + Math.round(scoutBetyg(sc)), n = (opt.scout ?? S._scout ? 9 : 6) + scoutAntal(S);
     const list = [];
     const posList = ['GK', 'DF', 'DF', 'MF', 'MF', 'FW', 'FW', 'MF', 'DF'];
     for (let i = 0; i < n; i++) {
       const tier = i < 2 ? -8 : i < 5 ? -2 : 4;
-      const gold = (S._scout && i === n - 1) || r.chance(0.04 + 0.02 * sc);
+      const gold = (S._scout && i === n - 1) || r.chance(0.04 + 0.02 * upp5(sc));
       list.push(makePlayer(r, posList[i % posList.length], lvl + tier, { gold, age: r.int(18, 32), home: S.club.nat, div: S.div }));
     }
     S.transfers = { day: dk, list };
@@ -263,7 +282,7 @@ export const trainingDone = (S, now = Date.now()) => !!S.training && now >= S.tr
 // tar emot träningen: varje spelare blir bättre i det som tränades (mer för unga och för dem långt från sin potential)
 export function finishTraining(S, coach, now = Date.now()) {
   if (!trainingDone(S, now)) return null;
-  const T = TRAININGS[S.training.k], g = BUILDINGS.traning.gain[S.buildings.traning] * (coach ? 1.5 : 1) * (1 + 0.12 * personal(S, 'tranare'));
+  const T = TRAININGS[S.training.k], g = BUILDINGS.traning.gain[S.buildings.traning] * (coach ? 1.5 : 1) * (1 + tranarPct(personal(S, 'tranare')) / 100);
   const r = rng(freshSeed()), out = [], k = S.training.k;
   for (const p of S.squad) {
     if (T.attrs[0] === 'gk' && p.pos !== 'GK') continue;
@@ -424,6 +443,7 @@ export function myMatchTeam(S) {
   const xi = lineupPlayers(S);
   return { id: 'me', name: S.club.name, kit: S.club.kit, crest: S.club.crest, keeperKit: S.club.keeperKit, formation: S.formation, tactic: S.tactic, tackling: S.tackling || 'norm', players: xi, bench: S.squad.filter((p) => !S.lineup.includes(p.id) && !unavailable(p)) };
 }
+export const BORTA_DEL = 0.6;   // så stor del av hemmamatchens biljettpengar ger en bortamatch
 const DIV_ERR = [1.0, 1.15, 1.32, 1.5, 1.7];   // Pixelligan … Byserien
 // förbered matchen (vyn spelar upp den, eller playAll räknar fram den)
 export function prepareMatch(S) {
@@ -450,11 +470,13 @@ export function applyMatch(S, M) {
   const report = { type: nm.type, opp: nm.opp, oppName: nm.oppName, home: nm.home, score: [gf, ga], win, draw, money: {}, events: R.events, stats: R.stats, an: R.an, ratings: R.ratings.filter((x) => x.team === 0), round: S.round, season: S.season };
   // pengar
   let ticket = 0, kiosk = 0, arena = 0;
+  const formF = 0.6 + 0.4 * clamp(recentForm(S), 0, 1);
+  const want = S.fans * formF * (1 + BUILDINGS.ljus.fans[S.buildings.ljus]);
+  const att = Math.round(Math.min(capacity(S), want));
+  const biljetter = Math.round(att * D.ticket * (1 + BUILDINGS.parkering.ticket[S.buildings.parkering]));
+  if (nm.type !== 'vc' && !nm.home) ticket = Math.round(biljetter * BORTA_DEL);   // balansen 23 dec: bortamatcher gav bara pengar vid vinst
   if (nm.home) {
-    const formF = 0.6 + 0.4 * clamp(recentForm(S), 0, 1);
-    const want = S.fans * formF * (1 + BUILDINGS.ljus.fans[S.buildings.ljus]);
-    const att = Math.round(Math.min(capacity(S), want));
-    ticket = Math.round(att * D.ticket * (1 + BUILDINGS.parkering.ticket[S.buildings.parkering]));
+    ticket = biljetter;
     kiosk = Math.round(att * BUILDINGS.kiosk.perFan[S.buildings.kiosk]);
     report.attendance = att;
     arena = arenaPerMatch(S);      // VIP-logen och storbildsskärmen (s6)
@@ -500,7 +522,7 @@ export function applyMatch(S, M) {
   for (const p of S.squad) if ((p.yc || 0) >= 5) { p.yc -= 5; p.ban = (p.ban || 0) + 1; const c = report.cards.find((q) => q.id === p.id); if (c) c.five = true; }
   for (const x of (R.injuries || []).filter((q) => q.team === 0)) {
     const p = S.squad.find((q) => q.id === x.id); if (!p) continue;
-    const games = Math.max(1, x.games - Math.floor(personal(S, 'fys') / 2));   // fystränaren kortar skadan (s2)
+    const games = Math.max(1, x.games - Math.floor(upp5(personal(S, 'fys')) / 2));   // fystränaren kortar skadan (s2)
     p.inj = Math.max(p.inj || 0, games); report.injured.push({ id: p.id, games });
   }
   S.fitTick = Date.now();
@@ -614,7 +636,7 @@ export function endSeason(S) {
   S.div = myTeam(S).div;
   S.bestDiv = Math.min(S.bestDiv, S.div);
   // lagens styrka drar mot sin nya serie
-  for (const t of S.teams) if (t.id !== 'me') t.str = Math.round(t.str * 0.5 + (DIVS[t.div].lvl + r.norm() * 4) * 0.5);
+  for (const t of S.teams) if (t.id !== 'me') t.str = Math.round(t.str * 0.5 + (serieStyrka(S, t.div) + r.norm() * 4) * 0.5);
   // spelarna blir ett år äldre; unga växer, äldre tappar, de äldsta slutar
   for (const p of S.squad.slice()) {
     p.age++;

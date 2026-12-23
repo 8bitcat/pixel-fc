@@ -2,8 +2,11 @@
 // spelaren trycker på just den: resten av skärmen tonas ned och tar inte emot tryck, knappen lyser och en hand pekar.
 // Bara steg som enbart förklarar har «Nästa». «Hoppa över» finns alltid, och guiden kan startas igen i Meny.
 // Läget sparas för sig (pixelfc.guide). Stegen kontrolleras ur spelets läge (check()), så de kan inte komma i otakt.
-import { t } from '../i18n.js';
+import { t, num } from '../i18n.js';
 import { iconUrl } from './gfx.js';
+import { giftReady, preview, claim } from '../gavor.js';
+import * as MAL from '../game/mal.js';
+import { play } from '../sound.js';
 
 const KEY = 'pixelfc.guide';
 const read = () => { try { return { step: 0, done: false, ...JSON.parse(localStorage.getItem(KEY) || '{}') }; } catch { return { step: 0, done: false }; } };
@@ -15,7 +18,10 @@ const sheetIs = (n) => !!$('#ark.oppen') && !!document.querySelector(`#ark .blad
 
 // stegen: target = väljare för knappen (null = bara text), done = när steget är klart, text = vad spelaren ska göra
 const STEPS = [
-  { text: () => t('Välkommen till {k}! Du tar över en liten byklubb på en lerig äng. Målet: Pixelligan. Jag visar hur det går till.', 'Welcome to {k}! You take over a tiny village club on a muddy meadow. The goal: the Pixel League. I will show you how.', { k: G.S.club.name }), next: true },
+  { text: () => t('Välkommen till {k}! Du tar över en liten byklubb på en lerig äng. Målet: Pixelligan. Jag visar hur det går till.', 'Welcome to {k}! You take over a tiny village club on a muddy meadow. The goal: the Pixel League. I will show you how.', { k: G.S.club.name }) + (giftReady() ? ' ' + t('Byn har samlat ihop en första gåva till dig.', 'The village has collected a first gift for you.') : ''), next: true,
+    // dagens gåva delas ut redan här (balansen 23 dec): den första belöningen kommer med samma tryck som «Nästa»
+    knapp: () => (giftReady() ? t('Ta emot {n}', 'Collect {n}', { n: num(preview(Date.now(), G.S.div).kr) }) : null),
+    efter: () => { if (!claim(G.S)) return; MAL.handelse(G.S, 'gava'); play('gift'); G.persist(); G.st8('gava'); G.refresh(); } },
   { target: '#f-laget', text: () => t('Tryck på Laget för att se dina spelare.', 'Tap Team to see your players.'), done: () => !!$('#lt-trupp') },
   { target: '#lt-elva', text: () => t('Tryck på Uppställning.', 'Tap Line-up.'), done: () => !!$('#lt-elva.akt') },
   // m3: guiden förklarar betyget och konditionen innan första matchen
@@ -44,7 +50,7 @@ function mount() {
   el.addEventListener('click', (e) => {
     const b = e.target.closest('[data-g]'); if (!b) return;
     if (b.dataset.g === 'hoppa') finish(true);
-    if (b.dataset.g === 'nasta') advance();
+    if (b.dataset.g === 'nasta') { STEPS[st.step]?.efter?.(); advance(); }
   });
   return el;
 }
@@ -91,7 +97,7 @@ function layout(s) {
   E.querySelector('.ruta p').textContent = s.text();
   E.querySelector('[data-g=hoppa]').textContent = t('Hoppa över', 'Skip');
   const nb = E.querySelector('[data-g=nasta]');
-  nb.textContent = st.step === STEPS.length - 1 ? t('Kör igång!', "Let's go!") : t('Nästa', 'Next');
+  nb.textContent = s.knapp?.() || (st.step === STEPS.length - 1 ? t('Kör igång!', "Let's go!") : t('Nästa', 'Next'));
   nb.style.display = s.next ? '' : 'none';
   const nSteps = STEPS.filter((x) => !x.wait).length, ix = STEPS.slice(0, st.step).filter((x) => !x.wait).length + 1;
   E.querySelector('.steg').textContent = t('Steg {a} av {b}', 'Step {a} of {b}', { a: ix, b: nSteps });

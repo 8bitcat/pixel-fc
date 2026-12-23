@@ -20,7 +20,7 @@ const IK = {
   },
   // lånet: två pilar åt var sitt håll (en spelare ut, och tillbaka)
   lan(M) {
-    const PAL = A().PAL, g = M.mat([0xb4e070, 0x74b848, 0x4c8a36, 0x386c2e]), o = M.mat(PAL.gul);
+    const PAL = A().PAL, g = M.mat([0xd2ec78, 0x78be4a, 0x3f8e48, 0x27604a]), o = M.mat(PAL.gul);
     M.rect(1, 3, 9, 3, g); M.spann(0, 0, [[1, 10, 10], [2, 10, 11], [3, 10, 12], [4, 10, 13], [5, 10, 12], [6, 10, 11], [7, 10, 10]], g);
     M.rect(6, 10, 9, 3, o); M.spann(0, 0, [[8, 5, 5], [9, 4, 5], [10, 3, 5], [11, 2, 5], [12, 3, 5], [13, 4, 5], [14, 5, 5]], o);
   },

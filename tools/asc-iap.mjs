@@ -1,3 +1,4 @@
+try { await import('file:///C:/GamesProjects/_lock/asc-vakt.mjs'); } catch { /* gemensam spärr för Apples timkvot, se APPSTORE-AUTOMATION.md */ }
 // Pixel FC:s köp i App Store Connect (kopierad från dromgarden-app/tools 2026-12-19)
 // Förlagan: Farm Dreams köp i App Store Connect via App Store Connect API – kopierad från cafe-tycoon/app/tools/asc-iap.mjs.
 // Priser i USD med USA som basland (Apple räknar om övriga länder). Alla länder utom Kina. Spelets sida: src/kop.js

@@ -20,7 +20,7 @@ function ramp(c){
   const r = (c >> 16) & 255, g = (c >> 8) & 255, b = c & 255, lum = (r * 3 + g * 6 + b) / 10;
   if(lum > 232 && Math.max(r, g, b) - Math.min(r, g, b) < 28) c = mix(c, CREAM, 0.75);     // vitt blir gräddvitt
   if(lum < 40) c = mix(c, 0x3c3242, 0.75);                                                 // svart blir varm svart
-  return [mix(c, 0xfff4dc, lum > 190 ? 0.5 : 0.34), c, mix(mul(c, 0.76), 0x4a2a4e, 0.16), mix(mul(c, 0.55), 0x2a1c1e, 0.3)];
+  return [mix(c, 0xfff2b8, lum > 190 ? 0.5 : 0.34), c, mix(mul(c, 0.78), 0x4a2a6e, 0.2), mix(mul(c, 0.56), 0x2a1c3a, 0.34)];
 }
 
 // ---------- materialbuffert ----------
@@ -47,7 +47,10 @@ function Mat(w, h){
     // ritar bufferten i en ARK.Pix med ljus och skugga
     pix(P, ox = 0, oy = 0){ const e = (x, y) => M.get(x, y) === 0;
       for(let y = 0; y < h; y++) for(let x = 0; x < w; x++){ const id = m[y * w + x]; if(!id) continue; const mt = mats[id]; let ton = t[y * w + x];
-        if(ton < 0){ if(mt.flat) ton = 1; else { const l = e(x - 1, y) || e(x, y - 1), s = e(x + 1, y) || e(x, y + 1); ton = l && !s ? 0 : s && !l ? 2 : 1; } }
+        if(ton < 0){ if(mt.flat) ton = 1; else { const l = e(x - 1, y) || e(x, y - 1), s = e(x + 1, y) || e(x, y + 1); ton = l && !s ? 0 : s && !l ? 2 : 1;
+          // breda ytor får en mellanton innanför ljuskanten och en innanför skuggkanten (fem toner i stället för tre)
+          if(!l && !s){ const l2 = e(x - 2, y) || e(x, y - 2), s2 = e(x + 2, y) || e(x, y + 2);
+            if(l2 !== s2){ P.px(ox + x, oy + y, l2 ? mix(mt.r[1], mt.r[0], 0.34) : mix(mt.r[1], mt.r[2], 0.45)); continue; } } } }
         P.px(ox + x, oy + y, mt.r[Math.min(ton, mt.r.length - 1)]); } },
     canvas(kontur = true){ const P = A.Pix(w, h); M.pix(P); if(kontur) P.kontur(); return P.canvas(); }
   };
@@ -59,8 +62,10 @@ function lager(w, h, ...delar){ const c = Object.assign(document.createElement('
 PFA._ = { Mat, ramp, memo, lager, CREAM, SKUGGA };
 
 // ---------- färger ----------
-const HAR = [[0x6a5c70, 0x3c3242, 0x241c2a], [0x7c5236, 0x5a3820, 0x3a2212], [0xc09060, 0x8e5e36, 0x5e3a20], [0xffe9a0, 0xf2c860, 0xc89438], [0xffb85c, 0xe8822e, 0xb4541e], [0xf2f0ec, 0xcfccd4, 0xa09cac]];
-const BOOT = [0x6e585c, 0x43302f, 0x2a1c1e], GLOVE = [0xfff8ec, 0xf0e4cc, 0xd0bc9c];
+const HAR = [[0x6e6484, 0x40344c, 0x281e34, 0x1c1428], [0x96603c, 0x643c28, 0x422424, 0x2c181c], [0xd09a5c, 0x986038, 0x68402e, 0x482a26], [0xfff0a0, 0xf6cc58, 0xcc8e3a, 0x98602c], [0xffc05c, 0xec8432, 0xb84e2c, 0x80322c], [0xfaf6f0, 0xd4d0dc, 0xa29eb8, 0x767092]];
+// fotbollsskorna: svarta, vita, röda, gula eller blå (efter spelarens utseende, så att samma spelare alltid har samma par)
+const SKOR = [[0x74627a, 0x463650, 0x2c2034, 0x1e1626], [0xfffaee, 0xe8dcd0, 0xb0a4b0, 0x80748a], [0xffa488, 0xe05046, 0xa82e42, 0x6e2038], [0x74627a, 0x463650, 0x2c2034, 0x1e1626], [0xfff4a4, 0xf4c844, 0xc88430, 0x8e5230], [0xa8e0f8, 0x4c98dc, 0x3464ac, 0x283f78]];
+const BOOT = [0x74627a, 0x463650, 0x2c2034, 0x1e1626], GLOVE = [0xfff8ec, 0xf0e4cc, 0xd0bc9c];
 const ANIM = { idle: 2, run: 4, kick: 3, cheer: 4, sad: 2, dive: 3, fall: 2, shout: 2, hold: 1, throw: 2, flyg: 4, sitt: 2, slide: 2, kort: 1, klapp: 2 };
 PFA.ANIM = ANIM;
 
@@ -68,10 +73,11 @@ function material(M, kit, look, o){
   const sk = PAL.hud[look.skin | 0] || PAL.hud[0], hr = HAR[look.hairCol | 0] || HAR[0], m = {};
   m.sk = M.mat(sk); m.hr = M.mat(hr);
   m.sh = M.mat(ramp(kit.shirt)); m.sh2 = M.mat(ramp(kit.shirt2 == null ? kit.shirt : kit.shirt2));
-  m.st = M.mat(ramp(kit.shorts)); m.so = M.mat(ramp(kit.socks)); m.bo = M.mat(BOOT); m.gl = M.mat(GLOVE);
+  m.st = M.mat(ramp(kit.shorts)); m.so = M.mat(ramp(kit.socks)); m.bo = M.mat(o.tranare || o.dom ? BOOT : SKOR[((look.hair | 0) * 3 + (look.hairCol | 0) * 5 + (look.skin | 0)) % SKOR.length]);
+  m.trim = M.mat(ramp(kit.shirt2 == null ? CREAM : kit.shirt2)); m.tomt = !o.tranare && !o.dom; m.gl = M.mat(GLOVE);
   m.eye = M.mat(0x2a1a26); m.blush = M.mat(mix(sk[1], 0xf08070, 0.5)); m.mouth = M.mat(mix(sk[2], 0x8c2636, 0.45)); m.open = M.mat(0x8c2636);
   m.vit = M.mat(CREAM); m.band = M.mat(PAL.rod[1]); m.keps = M.mat(ramp(o.keps || 0xc23e3a));
-  m.leg = o.tranare ? { skin: m.st, sock: m.st, boot: m.bo } : { skin: m.sk, sock: m.so, boot: m.bo };
+  m.leg = o.tranare ? { skin: m.st, sock: m.st, boot: m.bo } : { skin: m.sk, sock: m.so, boot: m.bo, trim: o.dom ? null : m.trim };
   m.hand = o.keeper ? m.gl : m.sk; m.slv = o.keeper || o.tranare ? 1 : 0.45;
   return m;
 }
@@ -132,6 +138,8 @@ function huvud(M, m, look, v, ox, oy, face, o){
   const st = Math.max(0, Math.min(7, look.hair | 0)), px = (c, r, id, t) => M.px(ox + c, oy + r, id, t);
   // skalle och ansikte
   M.spann(ox, oy, v === 's' ? [[0, 1, 6], [1, 0, 7], [2, 0, 7], [3, 0, 7], [4, 0, 7], [5, 0, 7], [6, 0, 7], [7, 2, 6]] : [[0, 1, 6], [1, 0, 7], [2, 0, 7], [3, 0, 7], [4, 0, 7], [5, 0, 7], [6, 0, 7], [7, 1, 6]], m.sk);
+  // käken och högra kinden i skugga
+  if(v !== 'b'){ for(let c = v === 's' ? 2 : 1; c <= 6; c++) px(c, 7, m.sk, 2); px(7, 5, m.sk, 2); px(7, 4, m.sk, v === 's' ? 1 : 2); }
   if(v === 'f'){
     if(face === 'sad'){ px(2, 5, m.eye); px(5, 5, m.eye); px(1, 4, m.sk, 2); px(6, 4, m.sk, 2); }
     else if(face === 'glad'){ px(2, 4, m.eye); px(5, 4, m.eye); px(1, 5, m.eye); px(3, 5, m.eye); px(4, 5, m.eye); px(6, 5, m.eye); px(1, 5, m.sk); px(3, 5, m.sk); px(4, 5, m.sk); px(6, 5, m.sk); px(2, 5, m.sk, 2); px(5, 5, m.sk, 2); }
@@ -156,6 +164,11 @@ function huvud(M, m, look, v, ox, oy, face, o){
   }
   const H = (v === 'f' ? HF : v === 'b' ? HB : HS)[st];
   M.spann(ox, oy, H, m.hr, st === 1 ? 2 : undefined);
+  // håret i lockar av ljus: ett blankt band uppe till vänster, skugga i nacken och på högersidan
+  if(st !== 1) for(const [r, a, b] of H) for(let c = a; c <= b; c++){ const hog = v === 's' ? 7 : 6;
+    px(c, r, m.hr, r >= 5 ? 3 : r >= 3 || c >= hog ? 2 : (r === 1 && c >= 1 && c <= 4) || (r === 0 && c >= 2 && c <= 3) || (r === 2 && c === 1) ? 0 : 1); }
+  // hårfästets skugga i pannan
+  if(v === 'f' && st !== 6) for(let c = 1; c <= 6; c++) for(let r = 5; r >= 1; r--) if(M.get(ox + c, oy + r) === m.sk && M.get(ox + c, oy + r - 1) === m.hr){ px(c, r, m.sk, 2); break; }
   if(st === 6){ px(2, 0, m.sk, 0); px(3, 0, m.sk, 0); px(1, 1, m.sk, 0); }                                   // flintens blänk
   if(st === 2 || st === 7){ for(const [c, r] of [[2, 0], [5, 1], [1, 2], [6, 0], [3, 1]]) if(M.get(ox + c, oy + r) === m.hr) px(c, r, m.hr, (c + r) & 1 ? 0 : 2); }   // lockar
   if(st === 5 && v === 'b'){ px(3, 0, m.hr, 2); px(3, 1, m.hr, 2); px(3, 2, m.hr, 2); }
@@ -168,7 +181,7 @@ function huvud(M, m, look, v, ox, oy, face, o){
 function ben(M, hx, hy, fx, fy, lm, toe, ton){
   if(fy < hy) hy = fy;
   const dx = fx - hx, dy = fy - hy, n = Math.max(Math.abs(dx), Math.abs(dy)) || 1, hor = Math.abs(dx) > Math.abs(dy);
-  for(let i = 0; i <= n; i++){ const x = Math.round(hx + dx * i / n), y = Math.round(hy + dy * i / n), e = n - i, id = e === 0 ? lm.boot : e <= 2 ? lm.sock : lm.skin;
+  for(let i = 0; i <= n; i++){ const x = Math.round(hx + dx * i / n), y = Math.round(hy + dy * i / n), e = n - i, id = e === 0 ? lm.boot : e === 2 && lm.trim ? lm.trim : e <= 2 ? lm.sock : lm.skin;
     if(hor) M.rect(x, y - 1, 1, 2, id, ton); else M.rect(x, y, 2, 1, id, ton); }
   if(hor){ M.rect(fx, fy - 1, 2, 2, lm.boot, ton); M.px(fx + 1, fy - 2, lm.boot, ton); }
   else if(toe) M.px(fx + (toe > 0 ? 2 : -1), fy, lm.boot, ton);
@@ -245,8 +258,12 @@ function byggFram(M, m, o, p, back){
   for(const i of [0, 1]){ const L = p.legs[i], hx = i ? 9 : 5, fy = 20 - (L.lift || 0) + p.jy, fx = hx + (L.dx || 0);
     ben(M, hx, Math.min(17 + U, fy), fx, fy, m.leg, 0);
     if(L.big){ M.rect(fx - (i ? 0 : 1), fy, 3, 1, m.bo); M.rect(fx, fy - 1, 2, 1, m.bo); } }
-  M.rect(5, 15 + U, 6, 2, m.st);
-  for(let j = 0; j < 5; j++) for(let i = 0; i < 6; i++) M.px(5 + i, 10 + U + j, monster(pat, back ? 5 - i : i, j, 6) ? m.sh2 : m.sh);
+  // byxorna: ljus vänsterkant, skugga mellan benen och en rand i sidan
+  M.rect(5, 15 + U, 6, 2, m.st, 1); M.rect(5, 15 + U, 1, 2, m.st, 0); M.rect(9, 15 + U, 2, 2, m.st, 2); M.px(7, 16 + U, m.st, 2); M.px(8, 16 + U, m.st, 3);
+  if(m.tomt) M.rect(10, 15 + U, 1, 2, m.trim, 2);
+  for(let j = 0; j < 5; j++) for(let i = 0; i < 6; i++) M.px(5 + i, 10 + U + j, monster(pat, back ? 5 - i : i, j, 6) ? m.sh2 : m.sh, i === 5 || j === 4 ? 2 : i === 0 && j < 4 ? 0 : 1);
+  // numret på ryggen
+  if(back && m.tomt && (!pat || pat === 'plain' || pat === 'axlar' || pat === 'band')){ M.rect(7, 11 + U, 2, 1, m.trim, 1); M.rect(8, 12 + U, 1, 2, m.trim, 1); }
   if(!back && !o.tranare){ M.px(7, 10 + U, m.sk, 2); M.px(8, 10 + U, m.sk, 2); }
   const armar = () => { for(const i of [0, 1]){ const sx = i ? 11 : 3, ms = pat === 'halves' && (i === 1) !== !!back ? m.sh2 : m.sh;
     arm(M, sx, 10 + U, sx + a[i][0], 13 + U + a[i][1], ms, m.sk, m.hand, m.slv); } };
@@ -261,8 +278,8 @@ function byggSida(M, m, o, p){
     else { const fy = 20 - (L.lift || 0) + p.jy; ben(M, 7, Math.min(hip, fy), 7 + (L.dx || 0), fy, m.leg, 1, ton); } };
   arm(M, 7, 10 + U, 7 + a[1][0], 13 + U + a[1][1], m.sh, m.sk, m.hand, m.slv, 2);
   etc(1, 2); etc(0);
-  M.rect(6, 15 + U, 5, 2, m.st);
-  for(let j = 0; j < 5; j++) for(let i = 0; i < 5; i++) M.px(6 + i, 10 + U + j, monster(pat, i, j, 5) ? m.sh2 : m.sh);
+  M.rect(6, 15 + U, 5, 2, m.st, 1); M.rect(6, 15 + U, 1, 2, m.st, 2); M.rect(10, 15 + U, 1, 2, m.st, 0); if(m.tomt) M.rect(8, 15 + U, 1, 2, m.trim, 1);
+  for(let j = 0; j < 5; j++) for(let i = 0; i < 5; i++) M.px(6 + i, 10 + U + j, monster(pat, i, j, 5) ? m.sh2 : m.sh, i === 0 || j === 4 ? 2 : i === 4 ? 0 : 1);
   arm(M, 7, 10 + U, 7 + a[0][0], 13 + U + a[0][1], m.sh, m.sk, m.hand, m.slv);
   huvud(M, m, o.look, 's', 4 + p.lean + p.hx, 2 + U + p.hy, p.face, o);
 }
@@ -286,7 +303,7 @@ PFA.spelare = (kit, look, anim = 'idle', dir = 0, frame = 0, keeper = false) => 
 
 const DOMKIT = { shirt: 0x3c3242, shirt2: 0xf6d050, shorts: 0x3c3242, socks: 0x3c3242, pattern: 'domare' }, DOMLOOK = { skin: 2, hair: 1, hairCol: 0, beard: 0 };
 PFA.domare = (anim = 'idle', dir = 0, frame = 0) => { if(!ANIM[anim] || !['idle', 'run', 'kort'].includes(anim)) anim = 'idle'; const n = ANIM[anim]; frame = ((frame | 0) % n + n) % n;
-  return memo('dom|' + anim + '|' + (dir | 0) + '|' + frame, () => figur({ kit: DOMKIT, look: DOMLOOK, anim, dir, frame })); };
+  return memo('dom|' + anim + '|' + (dir | 0) + '|' + frame, () => figur({ kit: DOMKIT, look: DOMLOOK, anim, dir, frame, dom: true })); };
 const TRKIT = { shirt: 0x3d6cb8, shirt2: 0xfff8ec, shorts: 0x4e5a74, socks: 0x4e5a74, pattern: 'jacka' }, TRLOOK = { skin: 0, hair: 0, hairCol: 5, beard: 1 };
 PFA.tranare = (anim = 'idle', frame = 0) => { if(!['cheer', 'shout', 'klapp', 'idle'].includes(anim)) anim = 'idle'; const n = ANIM[anim]; frame = ((frame | 0) % n + n) % n;
   return memo('tr|' + anim + '|' + frame, () => figur({ kit: TRKIT, look: TRLOOK, anim, dir: 0, frame, tranare: true, keps: 0xc23e3a })); };
@@ -321,18 +338,23 @@ PFA.portratt = (kit, look) => { kit = kit || STDKIT; look = look || STDLOOK; ret
   // axlar i tröjan
   for(let y = 13; y < 16; y++){ const x0 = y === 13 ? 2 : 1, x1 = y === 13 ? 13 : 14; for(let x = x0; x <= x1; x++) M.px(x, y, monster(kit.pattern === 'stripes' ? 'stripes' : kit.pattern, kit.pattern === 'stripes' ? (x >> 1) : x - 1, kit.pattern === 'sash' ? y - 13 + 5 : y - 13, 14) ? m.sh2 : m.sh); }
   if(kit.pattern === 'hoops') for(let x = 1; x <= 14; x++) M.px(x, 14, m.sh2);
-  M.rect(6, 13, 4, 1, m.sk, 2); M.px(7, 14, m.sk, 2); M.px(8, 14, m.sk, 2);
-  // huvud
-  M.spann(0, 0, [[3, 4, 11], [4, 3, 12], [5, 3, 12], [6, 3, 12], [7, 3, 12], [8, 3, 12], [9, 3, 12], [10, 3, 12], [11, 3, 12], [12, 4, 11]], m.sk);
-  M.px(2, 8, m.sk); M.px(2, 9, m.sk, 2); M.px(13, 8, m.sk); M.px(13, 9, m.sk, 2);                    // öron
-  M.rect(5, 8, 2, 2, m.eye); M.rect(9, 8, 2, 2, m.eye); M.px(5, 8, m.vit); M.px(9, 8, m.vit);       // ögon med glimt
-  M.px(4, 10, m.blush); M.px(11, 10, m.blush); M.px(8, 10, m.sk, 2);
-  M.px(7, 11, m.mouth); M.px(8, 11, m.mouth);
-  if(look.beard){ M.spann(0, 0, [[12, 4, 11], [11, 3, 5], [11, 10, 12], [10, 3, 3], [10, 12, 12], [11, 6, 6], [11, 9, 9]], m.hr, 2); }
-  M.spann(0, 0, PH[st], m.hr, st === 1 ? 2 : undefined);
+  M.rect(5, 13, 6, 1, m.trim, 1); M.rect(6, 13, 4, 1, m.sk, 3); M.px(7, 14, m.sk, 2); M.px(8, 14, m.sk, 2); M.px(6, 14, m.trim, 1); M.px(9, 14, m.trim, 2);   // krage och hals
+  // huvudet: ljus panna och vänsterkind, skugga på högersidan, under håret och under hakan
+  M.spann(0, 0, [[3, 4, 11], [4, 3, 12], [5, 3, 12], [6, 3, 12], [7, 3, 12], [8, 3, 12], [9, 3, 12], [10, 3, 12], [11, 3, 12], [12, 4, 11]], m.sk, 1);
+  for(let y = 4; y <= 11; y++){ M.px(12, y, m.sk, 2); if(y >= 8) M.px(3, y, m.sk, 0); } M.rect(5, 12, 7, 1, m.sk, 2); M.px(11, 11, m.sk, 2); M.px(4, 9, m.sk, 0);
+  M.px(2, 8, m.sk, 0); M.px(2, 9, m.sk, 1); M.px(13, 8, m.sk, 1); M.px(13, 9, m.sk, 2);               // öron
+  const st6 = st === 6 || st === 1;
+  if(!st6) for(let x = 5; x <= 10; x++) M.px(x, 7, m.sk, 2);                                          // hårets skugga i pannan
+  M.rect(5, 7, 2, 1, m.hr, 2); M.rect(9, 7, 2, 1, m.hr, 2);                                           // ögonbryn
+  M.rect(5, 8, 2, 2, m.eye); M.rect(9, 8, 2, 2, m.eye); M.px(5, 8, m.vit); M.px(9, 8, m.vit);         // ögon med glimt
+  M.rect(3, 10, 2, 1, m.blush); M.rect(11, 10, 1, 1, m.blush); M.px(7, 9, m.sk, 0); M.px(8, 10, m.sk, 2); M.px(7, 10, m.sk, 0);   // kinder och näsa
+  M.px(6, 11, m.mouth); M.px(7, 11, m.mouth); M.px(8, 11, m.mouth);
+  if(look.beard){ M.spann(0, 0, [[12, 4, 11], [11, 3, 5], [11, 10, 12], [10, 3, 3], [10, 12, 12]], m.hr, 2); M.spann(0, 0, [[12, 9, 11], [11, 12, 12]], m.hr, 3); M.px(5, 10, m.hr, 1); M.px(9, 11, m.hr, 2); }
+  // håret: blankt band uppe till vänster, skugga till höger och längst ner
+  for(const [y, a, b2] of PH[st]) for(let x = a; x <= b2; x++) M.px(x, y, m.hr, st === 1 ? 2 : y >= 9 ? 3 : x >= 12 || y >= 7 ? 2 : (y === 3 && x >= 4 && x <= 8) || (y === 4 && x >= 3 && x <= 5) || (y === 2 && x >= 5 && x <= 7) ? 0 : y === 5 && x > 4 ? 2 : 1);
   if(st === 6){ M.px(5, 4, m.sk, 0); M.px(6, 4, m.sk, 0); M.px(4, 5, m.sk, 0); }
-  if(st === 2 || st === 7) for(const [x, y] of [[5, 2], [9, 3], [3, 4], [11, 2], [7, 4], [12, 5], [4, 6]]) if(M.get(x, y) === m.hr) M.px(x, y, m.hr, (x + y) & 1 ? 0 : 2);
+  if(st === 2 || st === 7) for(const [x, y] of [[5, 2], [9, 3], [3, 4], [11, 2], [7, 4], [12, 5], [4, 6], [10, 5], [2, 5]]) if(M.get(x, y) === m.hr) M.px(x, y, m.hr, (x + y) & 1 ? 0 : 3);
   if(st === 3){ M.px(12, 3, m.band); M.px(13, 3, m.band); }
-  if(st === 5){ M.px(7, 2, m.hr, 2); M.px(7, 3, m.hr, 2); }
+  if(st === 5){ M.px(7, 2, m.hr, 3); M.px(7, 3, m.hr, 3); M.px(7, 4, m.hr, 2); }
   return M.canvas(); }); };
 })();

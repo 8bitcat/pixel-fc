@@ -15,7 +15,7 @@ async function playwright(){
   catch(e){ for(const p of ['C:/GamesProjects/toy-tycoon/node_modules/playwright/index.mjs', 'D:/GamesProjects/toy-tycoon/node_modules/playwright/index.mjs']) if(fs.existsSync(p)) return await import(pathToFileURL(p).href); throw e; }
 }
 const { chromium } = await playwright();
-async function starta(){ const args = ['--disable-gpu']; try{ return await chromium.launch({ channel: 'msedge', args }); } catch(e){ return await chromium.launch({ args }); } }
+async function starta(){ const args = ['--use-angle=d3d11', '--enable-gpu', '--ignore-gpu-blocklist']; try{ return await chromium.launch({ channel: 'msedge', args }); } catch(e){ return await chromium.launch({ args }); } }
 
 fs.mkdirSync(UT, { recursive: true });
 const browser = await starta();

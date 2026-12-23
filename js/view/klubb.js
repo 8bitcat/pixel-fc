@@ -42,7 +42,10 @@ export const SLOTS = {
 };
 const NYA = ['vip', 'museum', 'skarm', 'hotell'];
 // raden med de nya byggnaderna syns när klubben spelar i Riksettan eller högre, eller när något redan är byggt
-const visaNy = (S, k) => !!S && ((S.buildings[k] | 0) > 0 || (S.div | 0) <= 1);
+const visaNy = (S, k) => !!S && ((S.buildings[k] | 0) > 0 || (S.div | 0) <= 2);
+// gångarna mellan husen: från klubbhuset ner till vägen, längs den främre raden och bakom läktaren till den bakre
+const STIGAR = [{ x0: 107, y0: 332, x1: 107, y1: 460, r: 9 }, { x0: 30, y0: 330, x1: 184, y1: 330, r: 6 }, { x0: 30, y0: 322, x1: 30, y1: 330, r: 5 }, { x0: 184, y0: 322, x1: 184, y1: 330, r: 5 },
+  { x0: 20, y0: 116, x1: 194, y1: 116, r: 5 }, { x0: 16, y0: 116, x1: 8, y1: 172, r: 4 }, { x0: 198, y0: 116, x1: 206, y1: 172, r: 4 }, { x0: 8, y0: 262, x1: 30, y1: 326, r: 4 }, { x0: 206, y0: 262, x1: 184, y1: 326, r: 4 }];
 const krockar = (x, y, w, h, s) => x < s.x + s.w && x + w > s.x && y < s.y + s.h && y + h > s.y;
 const NATUR_MATT = { trad: [32, 40], buske: [16, 14], staket: [16, 12] };
 const LJUS = [[26, 150], [188, 150], [26, 246], [188, 246]];
@@ -188,9 +191,8 @@ export function makeClubView() {
     ctx.setTransform(k, 0, 0, k, -cx * k, -cy * k);
     // gräset i rutor om 64 (arenatemat p9: snö eller höstgräs; samma rutor med andra toner)
     const tema = valtTema();
-    for (let y = -64; y < WH + 64; y += 64) for (let x = -64; x < WW + 64; x += 64) { const sd = (x / 64 + y / 64) & 3; ctx.drawImage(temaBild(c('mark' + sd, () => art('mark', 64, 64, sd)), tema, 'mark'), x, y); }
-    // stigen från nederkanten till klubbhuset
-    ctx.drawImage(c('stig', () => art('stig', 20, 70)), 97, 330);
+    const b0 = V.shown || S.buildings, gang = Math.min(5, b0.klubbhus | 0);
+    ctx.drawImage(temaBild(c('omr' + gang, () => art('omrade', -72, -40, WW + 144, WH + 80, STIGAR, gang)), tema, 'mark'), -72, -40);
     const b = V.shown || S.buildings;
     const draw = (key, slot, lvl, typ) => {
       const B = V.bygg.find((x) => x.typ === typ);
@@ -242,7 +244,7 @@ export function makeClubView() {
     for (const d of V.dust) { const r = Math.max(1, Math.round(d.r * (1 - d.t / d.liv) + 0.4)); ctx.drawImage(damm(r), Math.round(d.x) - r, Math.round(d.y) - r); }
     // mynt i luften
     // kvällsmatch: hela ängen i kvällsljus (mynten ovanpå), sedan snö eller löv över skärmen
-    if (tema === 'kvall') kvallSlojja(ctx, cx - 2, cy - 2, vw + 4, vh + 4, null);
+    if (tema === 'kvall') { const kp = c('kartplan' + pitchLvl(S), () => art('kartplan', pitchLvl(S))); kvallSlojja(ctx, cx - 2, cy - 2, vw + 4, vh + 4, { x: SLOTS.plan.x + 1, y: SLOTS.plan.y + 1, w: kp.width - 2, h: kp.height - 2 }); }
     for (const f of V.coins) { if (f.t < 0) continue; ctx.drawImage(mynt(Math.floor(V.t * 12 + f.f)), Math.round(f.x) - 5, Math.round(f.y) - 5); }
     ctx.setTransform(k, 0, 0, k, 0, 0);
     partiklar(ctx, tema, V.t, vw, vh);

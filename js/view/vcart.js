@@ -8,7 +8,7 @@ let cache = null;
 
 function toner() {
   const PAL = A().PAL;
-  return { GU: PAL.gul, BL: PAL.vatten, GR: [0xb4e070, 0x74b848, 0x4c8a36, 0x386c2e], MA: [0x7ad0a0, 0x3e9a6a, 0x2a7050, 0x1e4c3a] };
+  return { GU: PAL.gul, BL: PAL.vatten, GR: [0xd2ec78, 0x78be4a, 0x3f8e48, 0x27604a], MA: [0x7ad0a0, 0x3e9a6a, 0x2a7050, 0x1e4c3a] };
 }
 // ikonen 16 × 16: klot 6 × 6 överst, två armar, smal fot, grönt band och sockel
 function ikon(M) {

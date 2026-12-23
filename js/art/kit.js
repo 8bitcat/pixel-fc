@@ -22,21 +22,22 @@
   // Rita gärna med egna färger, men håll dig nära de här rampernas ton och kontrast.
   const PAL = {
     kontur: 0x2a1c1e,                                         // den mörkaste linjen (sel-out blandar mot den)
-    gras:   [0xa8d65a, 0x86c04a, 0x67a63e, 0x4c8a36, 0x386c2e],
-    jord:   [0xd8a868, 0xb98450, 0x96643c, 0x74482c, 0x52301e],
-    sand:   [0xf2dca0, 0xe2c27e, 0xc8a062, 0xa07c48],
-    tra:    [0xe8b878, 0xc98e52, 0xa46a3a, 0x7c4a2a, 0x56321e],
-    tak:    [0xe8705a, 0xc8503e, 0xa03a32, 0x762a2a],          // rött tegel
-    skiffer:[0x8cb0c0, 0x6a8ea4, 0x4e6e86, 0x364e68],
-    sten:   [0xd8d0c0, 0xb0a898, 0x8a8278, 0x645e58, 0x443e3c],
-    vatten: [0xa8e4f0, 0x6cc4e4, 0x3e9ad0, 0x2a70b0, 0x1e4c84],
-    vitt:   [0xfff8ec, 0xf0e4cc, 0xd8c8ac],
-    gul:    [0xfff0a0, 0xf6d050, 0xd8a030, 0xa87020],
-    rod:    [0xff9a84, 0xe8604c, 0xc23e3a, 0x8c2636],
-    bla:    [0xb8d8ff, 0x5a90dc, 0x3d6cb8, 0x284a88],
-    lila:   [0xe0b8f0, 0xa874d0, 0x7a4ca8, 0x52307c],
-    papper: [0xfff4dc, 0xf2e0b8, 0xe0c890, 0xc8a468, 0x9c7a48],
-    hud:    [[0xffe0c0, 0xf4c098, 0xd8986e], [0xffe8d8, 0xf6d2c0, 0xdaa898], [0xf0b880, 0xd8945c, 0xb0703c], [0xc88a5c, 0xa86a40, 0x804c2c], [0x8c5a3c, 0x6c4028, 0x4c2c1c]]
+    // omritningen 23 dec 2026: ljuset drar åt gult och skuggan åt blåviolett i varje ramp
+    gras:   [0xb0da5c, 0x84be4a, 0x60a444, 0x43873e, 0x2e6440],
+    jord:   [0xe0b070, 0xbe8a52, 0x986242, 0x70463a, 0x4c2e2e],
+    sand:   [0xf8e6ac, 0xe8c882, 0xcaa066, 0x9c7650],
+    tra:    [0xf2c484, 0xd29652, 0xa86a3e, 0x7a4634, 0x502e2c],
+    tak:    [0xf68a62, 0xd45a40, 0xa43a40, 0x70283a],          // rött tegel
+    skiffer:[0xa4ced6, 0x6e9cb6, 0x4c7096, 0x364a72],
+    sten:   [0xe8decA, 0xbeb09e, 0x908688, 0x645c6a, 0x423c4c],
+    vatten: [0xb4eef0, 0x6ccae8, 0x3c9cd8, 0x2c6cb4, 0x24488a],
+    vitt:   [0xfffaee, 0xf0e6d2, 0xd0c2b8],
+    gul:    [0xfff4a4, 0xfad24a, 0xe09c32, 0xa4622c],
+    rod:    [0xffa488, 0xec5e4a, 0xc03844, 0x82263e],
+    bla:    [0xb8e2ff, 0x5a96e4, 0x3c68bc, 0x2a4486],
+    lila:   [0xe6bcf4, 0xac74d6, 0x7848ac, 0x4c3080],
+    papper: [0xfff8e2, 0xf6e6c2, 0xe6ce9c, 0xcca670, 0x98704e],
+    hud:    [[0xffe8c8, 0xf8c69c, 0xd88e72], [0xfff0de, 0xfad6c2, 0xdca094], [0xf8c488, 0xdc9860, 0xac6a48], [0xd2946a, 0xac6a44, 0x7c4636], [0x9a664a, 0x704434, 0x4a2a2c]]
   };
 
   // ---------- pixelbuffert ----------
@@ -65,7 +66,9 @@
             const xx = x + dx, yy = y + dy;
             if(xx < x0 || yy < y0 || xx >= x0 + rw || yy >= y0 + rh) continue;
             const j = yy * w + xx; if(src[j] < 0 || sa[j] < 0.99) continue;
-            d[y * w + x] = mix(mul(src[j], 0.42), PAL.kontur, 0.4); a[y * w + x] = 1; break;
+            // konturen följer ljuset: varmare och ljusare på ovan- och vänsterkanten, mörk på under- och högerkanten
+            const ljus = dy === 1 || (dx === 1 && dy === 0);
+            d[y * w + x] = ljus ? mix(mul(src[j], 0.5), PAL.kontur, 0.28) : mix(mul(src[j], 0.34), PAL.kontur, 0.52); a[y * w + x] = 1; break;
           }
         }
       },
