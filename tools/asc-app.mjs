@@ -1,3 +1,4 @@
+try { await import('file:///C:/GamesProjects/_lock/asc-vakt.mjs'); } catch { /* gemensam spärr för Apples timkvot, se APPSTORE-AUTOMATION.md */ }
 // Pixel FC: Soccer Club Tycoon i App Store Connect (kopierad från dromgarden-app/tools 2026-12-19)
 // Farm Dreams-förlagan via App Store Connect API (nyckeln "Codemagic", App Manager).
 // Kopierad från eat-a-brainrot/app/tools/asc-app.mjs 2026-12-13 och anpassad: repots rot är appen, texterna för alla
