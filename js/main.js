@@ -167,7 +167,12 @@ function frame(now) {
     hudT -= dt;
     if (hudT <= 0) { hudT = 0.5; G0.tick(G.S); UI.refresh(G); }
     G.club.hud();            // kassans uppräkning när mynten landar, tipset om byggnaderna (view/klubbhud.js)
-  } else { ctx.fillStyle = '#386c2e'; ctx.fillRect(0, 0, cw, ch); }
+  } else {
+    // ingen klubb än: ängen med träd i kanterna
+    const w = Math.ceil(cw / K), h = Math.ceil(ch / K); ctx.imageSmoothingEnabled = false;
+    ctx.drawImage(window.PFA.omrade(0, 0, w, h), 0, 0, w * K, h * K);
+    [[-8, 6, 0], [22, -6, 4], [w - 26, 2, 5], [w - 52, -10, 1], [w / 2 - 16, -4, 9], [-14, h - 48, 8], [w - 22, h - 46, 2]].forEach(([x, y, s]) => ctx.drawImage(window.PFA.natur('trad', s), Math.round(x) * K, Math.round(y) * K, 32 * K, 40 * K));
+  }
   requestAnimationFrame(frame);
 }
 

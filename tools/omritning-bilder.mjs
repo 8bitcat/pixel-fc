@@ -15,7 +15,7 @@ const niva = (n, div, extra = {}) => { const S = structuredClone(stor); for (con
 const fel = [];
 const vila = (p, ms) => p.waitForTimeout(ms);
 async function sida(S, extra = {}) {
-  const ctx = await br.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, locale: 'en-US', bypassCSP: true });
+  const ctx = await br.newContext({ viewport: { width: +(process.env.VW || 390), height: +(process.env.VH || 844) }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, locale: 'en-US', bypassCSP: true });
   const page = await ctx.newPage(); page.setDefaultTimeout(9000);
   page.on('requestfailed', (r) => process.env.DBG && console.log('RF', r.url(), r.failure()?.errorText)); page.on('pageerror', (e) => fel.push(e.message)); page.on('console', (m) => { if (m.type() === 'error' && !/ERR_FAILED|Failed to load/.test(m.text())) fel.push(m.text()); });
   await page.route((u) => /^http/.test(u.protocol) && u.port !== String(PORT), (r) => r.abort());
@@ -29,7 +29,7 @@ async function sida(S, extra = {}) {
     localStorage.setItem('pixelfc.ogonblick.hjalp', JSON.stringify({ skott: 9, keeper: 9 }));
     for (const [k, v] of Object.entries(extra)) localStorage.setItem(k, v);
   }, [S, extra]);
-  await page.goto(`http://127.0.0.1:${PORT}/index.html?sprak=en&testkop=1`);
+  await page.goto(`http://127.0.0.1:${PORT}/index.html?sprak=${process.env.SPRAK || 'en'}&testkop=1`);
   if (S) { await page.waitForFunction(() => window.__pfc?.ready); await vila(page, 700);
     for (let i = 0; i < 3 && (await page.$('#ark.oppen, #ruta.oppen')); i++) { await page.evaluate(() => (document.querySelector('#ark.oppen .stang') || document.querySelector('#ruta.oppen [data-r=stang]'))?.click()); await vila(page, 350); } }
   else await page.waitForSelector('#klubbnamn');
@@ -51,7 +51,7 @@ const SCENER = {
   async liten() { const p = await sida(ny); await snap(p, 'klubb-0'); },
   async niva() { for (const n of [2, 4]) { const p = await sida(niva(n)); await snap(p, 'klubb-' + n); await p.context().close(); } },
   async topp() { const p = await sida(stor); await snap(p, 'klubb-topp'); await p.touchscreen.tap(195, 420).catch(() => {}); },
-  async tema() { for (const t of ['vinter', 'host', 'kvall']) { const p = await sida(stor); await p.evaluate(async (t) => { const m = await import('/js/utseende.js'); window.__t = Object.keys(m); (m.valjTema || m.satt || (() => {}))(t); }, t); await p.context().close(); } },
+  async tema() { for (const t of ['vinter', 'host', 'kvall']) { const p = await sida(stor); await p.evaluate(async (t) => { const k = await import('/js/kop.js'), m = await import('/js/utseende.js'); k.kop.own.arenor = 1; m.valj('tema', t); }, t); await vila(p, 900); await snap(p, 'tema-' + t); await p.context().close(); } },
   async ark1() { const p = await sida(stor);
     for (const [sel, n] of [['#f-laget', 'laget'], ['#f-traning', 'traning'], ['#f-varva', 'varva'], ['#f-bygg', 'bygg'], ['#f-tabell', 'tabell']]) { await p.click(sel); await vila(p, 300); await snap(p, n); if (n === 'laget') { await p.click('#lt-elva'); await snap(p, 'uppstallning'); } await p.click('#ark .stang'); await vila(p, 300); } },
   async ark2() { const p = await sida(stor);
@@ -64,6 +64,6 @@ const SCENER = {
   async vc() { const p = await sida(JSON.parse(K.vc)); await p.evaluate(async () => { const m = await import('/js/ui/varldscup.js'); m.openVarldscup(window.__pfc.G); }); await snap(p, 'varldscupen'); },
   async pokal() { const p = await sida(stor); await p.evaluate(async () => { const m = await import('/js/ui/pokalskap.js'); const f = Object.values(m).find((x) => typeof x === 'function'); f(window.__pfc.G); }); await snap(p, 'pokalskapet'); },
 };
-const kor = Object.entries(SCENER).filter(([n]) => n !== 'tema' && (!process.env.KOR || process.env.KOR.split(',').includes(n)));
+const kor = Object.entries(SCENER).filter(([n]) => (!process.env.KOR || process.env.KOR.split(',').includes(n)));
 for (let i = 0; i < kor.length; i += 4) await Promise.all(kor.slice(i, i + 4).map(async ([n, f]) => { try { await f(); } catch (e) { fel.push(n + ': ' + e.message.split('\n')[0]); } }));
 console.log(fel.length ? 'FEL:\n' + [...new Set(fel)].join('\n') : 'inga fel'); setTimeout(() => process.exit(0), 3000); await br.close(); process.exit(0);

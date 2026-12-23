@@ -13,7 +13,7 @@ const ton = () => {
   const PAL = A().PAL;
   return {
     GU: PAL.gul, TR: [PAL.tra[0], PAL.tra[1], PAL.tra[3], PAL.tra[4]], PA: [PAL.papper[0], PAL.papper[1], PAL.papper[3], PAL.papper[4]],
-    JA: [0xe8ecf4, 0xb4bccc, 0x7c8698, 0x565e70], GR: [0xb4e070, 0x74b848, 0x4c8a36, 0x386c2e], RO: PAL.rod, MO: 0x3c3242,
+    JA: [0xf4f4f0, 0xb4bcd2, 0x767ea0, 0x4a4c70], GR: [0xd2ec78, 0x78be4a, 0x3f8e48, 0x27604a], RO: PAL.rod, MO: 0x3c3242,
   };
 };
 
