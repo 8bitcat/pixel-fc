@@ -259,6 +259,28 @@ if (del('native')) {
   }
 }
 
+// gamla: de sju köpen från 1.0 via låtsad StoreKit – pengar, stjärna och ägande, omstart, avbrutet köp, fel och mätningen
+if (del('gamla')) {
+  for (const k of ['starter', 'allt', 'coach', 'scout', 'kassa1', 'kassa2', 'kassa3']) {
+    const P = await sida(fake(true)), page = P.page; await P.nyKlubb(); await page.waitForTimeout(400);
+    const lage = () => P.ev(() => { const S = window.__pfc.G.S; return { cash: S.cash, n: S.squad.length, kop: JSON.parse(localStorage.getItem('pixelfc.kop') || '{}') }; });
+    await P.ev(() => { window.__h = []; for (const f of ['kopStart', 'kop', 'kopFel', 'kopAvbrutet']) { const g = window.stats8?.[f]; if (g) window.stats8[f] = (...x) => { window.__h.push([f, x[0]]); return g.apply(window.stats8, x); }; } });
+    const f = await lage(); await P.butik(k); await P.ev((k) => document.querySelector(`#bu-${k} [data-act=kop]`).scrollIntoView({ block: 'center' }), k); await P.tap(`#bu-${k} [data-act=kop]`); await page.waitForTimeout(500);
+    const e = await lage(), kassa = k.startsWith('kassa'), pengar = { starter: 15000, allt: 15000, kassa1: 10000, kassa2: 25000, kassa3: 80000 }[k] || 0, h = await P.ev(() => window.__h);
+    ok(e.cash - f.cash >= pengar && e.cash - f.cash <= pengar + 10500 && (kassa || e.kop.own[k]) && ((k !== 'starter' && k !== 'allt') || e.n === f.n + 1), `${k}: +${e.cash - f.cash} i kassan, trupp ${f.n} → ${e.n}, äger ${JSON.stringify(e.kop.own)}`);
+    ok(h.some((x) => x[0] === 'kopStart' && String(x[1]).includes(k)) && h.some((x) => x[0] === 'kop' && String(x[1]).includes(k)), `${k}: mätningen ${JSON.stringify(h)}`);
+    await page.goto(P.url); await page.waitForFunction(() => window.__pfc?.ready); await page.waitForTimeout(1200); const o = await lage();
+    ok(o.cash >= e.cash && o.cash - e.cash < 2000 && (kassa || o.kop.own[k]), `${k}: kvar efter omstart, inte utdelat två gånger (${e.cash} → ${o.cash})`);
+    await P.ctx.close();
+  }
+  const P = await sida(fake(true)), page = P.page; await P.nyKlubb(); await page.waitForTimeout(400);
+  for (const [text, namn] of [['User cancelled', 'avbrutet köp'], ['Store error 500', 'fel från butiken']]) {
+    const r = await P.ev(async (text) => { window.Capacitor.Plugins.NativePurchases.purchaseProduct = async () => { throw new Error(text); }; const c = window.__pfc.G.S.cash; const svar = await (await import('./js/shop.js')).buy('kassa1'); return { svar, plus: window.__pfc.G.S.cash - c }; }, text);
+    ok(r.plus < 500 && r.svar !== 'ok', `${namn}: svar ${r.svar}, +${r.plus}`);
+  }
+  await P.ctx.close();
+}
+
 await browser.close(); srv.close?.();
 console.log(`skärmbilder: ${OUT} (${n} st)`);
 if (errors.length) { console.log('KONSOLFEL:\n' + errors.join('\n')); }
