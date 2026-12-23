@@ -14,6 +14,8 @@ D:-mappen med samma namn är ingen länk och har bara en gammal IDE.md. Öppna a
 - **1.1 är godkänd och ute** (READY_FOR_SALE, kollat 23 dec). Ingen version ligger i granskning.
 - **All grafik är omritad** på grenen `omritning` (inte pushad). Balansrundan (aca4860) är hopslagen i bb1316b.
   Före och efter: https://kingensdator.taildec823.ts.net/rapport/fotboll-manager-tycoon-i-pixelgardens-sp-omritning/
+- **Överhoppad i tornets omritningslista 23 dec kl. 18:10.** Grafiken är klar, men släppet går inte att göra: `js/game/namn.js` ger «Permission denied»,
+  så proven, paketet, butiksbilderna och bygget går inte att köra. Carl måste tillåta filen i Windows Säkerhet. Kör sedan stegen nedan.
 - **STOPP:** Windows Defender spärrar `js/game/namn.js` (går inte att läsa). Jag väntar på att filen tillåts. Rör inte Defender, skriv inte om
   filen och kör aldrig `git add -A` medan den saknas. Inget är släppt.
 - **När filen är tillåten och «balans fixaren» har mätt I BALANS:**
