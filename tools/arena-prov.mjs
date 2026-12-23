@@ -67,7 +67,7 @@ for (const [W, H] of [[390, 844], [430, 932]]) {
     // Pixelligan: bygg allt som går, en nivå i taget via knapparna, och se klubbskärmen växa
     await klubb(0, 5, 0);
     await tap('#f-bygg'); await shot('bygg-pixelligan');
-    for (let varv = 0; varv < 60; varv++) {
+    for (let varv = 0; varv < 130; varv++) {
       const b = await page.$('#ark [data-act=bygg].gron'); if (!b) break;
       await b.click(); await page.waitForTimeout(150);
     }
