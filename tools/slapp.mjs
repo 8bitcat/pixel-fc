@@ -10,6 +10,10 @@ import fs from 'fs'; import path from 'path'; import { execFileSync } from 'chil
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const [V, title = ''] = process.argv.slice(2);
 if (!/^\d+\.\d+\.\d+$/.test(V || '')) { console.log('använd: node tools/slapp.mjs 0.2.1 "Vad som är nytt"'); process.exit(1); }
+// Saknas en spårad fil (t.ex. js/game/namn.js, som Windows Defender har spärrat) skulle «git add -A» ta bort den för alla.
+const borta = execFileSync('git', ['ls-files', 'js', 'css', 'i18n', 'index.html', 'fonts', 'audio', 'assets', 'app', 'server'], { cwd: ROOT, encoding: 'utf8' }).split('\n').filter(Boolean)
+  .filter((f) => { try { fs.closeSync(fs.openSync(path.join(ROOT, JSON.parse(f.startsWith('"') ? f : JSON.stringify(f))), 'r')); return false; } catch { return true; } });
+if (borta.length) { console.error('STOPP: de här filerna saknas eller är spärrade, inget är släppt:\n  ' + borta.join('\n  ')); process.exit(1); }
 const cfgF = path.join(ROOT, 'js', 'config.js');
 fs.writeFileSync(cfgF, fs.readFileSync(cfgF, 'utf8').replace(/export const VERSION = '[^']*';/, `export const VERSION = '${V}';`));
 const ut = execFileSync(process.execPath, [path.join(ROOT, 'app', 'paket.mjs')], { cwd: ROOT, encoding: 'utf8', stdio: ['ignore', 'pipe', 'inherit'] });

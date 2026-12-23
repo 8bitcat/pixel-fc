@@ -17,7 +17,7 @@ const kr = (n) => (Math.abs(n) >= 1e6 ? (n / 1e6).toFixed(1) + ' M' : Math.abs(n
 const kvar = (S) => {
   let sum = 0;
   for (const k of G.BUILD_ORDER) for (let l = (S.buildings[k] | 0) + 1; l <= G.maxLevel(k) && G.needDiv(k, l) >= S.div; l++) sum += G.BUILDINGS[k].cost[l - 1];
-  for (const k of G.PERSONAL_ORDER || []) for (let l = G.personal(S, k) + 1; l <= 5 && G.levelNeedsDiv(l) >= S.div; l++) sum += G.PERSONAL[k].cost[l - 1];
+  for (const k of G.PERSONAL_ORDER || []) for (let l = G.personal(S, k) + 1; l <= G.PERS_TOPP && G.personalNeedsDiv(l) >= S.div; l++) sum += G.PERSONAL[k].cost[l - 1];
   return sum;
 };
 for (const SEED of SEEDS) {

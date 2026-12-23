@@ -5,6 +5,11 @@ Skriven när tornet stängde fönstret 22 dec kl. 15:37. Inget arbete pågår, o
 Repot ligger på **C:\GamesProjects\fotboll-manager-tycoon-i-pixelgardens-sp** (branch main, pushat till 8bitcat/pixel-fc).
 D:-mappen med samma namn är ingen länk och har bara en gammal IDE.md. Öppna alltid C:-mappen.
 
+## Balansrundan 23 dec (grenen `balans`, inte släppt)
+- Allt är mätt och provat, se BESLUT.md. Nästa version är **0.4.0**, från main.
+- **Släppet väntar på `js/game/namn.js`.** Windows Defender har satt filen i karantän. Den finns oskadd i git, men måste tillåtas i Windows-säkerhet innan paketet kan byggas.
+- Mätt och provat med en påhittad namnlista. Kör om `tools/prov.mjs` (sv och ar) och `node krav.mjs pixelfc` med den riktiga filen före släppet.
+
 ## Läget nu
 - **1.0 är ute** (READY_FOR_SALE).
 - **1.1 bygge 2 ligger hos App Review**, inskick **059a5f57**, AFTER_APPROVAL, skickad 22 dec. De fyra nya köpen ingår i samma inskick:

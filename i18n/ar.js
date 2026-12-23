@@ -1,5 +1,13 @@
 // العربية – Pixel FC. Nyckeln = engelskan i koden (tools/i18n-lista.mjs).
 I18N.ar = {
+  // balansen 23 dec: gåvobonusen och byggnadernas nya nivåer
+  "The village has collected a first gift for you.": "جمع أهل القرية هدية أولى لك.",
+  "Gifts collected: {n}": "الهدايا المستلمة: {n}",
+  "The bonus grows with every gift. Miss a day and it waits for you.": "تكبر المكافأة مع كل هدية. وإن فاتك يوم فهي تنتظرك.",
+  "Today's gift is waiting at the club, with a {p}% bonus.": "هدية اليوم بانتظارك في النادي مع مكافأة {p}%.",
+  "Unlocks four new buildings": "يفتح أربعة مبانٍ جديدة",
+  "Unlocks levels {n} of the new buildings": "يفتح المستويات {n} للمباني الجديدة",
+  "Away game: your fans travelled with you, so the club gets a share of the ticket money.": "مباراة خارج الأرض: سافر مشجعوك معك، فيحصل النادي على جزء من ثمن التذاكر.",
   // namnskyddet (App Store 1.2) och datorlagen i kompisligan
   "Block the club": "احظر النادي",
   "Blocked club": "نادٍ محظور",
@@ -897,7 +905,7 @@ I18N.ar = {
  "Level {n}: {e}": "المستوى {n}: {e}",
  "Nobody hired": "لم يُعيَّن أحد",
  "Staff": "الطاقم",
- "Staff are paid after every match, like the players. Levels 3–5 need a higher league.": "يتقاضى الطاقم راتبه بعد كل مباراة مثل اللاعبين. المستويات 3–5 تحتاج دوريًا أعلى.",
+ "Staff are paid after every match, like the players. Levels 3–10 need a higher league.": "يتقاضى الطاقم راتبه بعد كل مباراة مثل اللاعبين. المستويات 3–10 تحتاج دوريًا أعلى.",
  "Training gives {p}% more": "التدريب يمنح {p}٪ أكثر",
  "Transfer list +{b} rating": "قائمة الانتقالات +{b} في التقييم",
  "Transfer list +{b} rating, {n} more players": "قائمة الانتقالات +{b} في التقييم، و{n} لاعبين إضافيين",

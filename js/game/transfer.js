@@ -93,7 +93,7 @@ function lagetsLage(S, lag) {
     const pos = SIM.sortedTable(S).findIndex((x) => x.id === lag) + 1;
     return pos && pos <= 2 ? 0.06 : pos >= 7 ? -0.07 : 0;
   }
-  const lvl = DIVS[T.div].lvl;
+  const lvl = SIM.serieStyrka(S, T.div);
   return T.str > lvl + 3 ? 0.04 : T.str < lvl - 3 ? -0.05 : 0;
 }
 // säljarens lägsta pris: äldre säljs billigare, unga och guldspelare dyrare, en spelare ur elvan dyrare, och varje bud

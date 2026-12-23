@@ -42,7 +42,7 @@ export const SLOTS = {
 };
 const NYA = ['vip', 'museum', 'skarm', 'hotell'];
 // raden med de nya byggnaderna syns när klubben spelar i Riksettan eller högre, eller när något redan är byggt
-const visaNy = (S, k) => !!S && ((S.buildings[k] | 0) > 0 || (S.div | 0) <= 1);
+const visaNy = (S, k) => !!S && ((S.buildings[k] | 0) > 0 || (S.div | 0) <= 2);
 // gångarna mellan husen: från klubbhuset ner till vägen, längs den främre raden och bakom läktaren till den bakre
 const STIGAR = [{ x0: 107, y0: 332, x1: 107, y1: 460, r: 9 }, { x0: 30, y0: 330, x1: 184, y1: 330, r: 6 }, { x0: 30, y0: 322, x1: 30, y1: 330, r: 5 }, { x0: 184, y0: 322, x1: 184, y1: 330, r: 5 },
   { x0: 20, y0: 116, x1: 194, y1: 116, r: 5 }, { x0: 16, y0: 116, x1: 8, y1: 172, r: 4 }, { x0: 198, y0: 116, x1: 206, y1: 172, r: 4 }, { x0: 8, y0: 262, x1: 30, y1: 326, r: 4 }, { x0: 206, y0: 262, x1: 184, y1: 326, r: 4 }];

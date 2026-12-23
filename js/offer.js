@@ -19,14 +19,17 @@ export function startOffer() {
     else if (hiddenAt && Date.now() - hiddenAt >= 15 * 60000) { O.n++; persist(); }
   });
 }
+// högst ett självvisande erbjudande per speltillfälle (balansen 23 dec): startpaketet, uppflyttningen och «Kassan räcker inte»
+export const fritt = () => O.visad !== O.n;
+export const visat = () => { O.visad = O.n; persist(); };
 const bought = () => owns('starter');
 export const offerActive = (now = Date.now()) => O.until > now && !bought();
 export const offerLeft = (now = Date.now()) => Math.max(0, O.until - now);
 export const fmtLeft = (ms) => { const s = Math.floor(ms / 1000); return `${Math.floor(s / 3600)}:${String(Math.floor(s / 60) % 60).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`; };
 // ska erbjudandet visas nu? Sätter i så fall nedräkningen (en gång per installation)
 export function maybeOffer(save, now = Date.now()) {
-  if (O.at || bought() || O.n < 3 || !(save?.stats?.wins >= 1)) return false;
-  O.at = now; O.until = now + OFFER_H * H; persist();
+  if (!fritt() || O.at || bought() || O.n < 3 || !(save?.stats?.wins >= 1)) return false;
+  O.at = now; O.until = now + OFFER_H * H; visat();
   return true;
 }
 export const _offer = O;

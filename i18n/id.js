@@ -1,5 +1,13 @@
 // Bahasa Indonesia – Pixel FC. Nyckeln = engelskan i koden (tools/i18n-lista.mjs).
 I18N.id = {
+  // balansen 23 dec: gåvobonusen och byggnadernas nya nivåer
+  "The village has collected a first gift for you.": "Warga desa telah mengumpulkan hadiah pertama untukmu.",
+  "Gifts collected: {n}": "Hadiah diambil: {n}",
+  "The bonus grows with every gift. Miss a day and it waits for you.": "Bonus bertambah dengan setiap hadiah. Kalau kamu melewatkan sehari, bonusnya menunggumu.",
+  "Today's gift is waiting at the club, with a {p}% bonus.": "Hadiah hari ini menunggu di klub, dengan bonus {p}%.",
+  "Unlocks four new buildings": "Membuka empat bangunan baru",
+  "Unlocks levels {n} of the new buildings": "Membuka level {n} bangunan baru",
+  "Away game: your fans travelled with you, so the club gets a share of the ticket money.": "Laga tandang: penggemarmu ikut, jadi klub mendapat sebagian uang tiket.",
   // namnskyddet (App Store 1.2) och datorlagen i kompisligan
   "Block the club": "Blokir klub",
   "Blocked club": "Klub diblokir",
@@ -897,7 +905,7 @@ I18N.id = {
  "Level {n}: {e}": "Level {n}: {e}",
  "Nobody hired": "Belum ada yang direkrut",
  "Staff": "Staf",
- "Staff are paid after every match, like the players. Levels 3–5 need a higher league.": "Staf digaji setelah setiap laga, seperti pemain. Level 3–5 butuh liga yang lebih tinggi.",
+ "Staff are paid after every match, like the players. Levels 3–10 need a higher league.": "Staf digaji setelah setiap laga, seperti pemain. Level 3–10 butuh liga yang lebih tinggi.",
  "Training gives {p}% more": "Latihan memberi {p}% lebih",
  "Transfer list +{b} rating": "Daftar transfer +{b} rating",
  "Transfer list +{b} rating, {n} more players": "Daftar transfer +{b} rating, {n} pemain lagi",

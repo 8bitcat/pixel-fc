@@ -9,6 +9,7 @@ import { ikoner } from '../view/pokalart.js';
 import { openPokal } from './pokalskap.js';
 import * as VCUI from './varldscup.js';   // målet «Topp 2 → Världscupen» (s9)
 import { play } from '../sound.js';
+import { fritt, visat } from '../offer.js';
 import { sheet, closeSheet, ruta, stangRuta, toast, divName, BN, refresh, openShop } from './skarmar.js';
 import * as UPP from '../uppflytt.js';
 import * as KN from './kopnya.js';    // månadens klubbpass överst i Mål (p8)
@@ -162,7 +163,7 @@ export function tick(G) {
   if (nu - lugn < 1200) return;
   // erbjudandet vid uppflyttning (p5) kommer när det är lugnt, efter de nya målen och aldrig direkt efter en förlust
   if (!S.mal?.fira?.length) {
-    if (UPP.redo(S) && UPP.starta()) { lugn = nu; G.st8?.('uppflyttning_erbjudande'); openShop(G, 'coach', 'uppflyttning'); play('fanfare'); }
+    if (fritt() && UPP.redo(S) && UPP.starta()) { visat(); lugn = nu; G.st8?.('uppflyttning_erbjudande'); openShop(G, 'coach', 'uppflyttning'); play('fanfare'); }
     return;
   }
   lugn = nu;
