@@ -16,7 +16,7 @@ const s8 = (fn, ...a) => { try { window.stats8?.[fn]?.(...a); } catch { /* ingen
 const sku = (k) => PFX + k;
 const kopKlart = (k, plats) => s8('kop', sku(k), amount[k] ?? PRODUCTS[k].usd, currency[k] || (amount[k] == null ? 'USD' : undefined), plats);
 let kopPagar = false;                                    // ett köp via buy() pågår (statistiken räknar det där)
-export const priceText = (k) => prices[k] || PRODUCTS[k].usd;
+export const priceText = (k) => prices[k] || (plug() ? '...' : PRODUCTS[k].usd);   // kopkollen: inget pris förrän App Store har svarat
 // säljs köpet? Ett «late»-köp syns i appen först när StoreKit har svarat med det, så att ett köp som Apple inte har
 // godkänt än aldrig visas (självuppdateringen når appen före granskningen). Webben och testerna visar allt.
 export const sold = (k) => !PRODUCTS[k]?.late || !plug() || !!prices[k] || !!kop.own[k];
@@ -79,7 +79,7 @@ export function startShop(onBought) {
   const NP = plug();
   if (!NP) return;
   try { NP.addListener?.('transactionUpdated', (tx) => { const k = book(tx); if (k) { if (!kopPagar) kopKlart(k, 'senare'); onBought?.(k); } }); } catch { /* ok */ }
-  NP.getProducts({ productIdentifiers: Object.keys(PRODUCTS).map((k) => PFX + k), productType: 'inapp' })
+  NP.getProducts({ productIdentifiers: Object.keys(PRODUCTS).map((k) => PFX + k), productType: 'inapp', vantaTills: true })
     .then((r) => { for (const pr of r?.products || []) { const k = String(pr.identifier || pr.productIdentifier || '').slice(PFX.length); if (!PRODUCTS[k]) continue; if (pr.priceString) prices[k] = pr.priceString; if (typeof pr.price === 'number') amount[k] = pr.price; if (pr.currencyCode) currency[k] = pr.currencyCode; } onBought?.(null); })
     .catch(() => {});
   setTimeout(() => { restore(true).then((n) => { if (n > 0) onBought?.(null); }).catch(() => {}); }, 3000);
