@@ -12,3 +12,4 @@ app/ios/App/build/
 app/ios/App/App/public/
 *.log
 __pycache__/
+tools/out/
