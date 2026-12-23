@@ -1037,6 +1037,8 @@ export function mountMatch(G) {
     <button class="knapp" id="m-fart" data-m="fart" aria-label="${t('Fart', 'Speed')}">${fartHtml(V?.speed || 1)}</button>
     <button class="knapp" id="m-slut" data-m="slut">${t('Till slut', 'Skip')} ▶▶</button>
   </div>`;
+  // kommentaren ligger alltid ovanför knapparna, även när en knapp får två rader (tyska, vietnamesiska)
+  const kn = root.querySelector('#m-slut').getBoundingClientRect(); root.querySelector('#kommentar').style.bottom = `max(calc(var(--safe-b) + 64px), ${Math.ceil(window.innerHeight - kn.top + 8)}px)`;
   root.onclick = (e) => {
     const el = e.target.closest('[data-m]'); if (!el) return;
     play('click');
