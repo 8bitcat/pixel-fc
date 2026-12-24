@@ -1,6 +1,6 @@
 {
-  "version": "0.4.0",
-  "title": "Ny grafik och bättre balans",
-  "zip": "app-paket/pixelfc-0.4.0.zip",
-  "sha256": "c4487558f7481aa8e6fddf4bfc89bde171be09f6f02a2f01d33748bb755a9c05"
+  "version": "0.4.1",
+  "title": "Safer purchases",
+  "zip": "app-paket/pixelfc-0.4.1.zip",
+  "sha256": "11b4e3ad39dac9d4783946ad82a40e60e86cf8de253a1928c34802383d2dbc33"
 }
